@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
@@ -19,13 +18,13 @@ class HistoricoTurmaModal extends StatefulWidget {
 
 class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
   static const Color _background = Color(0xFFFFFDF9);
-  static const Color _surface = Color(0xFFFFFFFF);
-  static const Color _cream = Color(0xFFFAF8F3);
+  static const Color _surface = Color(0xFFFFFDF9);
+  static const Color _cream = Color(0xFFF7F8FA);
   static const Color _foreground = Color(0xFF333333);
   static const Color _secondary = Color(0xFF667078);
   static const Color _primary = Color(0xFF426E8C);
   static const Color _softBlue = Color(0xFFE1EDF6);
-  static const Color _border = Color(0xFFE6E5DF);
+  static const Color _border = Color(0xFFE4E0D6);
   static const Color _success = Color(0xFF397C69);
   static const Color _warning = Color(0xFFB87935);
   static const Color _danger = Color(0xFFC65D47);
@@ -52,9 +51,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
 
       if (!mounted) return;
 
-      final turmas = List<Map<String, dynamic>>.from(
-        response['turmas'] ?? [],
-      );
+      final turmas = List<Map<String, dynamic>>.from(response['turmas'] ?? []);
 
       final turmaEncontrada = turmas.firstWhere(
         (turma) => turma['turma'] == widget.turmaNome,
@@ -79,10 +76,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
         _errorMessage = e.toString();
       });
 
-      ToastService.showError(
-        context,
-        'Erro ao carregar histórico: $e',
-      );
+      ToastService.showError(context, 'Erro ao carregar histórico: $e');
     }
   }
 
@@ -115,9 +109,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
     final isMobile = screenSize.width < 600;
 
     return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: screenSize.height * 0.85,
-      ),
+      constraints: BoxConstraints(maxHeight: screenSize.height * 0.85),
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
@@ -131,20 +123,16 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildHeader(isMobile),
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: _border,
-              ),
+              const Divider(height: 1, thickness: 1, color: _border),
               Flexible(
                 fit: FlexFit.loose,
                 child: _isLoading
                     ? _buildLoadingState()
                     : _errorMessage != null
-                        ? _buildErrorState()
-                        : _datas.isEmpty
-                            ? _buildEmptyState()
-                            : _buildContent(isMobile),
+                    ? _buildErrorState()
+                    : _datas.isEmpty
+                    ? _buildEmptyState()
+                    : _buildContent(isMobile),
               ),
             ],
           ),
@@ -218,11 +206,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: _border),
                 ),
-                child: const Icon(
-                  Icons.close,
-                  color: _secondary,
-                  size: 19,
-                ),
+                child: const Icon(Icons.close, color: _secondary, size: 19),
               ),
             ),
           ),
@@ -233,20 +217,14 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
 
   Widget _buildLoadingState() {
     return const Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: 24,
-        vertical: 65,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 65),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
             width: 28,
             height: 28,
-            child: CircularProgressIndicator(
-              color: _primary,
-              strokeWidth: 2.5,
-            ),
+            child: CircularProgressIndicator(color: _primary, strokeWidth: 2.5),
           ),
           SizedBox(height: 16),
           Text(
@@ -277,11 +255,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
               color: Color(0xFFF8ECEA),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.error_outline,
-              color: _danger,
-              size: 30,
-            ),
+            child: const Icon(Icons.error_outline, color: _danger, size: 30),
           ),
           const SizedBox(height: 20),
           const Text(
@@ -289,8 +263,9 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 18,
+              fontSize: 24,
               fontWeight: FontWeight.w600,
+              letterSpacing: -0.4,
               color: _foreground,
             ),
           ),
@@ -314,10 +289,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
               backgroundColor: _primary,
               foregroundColor: Colors.white,
               elevation: 0,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 22,
-                vertical: 15,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -336,10 +308,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
 
   Widget _buildEmptyState() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 24,
-        vertical: 40,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -387,10 +356,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
             style: OutlinedButton.styleFrom(
               foregroundColor: _primary,
               side: const BorderSide(color: _border),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 22,
-                vertical: 14,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -438,11 +404,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.insights_outlined,
-                color: _primary,
-                size: 19,
-              ),
+              Icon(Icons.insights_outlined, color: _primary, size: 19),
               SizedBox(width: 9),
               Text(
                 'Resumo da turma',
@@ -456,10 +418,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
             ],
           ),
           const SizedBox(height: 18),
-          const Divider(
-            height: 1,
-            color: _border,
-          ),
+          const Divider(height: 1, color: _border),
           const SizedBox(height: 18),
           Row(
             children: [
@@ -470,11 +429,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
                   '${_usuarios.length}',
                 ),
               ),
-              Container(
-                width: 1,
-                height: 42,
-                color: _border,
-              ),
+              Container(width: 1, height: 42, color: _border),
               Expanded(
                 child: _buildInfoStat(
                   Icons.calendar_today_outlined,
@@ -489,11 +444,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
     );
   }
 
-  Widget _buildInfoStat(
-    IconData icon,
-    String label,
-    String value,
-  ) {
+  Widget _buildInfoStat(IconData icon, String label, String value) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -505,11 +456,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
             color: _softBlue,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(
-            icon,
-            color: _primary,
-            size: 19,
-          ),
+          child: Icon(icon, color: _primary, size: 19),
         ),
         const SizedBox(width: 10),
         Flexible(
@@ -562,15 +509,10 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 15,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
               decoration: const BoxDecoration(
                 color: _cream,
-                border: Border(
-                  bottom: BorderSide(color: _border),
-                ),
+                border: Border(bottom: BorderSide(color: _border)),
               ),
               child: Row(
                 children: [
@@ -594,8 +536,9 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
                       'Registro de presenças',
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 14,
+                        fontSize: 22,
                         fontWeight: FontWeight.w600,
+                        letterSpacing: -0.4,
                         color: _foreground,
                       ),
                     ),
@@ -621,9 +564,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
                 children: [
                   Container(
                     color: _softBlue.withValues(alpha: 0.35),
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 14,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -632,10 +573,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
                           taxaWidth,
                           centered: true,
                         ),
-                        _buildTableHeaderCell(
-                          'Aluno',
-                          alunoWidth,
-                        ),
+                        _buildTableHeaderCell('Aluno', alunoWidth),
                         ..._datas.map(
                           (data) => _buildTableHeaderCell(
                             data,
@@ -651,15 +589,11 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
                     final usuario = entry.value;
 
                     final presencas = usuario['presencas'] is Map
-                        ? Map<String, dynamic>.from(
-                            usuario['presencas'],
-                          )
+                        ? Map<String, dynamic>.from(usuario['presencas'])
                         : <String, dynamic>{};
 
                     final observacoes = usuario['observacoes'] is Map
-                        ? Map<String, dynamic>.from(
-                            usuario['observacoes'],
-                          )
+                        ? Map<String, dynamic>.from(usuario['observacoes'])
                         : <String, dynamic>{};
 
                     int presentes = 0;
@@ -684,20 +618,15 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
                     final percentualColor = percentual >= 75
                         ? _success
                         : percentual >= 50
-                            ? _warning
-                            : _danger;
+                        ? _warning
+                        : _danger;
 
                     return Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 11,
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
                       decoration: BoxDecoration(
                         color: index.isEven ? _surface : _cream,
                         border: const Border(
-                          bottom: BorderSide(
-                            color: _border,
-                            width: 0.6,
-                          ),
+                          bottom: BorderSide(color: _border, width: 0.6),
                         ),
                       ),
                       child: Row(
@@ -737,14 +666,13 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
                           ),
                           ..._datas.map((data) {
                             final status = presencas[data]?.toString();
-                            final observacao =
-                                observacoes[data]?.toString();
+                            final observacao = observacoes[data]?.toString();
 
                             final statusColor = status == 'presente'
                                 ? _success
                                 : status == 'falta'
-                                    ? _danger
-                                    : _secondary;
+                                ? _danger
+                                : _secondary;
 
                             return SizedBox(
                               width: dataWidth,
@@ -786,9 +714,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
     return SizedBox(
       width: width,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 8,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Text(
           label,
           textAlign: centered ? TextAlign.center : TextAlign.start,
@@ -810,9 +736,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
     double fontSize = 10,
   }) {
     return Container(
-      constraints: BoxConstraints(
-        minWidth: compact ? 30 : 34,
-      ),
+      constraints: BoxConstraints(minWidth: compact ? 30 : 34),
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 5 : 7,
         vertical: compact ? 3 : 5,
@@ -820,9 +744,7 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(7),
-        border: Border.all(
-          color: color.withValues(alpha: 0.20),
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.20)),
       ),
       child: Text(
         text,
@@ -851,18 +773,15 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.info_outline,
-                color: _primary,
-                size: 18,
-              ),
+              Icon(Icons.info_outline, color: _primary, size: 18),
               SizedBox(width: 9),
               Text(
                 'Legenda',
                 style: TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 13,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
+                  letterSpacing: -0.4,
                   color: _foreground,
                 ),
               ),
@@ -885,19 +804,11 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
     );
   }
 
-  Widget _buildLegendItem(
-    Color color,
-    String label,
-    String code,
-  ) {
+  Widget _buildLegendItem(Color color, String label, String code) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _buildStatusBadge(
-          code,
-          color,
-          compact: true,
-        ),
+        _buildStatusBadge(code, color, compact: true),
         const SizedBox(width: 7),
         Text(
           label,

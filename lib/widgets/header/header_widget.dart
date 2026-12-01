@@ -1,5 +1,7 @@
+import 'package:tabagismo_app/widgets/header/modals/meu_acompanhamento_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
 import 'package:tabagismo_app/services/polling_service.dart';
 import 'package:tabagismo_app/widgets/header/header_actions_widget.dart';
@@ -23,7 +25,7 @@ class HeaderWidget extends StatefulWidget {
   final Function(String)? onNameUpdated;
 
   const HeaderWidget({
-    Key? key,
+    super.key,
     required this.title,
     this.subtitle = '',
     required this.icon,
@@ -33,7 +35,7 @@ class HeaderWidget extends StatefulWidget {
     this.onBackPressed,
     this.isHome = false,
     this.onNameUpdated,
-  }) : super(key: key);
+  });
 
   @override
   State<HeaderWidget> createState() => _HeaderWidgetState();
@@ -47,47 +49,164 @@ class _HeaderWidgetState extends State<HeaderWidget> {
   static const Color _softBlue = Color(0xFFE1EDF6);
   static const Color _border = Color(0xFFDEDCD5);
   static const Color _divider = Color(0xFFE6E5DF);
+  static const Color _warning = Color(0xFF986B29);
+  static const Color _warningBackground = Color(0xFFFFF1D8);
 
+  final AuthService _authService = AuthService();
+
+  Map<String, dynamic>? _perfil;
   int _naoLidas = 0;
+  int _requestId = 0;
+
+  Map<String, dynamic> get _dados => {...widget.userData, ...?_perfil};
+
+  @override
+  void initState() {
+    super.initState();
+    _atualizarPerfil();
+  }
+
+  @override
+  void didUpdateWidget(covariant HeaderWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.userData['id'] != widget.userData['id']) {
+      _perfil = null;
+      _atualizarPerfil();
+    }
+  }
+
+  Future<void> _atualizarPerfil() async {
+    final requestId = ++_requestId;
+
+    try {
+      final response = await _authService.getUserData();
+      final user = response['user'];
+
+      if (!mounted || requestId != _requestId || user is! Map) {
+        return;
+      }
+
+      setState(() {
+        _perfil = Map<String, dynamic>.from(user);
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _abrirPerfil() async {
+    await MeusDadosModal.show(context);
+
+    if (!mounted) return;
+
+    await _atualizarPerfil();
+
+    if (!mounted) return;
+
+    final nome = _perfil?['nomeCompleto']?.toString().trim();
+
+    if (nome != null && nome.isNotEmpty) {
+      widget.onNameUpdated?.call(nome);
+    }
+  }
+
+  bool get _usuarioComum {
+    final tipo = _dados['tipo_usuario'] ?? _dados['tipoUsuario'] ?? 'comum';
+
+    final admin = _dados['is_admin'];
+
+    return tipo == 'comum' && admin != true && admin != 1 && admin != '1';
+  }
+
+  int get _pendencias {
+    if (!_usuarioComum || _perfil == null) return 0;
+
+    final sexo = _dados['sexo']?.toString().trim() ?? '';
+
+    final telefone = (_dados['telefone']?.toString() ?? '').replaceAll(
+      RegExp(r'[^\d]'),
+      '',
+    );
+
+    final nascimento = DateTime.tryParse(
+      _dados['dataNascimento']?.toString() ?? '',
+    );
+
+    return [
+      sexo.isEmpty,
+      nascimento == null ||
+          nascimento.year < 1900 ||
+          nascimento.isAfter(DateTime.now()),
+      telefone.length != 11,
+    ].where((item) => item).length;
+  }
+
+  String get _nomeCompleto {
+    final nome = (_dados['nomeCompleto'] ?? _dados['nome'] ?? 'Usuário')
+        .toString()
+        .trim();
+
+    return nome.isEmpty ? 'Usuário' : nome;
+  }
 
   String get _firstName {
-    final name = widget.userData['nomeCompleto']?.toString().trim() ?? '';
-    if (name.isEmpty) return 'Usuário';
-    return name.split(RegExp(r'\s+')).first;
+    return _nomeCompleto.split(RegExp(r'\s+')).first;
+  }
+
+  String get _iniciais {
+    final partes = _nomeCompleto
+        .split(RegExp(r'\s+'))
+        .where((parte) => parte.isNotEmpty)
+        .toList();
+
+    if (partes.isEmpty) return 'U';
+
+    if (partes.length == 1) {
+      return partes.first[0].toUpperCase();
+    }
+
+    return '${partes.first[0]}${partes.last[0]}'.toUpperCase();
   }
 
   void _showNotificationsDialog() {
     NotificacoesModal.show(context);
   }
 
-  void _openUPAScreen() {
-    Navigator.push(
+  Future<void> _openUPAScreen() async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => UPAScreen(
-          userData: widget.userData,
-          onNameUpdated: widget.onNameUpdated,
-        ),
+        builder: (context) =>
+            UPAScreen(userData: _dados, onNameUpdated: widget.onNameUpdated),
       ),
     );
+
+    if (mounted) {
+      await _atualizarPerfil();
+    }
   }
 
-  void _openMyEnrollments() {
-    Navigator.push(
+  Future<void> _openMyEnrollments() async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => MyEnrollmentsScreen(
-          userData: widget.userData,
+          userData: _dados,
           onNameUpdated: widget.onNameUpdated,
         ),
       ),
     );
+
+    if (mounted) {
+      await _atualizarPerfil();
+    }
   }
 
   void _openFagerstromTest() {
     FagerstromTestModal.show(
       context,
       onScoreUpdated: (score) {
+        if (!mounted) return;
+
         ToastService.showSuccess(
           context,
           'Teste de Fagerström finalizado! Score: $score',
@@ -111,11 +230,14 @@ class _HeaderWidgetState extends State<HeaderWidget> {
       case 'teste_fagerstrom':
         _openFagerstromTest();
         break;
+      case 'meu_acompanhamento':
+        MeuAcompanhamentoModal.show(context);
+        break;
       case 'minhas_matriculas':
         _openMyEnrollments();
         break;
       case 'editar_dados':
-        MeusDadosModal.show(context);
+        _abrirPerfil();
         break;
       case 'sair':
         LogoutModal.show(context);
@@ -123,45 +245,127 @@ class _HeaderWidgetState extends State<HeaderWidget> {
     }
   }
 
-  
-@override
-Widget build(BuildContext context) {
-  final screenWidth = MediaQuery.sizeOf(context).width;
-  final isMobile = screenWidth < 768;
-  final isTablet = screenWidth >= 768 && screenWidth < 1200;
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isMobile = screenWidth < 768;
+    final isTablet = screenWidth >= 768 && screenWidth < 1200;
 
-  final horizontalPadding =
-      isMobile ? 12.0 : (isTablet ? 24.0 : 50.0);
+    final horizontalPadding = isMobile ? 12.0 : (isTablet ? 24.0 : 50.0);
 
-  return Consumer<PollingService>(
-    builder: (context, pollingService, child) {
-      _naoLidas = pollingService.notificacoesNaoLidas;
+    return Consumer<PollingService>(
+      builder: (context, pollingService, child) {
+        _naoLidas = pollingService.notificacoesNaoLidas;
 
-      return Container(
-        width: double.infinity,
-        padding: EdgeInsets.only(
-          top: MediaQuery.paddingOf(context).top + (isMobile ? 6 : 12),
-          left: horizontalPadding,
-          right: horizontalPadding,
-          bottom: isMobile ? 6 : 12,
-        ),
-        decoration: const BoxDecoration(
-          color: _background,
-          border: Border(
-            bottom: BorderSide(
-              color: _border,
-              width: 1,
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          decoration: const BoxDecoration(
+            color: _background,
+            border: Border(bottom: BorderSide(color: _border)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_pendencias > 0)
+                _buildProfileBanner(isMobile, horizontalPadding),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPadding,
+                  vertical: isMobile ? 10 : 14,
+                ),
+                child: widget.isHome
+                    ? _buildHomeHeader(isMobile)
+                    : _buildSecondaryHeader(isMobile),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildProfileBanner(bool isMobile, double horizontalPadding) {
+    final mensagem = _pendencias == 1
+        ? 'Você possui 1 dado pendente.'
+        : 'Você possui $_pendencias dados pendentes.';
+
+    final action = TextButton(
+      onPressed: _abrirPerfil,
+      style: TextButton.styleFrom(
+        foregroundColor: _warning,
+        backgroundColor: const Color(0xFFF8E6C5),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        minimumSize: const Size(0, 34),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Completar perfil',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
           ),
-        ),
-        child: widget.isHome
-            ? _buildHomeHeader(isMobile)
-            : _buildAdminEnfermeiraHeader(isMobile),
-      );
-    },
-  );
-}
+          SizedBox(width: 7),
+          Icon(Icons.arrow_forward_rounded, size: 15),
+        ],
+      ),
+    );
 
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 9),
+      decoration: const BoxDecoration(
+        color: _warningBackground,
+        border: Border(bottom: BorderSide(color: Color(0xFFE8D4AC))),
+      ),
+      child: Row(
+        crossAxisAlignment: isMobile
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(Icons.info_outline_rounded, color: _warning, size: 21),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Seu perfil está incompleto',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: _warning,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  mensagem,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    color: _warning,
+                    fontSize: 11,
+                  ),
+                ),
+                if (isMobile) ...[const SizedBox(height: 8), action],
+              ],
+            ),
+          ),
+          if (!isMobile) ...[const SizedBox(width: 16), action],
+        ],
+      ),
+    );
+  }
 
   Widget _buildHomeHeader(bool isMobile) {
     return Row(
@@ -173,48 +377,46 @@ Widget build(BuildContext context) {
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
-            child: _buildLogo(),
+            child: _buildLogo(isMobile),
           ),
         ),
         const SizedBox(width: 12),
-        if (isMobile)
-          _buildHomeMobileMenu()
-        else
-          _buildHomeDesktopMenu(),
+        if (!isMobile) ...[
+          _buildSupportGroupsButton(),
+          const SizedBox(width: 18),
+        ],
+        _buildNotificationBell(isMobile),
+        SizedBox(width: isMobile ? 8 : 14),
+        Container(width: 1, height: isMobile ? 28 : 36, color: _divider),
+        SizedBox(width: isMobile ? 8 : 14),
+        _buildPopupMenu(isMobile: isMobile, includeSupportGroups: isMobile),
       ],
     );
   }
 
-
-Widget _buildLogo() {
-  final isMobile = MediaQuery.sizeOf(context).width < 768;
-
-  return Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: widget.isHome
-          ? () {
-              Navigator.of(context).popUntil((route) => route.isFirst);
-            }
-          : null,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: isMobile ? 2 : 3),
+  Widget _buildLogo(bool isMobile) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        },
+        borderRadius: BorderRadius.circular(12),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: isMobile ? 34 : 48,
-              height: isMobile ? 34 : 48,
+              width: isMobile ? 37 : 48,
+              height: isMobile ? 37 : 48,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: _softBlue,
-                shape: BoxShape.circle,
+              decoration: BoxDecoration(
+                color: _primary,
+                borderRadius: BorderRadius.circular(isMobile ? 10 : 13),
               ),
               child: Icon(
                 widget.icon,
-                color: _primary,
-                size: isMobile ? 21 : 29,
+                color: Colors.white,
+                size: isMobile ? 22 : 28,
               ),
             ),
             SizedBox(width: isMobile ? 8 : 12),
@@ -229,14 +431,14 @@ Widget _buildLogo() {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: 'BebasNeue',
-                      fontSize: isMobile ? 21 : 28,
+                      fontSize: isMobile ? 23 : 31,
                       fontWeight: FontWeight.w400,
-                      letterSpacing: isMobile ? 0.6 : 1,
+                      letterSpacing: 0.7,
                       color: _foreground,
-                      height: 0.95,
+                      height: 1,
                     ),
                   ),
-                  SizedBox(height: isMobile ? 2 : 3),
+                  const SizedBox(height: 3),
                   Text(
                     'Apoio ao Tabagismo',
                     maxLines: 1,
@@ -244,10 +446,8 @@ Widget _buildLogo() {
                     style: TextStyle(
                       color: _secondary,
                       fontSize: isMobile ? 9 : 11,
-                      fontWeight: FontWeight.w400,
                       fontFamily: 'Inter',
-                      letterSpacing: isMobile ? 0.4 : 1.2,
-                      height: 1.1,
+                      letterSpacing: 0.1,
                     ),
                   ),
                 ],
@@ -256,10 +456,8 @@ Widget _buildLogo() {
           ],
         ),
       ),
-    ),
-  );
-}
-
+    );
+  }
 
   Widget _buildBackButton() {
     return Material(
@@ -268,14 +466,14 @@ Widget _buildLogo() {
         onTap: widget.onBackPressed ?? () => Navigator.pop(context),
         borderRadius: BorderRadius.circular(10),
         child: Container(
-          width: 40,
-          height: 40,
+          width: 38,
+          height: 38,
           decoration: BoxDecoration(
             border: Border.all(color: _border),
             borderRadius: BorderRadius.circular(10),
           ),
           child: const Icon(
-            Icons.arrow_back,
+            Icons.arrow_back_rounded,
             color: _foreground,
             size: 19,
           ),
@@ -284,128 +482,79 @@ Widget _buildLogo() {
     );
   }
 
-  
-Widget _buildNotificationBell() {
-  final isMobile = MediaQuery.sizeOf(context).width < 768;
-
-  return Stack(
-    clipBehavior: Clip.none,
-    children: [
-      Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: _showNotificationsDialog,
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            width: isMobile ? 34 : 42,
-            height: isMobile ? 34 : 42,
-            decoration: BoxDecoration(
-              border: Border.all(color: _border),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              Icons.notifications_none_outlined,
-              color: _primary,
-              size: isMobile ? 19 : 21,
-            ),
-          ),
-        ),
-      ),
-      if (_naoLidas > 0)
-        Positioned(
-          right: -5,
-          top: -5,
-          child: Container(
-            constraints: const BoxConstraints(
-              minWidth: 17,
-              minHeight: 17,
-            ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 4,
-              vertical: 2,
-            ),
-            decoration: BoxDecoration(
-              color: const Color(0xFFC76D60),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: _background,
-                width: 2,
-              ),
-            ),
-            child: Text(
-              _naoLidas > 9 ? '9+' : '$_naoLidas',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                height: 1,
-              ),
-            ),
-          ),
-        ),
-    ],
-  );
-}
-
-
-Widget _buildHomeMobileMenu() {
-  return Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      _buildNotificationBell(),
-      const SizedBox(width: 7),
-      _buildPopupMenu(
-        isMobile: true,
-        includeSupportGroups: true,
-      ),
-    ],
-  );
-}
-
-
-  Widget _buildHomeDesktopMenu() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+  Widget _buildNotificationBell(bool isMobile) {
+    return Stack(
+      clipBehavior: Clip.none,
       children: [
-        _buildSupportGroupsButton(),
-        const SizedBox(width: 10),
-        _buildPopupMenu(
-          isMobile: false,
-          includeSupportGroups: false,
+        Tooltip(
+          message: 'Notificações',
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _showNotificationsDialog,
+              borderRadius: BorderRadius.circular(10),
+              hoverColor: _softBlue,
+              child: SizedBox(
+                width: isMobile ? 32 : 42,
+                height: isMobile ? 36 : 42,
+                child: Icon(
+                  Icons.notifications_none_rounded,
+                  color: _primary,
+                  size: isMobile ? 23 : 25,
+                ),
+              ),
+            ),
+          ),
         ),
-        const SizedBox(width: 10),
-        _buildNotificationBell(),
+        if (_naoLidas > 0)
+          Positioned(
+            right: -2,
+            top: -2,
+            child: IgnorePointer(
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFC76D60),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: _background, width: 2),
+                ),
+                child: Text(
+                  _naoLidas > 9 ? '9+' : '$_naoLidas',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Inter',
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
 
   Widget _buildSupportGroupsButton() {
     return Material(
-      color: Colors.transparent,
+      color: _primary,
+      borderRadius: BorderRadius.circular(9),
       child: InkWell(
         onTap: _openUPAScreen,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          height: 42,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: _softBlue,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Row(
+        borderRadius: BorderRadius.circular(9),
+        hoverColor: Colors.white.withOpacity(0.10),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.location_on_outlined,
-                color: _primary,
-                size: 18,
-              ),
+              Icon(Icons.location_on_outlined, color: Colors.white, size: 19),
               SizedBox(width: 8),
               Text(
                 'Turmas de Apoio',
                 style: TextStyle(
-                  color: _primary,
+                  color: Colors.white,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'Inter',
@@ -418,78 +567,166 @@ Widget _buildHomeMobileMenu() {
     );
   }
 
+  Widget _buildAvatar(bool isMobile) {
+    final size = isMobile ? 34.0 : 40.0;
 
-Widget _buildPopupMenu({
-  required bool isMobile,
-  required bool includeSupportGroups,
-}) {
-  return PopupMenuButton<String>(
-    tooltip: isMobile ? 'Abrir menu' : 'Minha conta',
-    offset: Offset(0, isMobile ? 40 : 50),
-    elevation: 0,
-    color: _background,
-    surfaceTintColor: Colors.transparent,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: _border),
-    ),
-    onSelected: _handleMenuSelection,
-    itemBuilder: (context) => _buildMenuItems(
-      includeSupportGroups: includeSupportGroups,
-    ),
-    child: Container(
-      height: isMobile ? 34 : 42,
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 8 : 14,
-      ),
-      decoration: BoxDecoration(
-        color: isMobile ? _softBlue : _background,
-        border: Border.all(
-          color: isMobile ? _softBlue : _border,
-        ),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: isMobile
-          ? const Icon(
-              Icons.menu,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _softBlue,
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFFCADDEB)),
+          ),
+          child: Text(
+            _iniciais,
+            style: TextStyle(
+              fontFamily: 'Inter',
               color: _primary,
-              size: 20,
-            )
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.person_outline,
-                  color: _primary,
-                  size: 20,
-                ),
-                const SizedBox(width: 9),
-                Text(
-                  'Olá, $_firstName',
-                  style: const TextStyle(
-                    color: _foreground,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    fontFamily: 'Inter',
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Icon(
-                  Icons.keyboard_arrow_down,
-                  color: _secondary,
-                  size: 18,
-                ),
-              ],
+              fontSize: isMobile ? 12 : 14,
+              fontWeight: FontWeight.w600,
             ),
-    ),
-  );
-}
+          ),
+        ),
+        if (_pendencias > 0)
+          Positioned(
+            right: -3,
+            top: -3,
+            child: Container(
+              width: 17,
+              height: 17,
+              decoration: BoxDecoration(
+                color: const Color(0xFFC4974D),
+                shape: BoxShape.circle,
+                border: Border.all(color: _background, width: 2),
+              ),
+              child: const Icon(
+                Icons.priority_high_rounded,
+                color: Colors.white,
+                size: 11,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 
+  Widget _buildPopupMenu({
+    required bool isMobile,
+    required bool includeSupportGroups,
+  }) {
+    return PopupMenuButton<String>(
+      tooltip: 'Minha conta',
+      offset: Offset(0, isMobile ? 45 : 55),
+      elevation: 0,
+      color: _background,
+      surfaceTintColor: Colors.transparent,
+      constraints: const BoxConstraints(minWidth: 230, maxWidth: 280),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(13),
+        side: const BorderSide(color: _border),
+      ),
+      onSelected: _handleMenuSelection,
+      itemBuilder: (context) =>
+          _buildMenuItems(includeSupportGroups: includeSupportGroups),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildAvatar(isMobile),
+            if (!isMobile) ...[
+              const SizedBox(width: 10),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 105),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _firstName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: _foreground,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    const Text(
+                      'Minha conta',
+                      style: TextStyle(
+                        color: _secondary,
+                        fontSize: 11,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+            ] else
+              const SizedBox(width: 4),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: _secondary,
+              size: isMobile ? 16 : 19,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   List<PopupMenuEntry<String>> _buildMenuItems({
     required bool includeSupportGroups,
   }) {
     return [
+      PopupMenuItem<String>(
+        enabled: false,
+        height: 60,
+        child: Row(
+          children: [
+            _buildAvatar(false),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _nomeCompleto,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: _foreground,
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _pendencias > 0 ? 'Perfil incompleto' : 'Minha conta',
+                    style: TextStyle(
+                      color: _pendencias > 0 ? _warning : _secondary,
+                      fontFamily: 'Inter',
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      const PopupMenuDivider(height: 10),
       if (includeSupportGroups) ...[
         _buildMenuItem(
           value: 'turmas_apoio',
@@ -513,15 +750,20 @@ Widget _buildPopupMenu({
         icon: Icons.list_alt_outlined,
         label: 'Minhas Matrículas',
       ),
-      const PopupMenuDivider(height: 8),
+      _buildMenuItem(
+        value: 'meu_acompanhamento',
+        icon: Icons.assignment_outlined,
+        label: 'Meus atendimentos',
+      ),
+      const PopupMenuDivider(height: 10),
       _buildMenuItem(
         value: 'editar_dados',
-        icon: Icons.person_outline,
+        icon: Icons.person_outline_rounded,
         label: 'Meus Dados',
       ),
       _buildMenuItem(
         value: 'sair',
-        icon: Icons.logout_outlined,
+        icon: Icons.logout_rounded,
         label: 'Sair',
         isDestructive: true,
       ),
@@ -534,35 +776,34 @@ Widget _buildPopupMenu({
     required String label,
     bool isDestructive = false,
   }) {
-    final itemColor =
-        isDestructive ? const Color(0xFFB85F55) : _primary;
+    final itemColor = isDestructive ? const Color(0xFFB85F55) : _primary;
 
     return PopupMenuItem<String>(
       value: value,
       height: 44,
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 19,
-            color: itemColor,
-          ),
+          Icon(icon, size: 19, color: itemColor),
           const SizedBox(width: 12),
-          Text(
-            label,
-            style: TextStyle(
-              color: isDestructive ? itemColor : _foreground,
-              fontSize: 13,
-              fontWeight: FontWeight.w400,
-              fontFamily: 'Inter',
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: isDestructive ? itemColor : _foreground,
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+                fontFamily: 'Inter',
+              ),
             ),
           ),
+          if (value == 'editar_dados' && _pendencias > 0)
+            const Icon(Icons.warning_amber_rounded, color: _warning, size: 18),
         ],
       ),
     );
   }
 
-  Widget _buildAdminEnfermeiraHeader(bool isMobile) {
+  Widget _buildSecondaryHeader(bool isMobile) {
     return Row(
       children: [
         if (widget.showBackButton) ...[
@@ -570,16 +811,16 @@ Widget _buildPopupMenu({
           const SizedBox(width: 10),
         ],
         Container(
-          width: isMobile ? 40 : 46,
-          height: isMobile ? 40 : 46,
+          width: isMobile ? 38 : 46,
+          height: isMobile ? 38 : 46,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: _softBlue,
-            shape: BoxShape.circle,
+          decoration: BoxDecoration(
+            color: _primary,
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
             widget.icon,
-            color: _primary,
+            color: Colors.white,
             size: isMobile ? 23 : 27,
           ),
         ),
@@ -590,9 +831,7 @@ Widget _buildPopupMenu({
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                isMobile
-                    ? widget.title.split(' • ').first
-                    : widget.title,
+                isMobile ? widget.title.split(' • ').first : widget.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -620,11 +859,16 @@ Widget _buildPopupMenu({
           ),
         ),
         const SizedBox(width: 12),
-        HeaderActionsWidget(
-          userData: widget.userData,
-          onEditData: () => MeusDadosModal.show(context),
-          onChangePassword: () => MeusDadosModal.show(context),
-        ),
+        if (_usuarioComum) ...[
+          _buildNotificationBell(isMobile),
+          const SizedBox(width: 12),
+          _buildPopupMenu(isMobile: isMobile, includeSupportGroups: true),
+        ] else
+          HeaderActionsWidget(
+            userData: _dados,
+            onEditData: _abrirPerfil,
+            onChangePassword: _abrirPerfil,
+          ),
       ],
     );
   }

@@ -1,4 +1,7 @@
+import 'package:tabagismo_app/widgets/header/modals/meu_acompanhamento_modal.dart';
 import 'dart:async';
+import 'package:tabagismo_app/services/enrollment_service.dart';
+import 'package:tabagismo_app/services/sintoma_service.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -15,39 +18,40 @@ import 'package:tabagismo_app/widgets/user/home_sobre_widget.dart';
 import 'package:tabagismo_app/screens/sobre_screen.dart';
 import 'package:tabagismo_app/screens/upa_screen.dart';
 import 'package:tabagismo_app/screens/matriculas_screen.dart';
-import 'dart:ui';
 
 class HomeScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
-  const HomeScreen({
-    Key? key,
-    required this.userData,
-  }) : super(key: key);
+  const HomeScreen({Key? key, required this.userData}) : super(key: key);
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
+
 class _HomeScreenState extends State<HomeScreen> {
   static const Color _bgBase = Color(0xFFFAF8F3);
   static const Color _surface = Color(0xFFFFFFFF);
   static const Color _textPrimary = Color(0xFF333333);
   static const Color _textSecondary = Color(0xFF4E4E4E);
-  static const Color _textMuted = Color(0xFF8A8A85);
   static const Color _menta50 = Color(0xFFD9F0E6);
-  static const Color _menta100 = Color(0xFFB8E4D2);
   static const Color _menta300 = Color(0xFF8CD4B9);
   static const Color _menta900 = Color(0xFF2F7A63);
   static const Color _terra50 = Color(0xFFF2D9CC);
   static const Color _terra700 = Color(0xFF8F4A2C);
-  static const Color _border = Color(0xFFE4E0D6);
-  static const Color _heroBackground = Color(0xFFEAF3F9);
+  static const Color _heroBackground = Color(0xFFE8EFF2);
   static const Color _heroBlue = Color(0xFF426E8C);
-  static const Color _heroBlueLight = Color(0xFFE1EDF6);
-  static const Color _quickBackground = Color(0xFFFAF8F3);
   static const Color _goalsBackground = Color(0xFFFFFFFF);
-  static const Color _materialsBackground = Color(0xFFF2EFE7);
+  static const Color _materialsBackground = Color(0xFFF8F6F0);
   static const Color _aboutBackground = Color(0xFFFCFBF8);
+  final EnrollmentService _heroEnrollmentService = EnrollmentService();
+  final SintomaService _heroSintomaService = SintomaService();
+  List<Map<String, dynamic>> _heroSymptoms = [];
+  Map<String, dynamic>? _heroEnrollment;
+  Map<String, dynamic>? _heroNextLesson;
+  bool _heroHasCompleted = false;
+  bool _heroEnrollmentLoaded = false;
+  bool _heroSymptomsLoaded = false;
+  bool _heroScheduleError = false;
+  bool _heroFetching = false;
   late Map<String, dynamic> _userData;
-  int? _hoveredHeroCard;
   bool _isLoggedIn = false;
   bool _isLoading = true;
   int _ultimaVersao = 0;
@@ -68,42 +72,44 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_isLoggedIn) {
       _loadGoalData();
       _loadFagerstromScore();
+      _loadHeroData();
     }
     _startRealtimeUpdate();
   }
+
   @override
   void dispose() {
     _updateTimer?.cancel();
     super.dispose();
   }
+
   Future<void> _carregarDados() async {
     if (!_isLoading && mounted) {
       setState(() => _isLoading = true);
     }
-    await Future.delayed(
-      const Duration(milliseconds: 800),
-    );
+    await Future.delayed(const Duration(milliseconds: 800));
     if (mounted) {
       setState(() => _isLoading = false);
     }
   }
+
   Future<void> _recarregarSilenciosamente() async {
     if (!_isLoggedIn) return;
     await Future.wait([
       _loadGoalData(),
       _loadFagerstromScore(),
+      _loadHeroData(),
     ]);
   }
+
   void _startRealtimeUpdate() {
-    _updateTimer = Timer.periodic(
-      const Duration(hours: 1),
-      (_) {
-        if (mounted) {
-          setState(() {});
-        }
-      },
-    );
+    _updateTimer = Timer.periodic(const Duration(hours: 1), (_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
+
   Future<void> _loadGoalData() async {
     try {
       final authService = AuthService();
@@ -114,8 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (userData['stop_date'] != null &&
             userData['stop_date'].toString().isNotEmpty &&
             userData['stop_date'].toString() != 'null') {
-          _userData['stopDate'] =
-              userData['stop_date'].toString();
+          _userData['stopDate'] = userData['stop_date'].toString();
         }
         final targetDays = int.tryParse(
           userData['target_days']?.toString() ?? '',
@@ -140,51 +145,71 @@ class _HomeScreenState extends State<HomeScreen> {
       debugPrint('Erro ao carregar meta: $e');
     }
   }
+
   Future<void> _loadFagerstromScore() async {
     try {
-      final authService = AuthService();
-      final response = await authService.getUserData();
+      final response = await AuthService().getUserData();
       final userData = response['user'];
+
       if (!mounted || userData == null) return;
-      final score = int.tryParse(
-        userData['scoreFagestrom']?.toString() ?? '',
-      );
-      if (score != null && score > 0) {
-        setState(() {
-          _userData['scoreFagestrom'] = score;
-        });
-      }
+
+      final score = int.tryParse(userData['scoreFagestrom']?.toString() ?? '');
+
+      setState(() {
+        _userData['scoreFagestrom'] = score != null && score >= 0 && score <= 10
+            ? score
+            : null;
+
+        _userData['dataFagerstrom'] = userData['dataFagerstrom'];
+      });
     } catch (e) {
       debugPrint('Erro ao carregar score: $e');
     }
   }
+
+  String _heroFagerstromDescription(int? score) {
+    if (score == null) {
+      return 'Nenhum teste realizado.';
+    }
+
+    final date = _heroParseDate(_userData['dataFagerstrom']);
+
+    if (date == null) {
+      return 'Data do último teste indisponível.';
+    }
+
+    return 'Último teste: ${_heroFormatDate(date)}';
+  }
+
   void _updateUserName(String newName) {
     if (!mounted) return;
     setState(() {
       _userData['nomeCompleto'] = newName;
     });
   }
-  String _getFirstName() {
-    final nome = (_userData['nomeCompleto'] ??
-            _userData['nome'] ??
-            _userData['name'] ??
-            '')
-        .toString()
-        .trim();
+
+  String _getFullName() {
+    final nome =
+        (_userData['nomeCompleto'] ??
+                _userData['nome'] ??
+                _userData['name'] ??
+                '')
+            .toString()
+            .trim();
     if (nome.isEmpty) return '';
-    return nome.split(' ').first;
+    return nome;
   }
+
   void _openUPAScreen() {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => UPAScreen(
-          userData: _userData,
-          onNameUpdated: _updateUserName,
-        ),
+        builder: (context) =>
+            UPAScreen(userData: _userData, onNameUpdated: _updateUserName),
       ),
     );
   }
+
   void _openMyEnrollments() {
     Navigator.push(
       context,
@@ -196,9 +221,11 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
   void _openSintomas() {
     SintomasModalWidget.show(context);
   }
+
   void _openFagerstrom() {
     FagerstromTestModal.show(
       context,
@@ -206,18 +233,20 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!mounted) return;
         setState(() {
           _userData['scoreFagestrom'] = score;
+          _userData['dataFagerstrom'] = DateTime.now().toIso8601String();
         });
+        _loadFagerstromScore();
       },
     );
   }
+
   void _openLogin() {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (context) => const SobreScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const SobreScreen()),
     );
   }
+
   void _scrollTo(GlobalKey key) {
     final sectionContext = key.currentContext;
     if (sectionContext == null) return;
@@ -228,11 +257,13 @@ class _HomeScreenState extends State<HomeScreen> {
       alignment: 0.02,
     );
   }
+
   double _horizontalPadding(double width) {
     if (width < 768) return 20;
     if (width < 1200) return 36;
     return 56;
   }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<PollingService>(
@@ -271,9 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Column(
                           children: [
                             _buildIntroduction(constraints),
-                            _buildQuickAccess(constraints),
-                            if (_isLoggedIn)
-                              _buildGoalsSection(constraints),
+                            if (_isLoggedIn) _buildGoalsSection(constraints),
                             _buildMaterialsSection(constraints),
                             _buildAboutSection(constraints),
                             const FooterWidget(),
@@ -290,793 +319,983 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
   }
-  
-Widget _buildIntroduction(BoxConstraints constraints) {
-  final width = constraints.maxWidth;
-  final isMobile = width < 768;
-  final isTablet = width < 1200;
-  final padding = _horizontalPadding(width);
-  final firstName = _getFirstName();
 
-  return Container(
-    width: double.infinity,
-    clipBehavior: Clip.hardEdge,
-    decoration: const BoxDecoration(
-      color: _heroBackground,
-    ),
-    child: Stack(
-      children: [
-        Positioned.fill(
-          child: IgnorePointer(
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(
-                sigmaX: 4,
-                sigmaY: 4,
-              ),
-              child: Image.asset(
-                'assets/images/Viva-Mais.png',
-                fit: BoxFit.cover,
-                alignment: const Alignment(0, -0.75),
-              ),
-            ),
-          ),
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: Container(
-              color: const Color(0xFFEAF3F9).withValues(alpha: 0.55),
-            ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            padding,
-            isMobile ? 38 : 92,
-            padding,
-            isMobile ? 42 : 100,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: 1320,
-              ),
-              child: isMobile
-                  ? Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.94),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.85),
-                        ),
-                      ),
-                      child: _buildIntroContent(
-                        true,
-                        firstName,
-                      ),
-                    )
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: Container(
-                            padding: EdgeInsets.all(isTablet ? 24 : 30),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.93),
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.85),
-                              ),
-                            ),
-                            child: _buildIntroContent(
-                              false,
-                              firstName,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: isTablet ? 40 : 80,
-                        ),
-                        Expanded(
-                          flex: 5,
-                          child: _buildIntroVisual(false),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          bottom: 0,
-          right: 0,
-          child: Container(
-            height: 1,
-            color: const Color(0xFFCADDEB),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-  Widget _buildIntroContent(
-    bool isMobile,
-    String firstName,
-  ) {
-    final title = _isLoggedIn
-        ? firstName.isNotEmpty
-            ? 'Olá, $firstName.'
-            : 'Seu acompanhamento começa aqui.'
-        : 'Apoio para parar de fumar.';
-    final description = _isLoggedIn
-        ? 'Acompanhe suas metas, encontre turmas de apoio e acesse ferramentas para cuidar da sua saúde.'
-        : 'Conheça os recursos do Desfumo, encontre informações sobre o programa e descubra como receber acompanhamento.';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.75),
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: const Color(0xFFCADDEB)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: const BoxDecoration(
-                  color: _heroBlue,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 9),
-              Flexible(
-                child: Text(
-                  _isLoggedIn
-                      ? 'SEU ESPAÇO DE ACOMPANHAMENTO'
-                      : 'PROGRAMA DE APOIO AO TABAGISMO',
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: _heroBlue,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 9),
-              const Icon(Icons.health_and_safety_outlined, size: 15, color: _heroBlue),
-            ],
-          ),
-        ),
-        SizedBox(height: isMobile ? 25 : 33),
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 760,
-          ),
-          child: Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'DMSerifDisplay',
-              fontSize: isMobile ? 44 : 69,
-              fontWeight: FontWeight.w400,
-              letterSpacing: -1.6,
-              height: 1.08,
-              color: _textPrimary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 23),
-        Container(
-          width: 48,
-          height: 3,
-          decoration: BoxDecoration(
-            color: _heroBlue,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ),
-        const SizedBox(height: 22),
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 540,
-          ),
-          child: Text(
-            description,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: isMobile ? 15 : 16,
-              height: 1.75,
-              color: _textSecondary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 33),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _buildActionButton(
-              label: _isLoggedIn
-                  ? 'Ver minhas metas'
-                  : 'Conhecer o programa',
-              icon: Icons.arrow_forward,
-              primary: true,
-              onPressed: () => _scrollTo(
-                _isLoggedIn ? _metasKey : _sobreKey,
-              ),
-            ),
-            _buildActionButton(
-              label: 'Materiais de apoio',
-              icon: Icons.menu_book_outlined,
-              primary: false,
-              onPressed: () => _scrollTo(
-                _materiaisKey,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-  Widget _buildIntroVisual(bool isMobile) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = math.min(constraints.maxWidth, isMobile ? 440.0 : 520.0);
-        final scale = width / 520.0;
-        final order = [0, 1, 2];
-        if (_hoveredHeroCard != null && order.contains(_hoveredHeroCard)) {
-          order.remove(_hoveredHeroCard);
-          order.add(_hoveredHeroCard!);
-        }
-
-        Widget cardAt(int index) {
-          if (index == 0) {
-            return Positioned(
-              left: 10 * scale,
-              top: 42 * scale,
-              child: _buildHoverableHeroCard(
-                index: 0,
-                child: Transform.rotate(
-                  angle: -0.105,
-                  child: _buildVisualCard(
-                    width: 294 * scale,
-                    height: 340 * scale,
-                    scale: scale,
-                    background: const Color(0xFFF8FCFF),
-                    accent: _heroBlue,
-                    icon: Icons.favorite_border_rounded,
-                    number: '01',
-                    category: 'BENEFÍCIOS PARA A SAÚDE',
-                    title: 'Seu corpo começa a se recuperar',
-                    description: 'Após parar de fumar, o organismo inicia um processo gradual de recuperação que continua ao longo do tempo.',
-                    illustration: _buildHeroInformationIllustration(
-                      Icons.favorite_rounded,
-                      'Primeiras horas',
-                      'O organismo já começa a reagir',
-                      _heroBlue,
-                      scale,
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
-          if (index == 1) {
-            return Positioned(
-              right: 6 * scale,
-              top: 5 * scale,
-              child: _buildHoverableHeroCard(
-                index: 1,
-                child: Transform.rotate(
-                  angle: 0.095,
-                  child: _buildVisualCard(
-                    width: 272 * scale,
-                    height: 332 * scale,
-                    scale: scale,
-                    background: const Color(0xFFDCECF7),
-                    accent: _heroBlue,
-                    icon: Icons.psychology_outlined,
-                    number: '02',
-                    category: 'ENTENDA O PROCESSO',
-                    title: 'Os primeiros dias sem cigarro',
-                    description: 'Ansiedade, irritabilidade e vontade de fumar podem surgir na abstinência e tendem a diminuir com o tempo.',
-                    illustration: _buildHeroInformationIllustration(
-                      Icons.trending_down_rounded,
-                      'É uma fase',
-                      'Os sintomas tendem a diminuir',
-                      _heroBlue,
-                      scale,
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
-          return Positioned(
-            left: 125 * scale,
-            bottom: 16 * scale,
-            child: _buildHoverableHeroCard(
-              index: 2,
-              child: Transform.rotate(
-                angle: -0.055,
-                child: _buildVisualCard(
-                  width: 320 * scale,
-                  height: 255 * scale,
-                  scale: scale,
-                  background: _heroBlue,
-                  accent: Colors.white,
-                  icon: Icons.groups_outlined,
-                  number: '03',
-                  category: 'APOIO AO TRATAMENTO',
-                  title: 'Você não precisa fazer isso sozinho',
-                  description: 'O acompanhamento profissional e as turmas de apoio ajudam a enfrentar dificuldades durante o tratamento.',
-                  illustration: _buildHeroInformationIllustration(
-                    Icons.people_outline_rounded,
-                    'Apoio contínuo',
-                    'Acompanhamento em cada etapa',
-                    Colors.white,
-                    scale,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }
-
-        return Center(
-          child: SizedBox(
-            width: width,
-            height: 480 * scale,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [for (final index in order) cardAt(index)],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildHoverableHeroCard({
-    required int index,
-    required Widget child,
-  }) {
-    return MouseRegion(
-      onEnter: (_) {
-        if (_hoveredHeroCard != index) {
-          setState(() => _hoveredHeroCard = index);
-        }
-      },
-      onExit: (_) {
-        if (_hoveredHeroCard == index) {
-          setState(() => _hoveredHeroCard = null);
-        }
-      },
-      child: GestureDetector(
-        onTap: () {
-          if (_hoveredHeroCard != index) {
-            setState(() => _hoveredHeroCard = index);
-          }
-        },
-        child: child,
-      ),
-    );
-  }
-
-  Widget _buildVisualCard({
-    required double width,
-    required double height,
-    required double scale,
-    required Color background,
-    required Color accent,
-    required IconData icon,
-    required String number,
-    required String category,
-    required String title,
-    required String description,
-    required Widget illustration,
-  }) {
-    final dark = background == _heroBlue;
-    return Container(
-      width: width,
-      height: height,
-      padding: EdgeInsets.all(19 * scale),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(17 * scale),
-        border: Border.all(
-          color: dark ? const Color(0xFF365C78) : const Color(0xFFBDD6E8),
-          width: 1.2,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 34 * scale,
-                height: 34 * scale,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: dark ? Colors.white.withOpacity(0.14) : Colors.white.withOpacity(0.85),
-                  borderRadius: BorderRadius.circular(9 * scale),
-                ),
-                child: Icon(icon, color: accent, size: 19 * scale),
-              ),
-              const Spacer(),
-              Text(
-                number,
-                style: TextStyle(
-                  fontFamily: 'DMSerifDisplay',
-                  fontSize: 24 * scale,
-                  color: accent.withOpacity(0.65),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 14 * scale),
-          Text(
-            category,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 9 * scale,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
-              color: accent,
-            ),
-          ),
-          SizedBox(height: 8 * scale),
-          Text(
-            title,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: 'DMSerifDisplay',
-              fontSize: 21 * scale,
-              height: 1.1,
-              color: dark ? Colors.white : _textPrimary,
-            ),
-          ),
-          SizedBox(height: 8 * scale),
-          Text(
-            description,
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 10.5 * scale,
-              height: 1.4,
-              color: dark ? Colors.white.withOpacity(0.88) : const Color(0xFF52616B),
-            ),
-          ),
-          const Spacer(),
-          illustration,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroInformationIllustration(
-    IconData icon,
-    String value,
-    String description,
-    Color accent,
-    double scale,
-  ) {
-    final light = accent == Colors.white;
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 10 * scale, vertical: 8 * scale),
-      decoration: BoxDecoration(
-        color: light ? Colors.white.withOpacity(0.12) : const Color(0xFFE1EDF6),
-        borderRadius: BorderRadius.circular(10 * scale),
-        border: Border.all(
-          color: light ? Colors.white.withOpacity(0.18) : const Color(0xFFCADDEB),
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: accent, size: 20 * scale),
-          SizedBox(width: 9 * scale),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11.5 * scale,
-                    fontWeight: FontWeight.w700,
-                    color: accent,
-                  ),
-                ),
-                SizedBox(height: 2 * scale),
-                Text(
-                  description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 9 * scale,
-                    height: 1.3,
-                    color: accent.withOpacity(0.85),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuickAccess(BoxConstraints constraints) {
+  Widget _buildIntroduction(BoxConstraints constraints) {
     final width = constraints.maxWidth;
     final isMobile = width < 768;
-    final padding = _horizontalPadding(width);
+    final heroPadding = isMobile ? 16.0 : (width < 1200 ? 24.0 : 32.0);
+    final firstName = _getFullName();
+
     return Container(
       width: double.infinity,
-      color: _quickBackground,
-      padding: EdgeInsets.symmetric(
-        horizontal: padding,
-        vertical: isMobile ? 64 : 94,
+      clipBehavior: Clip.hardEdge,
+      decoration: const BoxDecoration(
+        color: _heroBackground,
+        border: Border(bottom: BorderSide(color: Color(0xFFCADDEB))),
       ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1320,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildSectionHeading(
-                number: '01',
-                eyebrow: 'ACESSO RÁPIDO',
-                title: 'O que você precisa fazer?',
-                description:
-                    'Encontre as principais ferramentas de acompanhamento do Desfumo.',
-                icon: Icons.grid_view_rounded,
-                accent: _menta900,
-                isMobile: isMobile,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _HomeGeometricPainter(isMobile: isMobile),
+                  isComplex: true,
+                  willChange: false,
+                ),
               ),
-              SizedBox(height: isMobile ? 30 : 42),
-              LayoutBuilder(
-                builder: (context, innerConstraints) {
-                  final columns =
-                      innerConstraints.maxWidth < 650
-                          ? 1
-                          : innerConstraints.maxWidth < 1050
-                              ? 2
-                              : 4;
-                  const spacing = 16.0;
-                  final itemWidth =
-                      (innerConstraints.maxWidth -
-                              spacing * (columns - 1)) /
-                          columns;
-                  final actions = <_QuickActionData>[
-                    _QuickActionData(
-                      icon: Icons.groups_outlined,
-                      title: 'Turmas de apoio',
-                      description:
-                          'Encontre unidades e turmas disponíveis.',
-                      background: const Color(0xFFD9F0E6),
-                      foreground: _menta900,
-                      onTap: _isLoggedIn
-                          ? _openUPAScreen
-                          : _openLogin,
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.12,
+                child: Image.asset(
+                  'assets/textures/grain.png',
+                  repeat: ImageRepeat.repeat,
+                  alignment: Alignment.topLeft,
+                  filterQuality: FilterQuality.none,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              heroPadding,
+              isMobile ? 34 : 52,
+              heroPadding,
+              isMobile ? 38 : 58,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1600),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isLoggedIn
+                          ? firstName.isEmpty
+                                ? 'Minha jornada'
+                                : 'Olá, $firstName.'
+                          : 'Acompanhamento ao tabagismo',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: isMobile ? 30 : 42,
+                        fontWeight: FontWeight.w600,
+                        height: 1.2,
+                        letterSpacing: -0.8,
+                        color: _textPrimary,
+                      ),
                     ),
-                    _QuickActionData(
-                      icon: Icons.assignment_outlined,
-                      title: 'Minhas matrículas',
-                      description:
-                          'Consulte o andamento das suas inscrições.',
-                      background: const Color(0xFFE8E5F4),
-                      foreground: const Color(0xFF65568D),
-                      onTap: _isLoggedIn
-                          ? _openMyEnrollments
-                          : _openLogin,
+                    const SizedBox(height: 12),
+                    Text(
+                      _isLoggedIn
+                          ? 'Acompanhe suas metas, avaliações e registros.'
+                          : 'Acesse as ferramentas do programa Desfumo.',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        height: 1.6,
+                        color: _textSecondary,
+                      ),
                     ),
-                    _QuickActionData(
-                      icon: Icons.monitor_heart_outlined,
-                      title: 'Registrar sintomas',
-                      description:
-                          'Registre como você está se sentindo.',
-                      background: const Color(0xFFE1EDF6),
-                      foreground: const Color(0xFF426E8C),
-                      onTap: _isLoggedIn
-                          ? _openSintomas
-                          : _openLogin,
-                    ),
-                    _QuickActionData(
-                      icon: Icons.assignment_turned_in_outlined,
-                      title: 'Teste de Fagerström',
-                      description:
-                          'Acesse a avaliação de dependência à nicotina.',
-                      background: const Color(0xFFF2D9CC),
-                      foreground: _terra700,
-                      onTap: _isLoggedIn
-                          ? _openFagerstrom
-                          : _openLogin,
-                    ),
-                  ];
-                  final rows = <Widget>[];
-                  for (int start = 0;
-                      start < actions.length;
-                      start += columns) {
-                    final end = math.min(
-                      start + columns,
-                      actions.length,
-                    );
-                    final rowItems = actions.sublist(start, end);
-                    rows.add(
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.stretch,
-                          children: [
-                            for (int index = 0;
-                                index < rowItems.length;
-                                index++) ...[
-                              if (index > 0)
-                                const SizedBox(width: spacing),
-                              SizedBox(
-                                width: itemWidth,
-                                child: _buildQuickAction(
-                                  icon: rowItems[index].icon,
-                                  title: rowItems[index].title,
-                                  description:
-                                      rowItems[index].description,
-                                  background:
-                                      rowItems[index].background,
-                                  foreground:
-                                      rowItems[index].foreground,
-                                  onTap: rowItems[index].onTap,
+                    SizedBox(height: isMobile ? 26 : 34),
+                    if (_isLoggedIn)
+                      LayoutBuilder(
+                        builder: (context, inner) {
+                          final availableWidth = inner.maxWidth;
+
+                          if (availableWidth < 950) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildHeroGoal(),
+                                const SizedBox(height: 16),
+                                _buildHeroTools(availableWidth),
+                                const SizedBox(height: 16),
+                                _buildHeroEnrollments(availableWidth),
+                                const SizedBox(height: 16),
+                                _buildHeroMaterials(),
+                              ],
+                            );
+                          }
+
+                          final rightWidth = (availableWidth - 18) * 6 / 11;
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(flex: 5, child: _buildHeroGoal()),
+                                    const SizedBox(width: 18),
+                                    Expanded(
+                                      flex: 6,
+                                      child: _buildHeroTools(rightWidth),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      child: _buildHeroEnrollments(
+                                        (availableWidth - 18) / 2,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 18),
+                                    Expanded(child: _buildHeroMaterials()),
+                                  ],
                                 ),
                               ),
                             ],
-                          ],
-                        ),
+                          );
+                        },
+                      )
+                    else
+                      _buildHeroModule(
+                        icon: Icons.person_outline,
+                        category: 'ACESSO À PLATAFORMA',
+                        title: 'Entre na sua conta',
+                        description:
+                            'Consulte suas metas, avaliações e matrículas.',
+                        action: 'Entrar ou cadastrar',
+                        background: _surface,
+                        accent: _heroBlue,
+                        onTap: _openLogin,
                       ),
-                    );
-                  }
-                  return Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
-                    children: [
-                      for (int index = 0;
-                          index < rows.length;
-                          index++) ...[
-                        if (index > 0)
-                          const SizedBox(height: spacing),
-                        rows[index],
-                      ],
+                    if (!_isLoggedIn) ...[
+                      const SizedBox(height: 18),
+                      _buildHeroMaterials(),
                     ],
-                  );
-                },
+                  ],
+                ),
               ),
-              if (!_isLoggedIn) ...[
-                const SizedBox(height: 22),
-                const Row(
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroGoal() {
+    final stopDate = DateTime.tryParse(
+      (_userData['stopDate'] ?? _userData['stop_date'] ?? '').toString(),
+    );
+
+    final target = int.tryParse(
+      (_userData['targetDays'] ?? _userData['target_days'] ?? '').toString(),
+    );
+
+    final cigarettes = int.tryParse(
+      (_userData['cigarrosPorDia'] ?? _userData['cigarros_por_dia'] ?? '')
+          .toString(),
+    );
+
+    final price = double.tryParse(
+      (_userData['valorCarteira'] ?? _userData['valor_carteira'] ?? '')
+          .toString(),
+    );
+
+    final now = DateTime.now();
+    final today = DateTime.utc(now.year, now.month, now.day);
+
+    final hasGoal = stopDate != null && target != null && target > 0;
+
+    final days = stopDate == null
+        ? 0
+        : math.max(
+            0,
+            today
+                .difference(
+                  DateTime.utc(stopDate.year, stopDate.month, stopDate.day),
+                )
+                .inDays,
+          );
+
+    final progress = hasGoal ? (days / target).clamp(0.0, 1.0).toDouble() : 0.0;
+
+    final remaining = hasGoal ? math.max(0, target - days) : 0;
+    final avoided = cigarettes == null ? null : days * cigarettes;
+    final savings = avoided != null && price != null
+        ? avoided / 20 * price
+        : null;
+
+    return Material(
+      color: const Color(0xFF3D6782),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: const BorderSide(color: Color(0xFF365C78)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _scrollTo(_metasKey),
+        mouseCursor: SystemMouseCursors.click,
+        hoverColor: Colors.white.withValues(alpha: 0.04),
+        splashColor: Colors.white.withValues(alpha: 0.09),
+        highlightColor: Colors.white.withValues(alpha: 0.03),
+        child: SizedBox(
+          width: double.infinity,
+          child: Stack(
+            children: [
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(painter: _HeroGoalPainter()),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.lock_outline,
-                      size: 17,
-                      color: _textMuted,
+                    Row(
+                      children: [
+                        _heroIcon(
+                          Icons.flag_outlined,
+                          Colors.white,
+                          const Color(0xFF60839B),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'MINHA META',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Acessar minhas metas',
+                          onPressed: () => _scrollTo(_metasKey),
+                          icon: const Icon(
+                            Icons.north_east_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(width: 9),
-                    Expanded(
-                      child: Text(
-                        'Entre na sua conta para utilizar as ferramentas de acompanhamento.',
+                    const SizedBox(height: 26),
+                    if (hasGoal) ...[
+                      Text(
+                        '$days ${days == 1 ? 'dia' : 'dias'}',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 36,
+                          fontWeight: FontWeight.w600,
+                          height: 1.05,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Desde a data de parada registrada',
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 13,
-                          height: 1.5,
-                          color: _textSecondary,
+                          color: Color(0xFFD9EAF5),
+                        ),
+                      ),
+                      const SizedBox(height: 26),
+                      TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0, end: progress),
+                        duration: const Duration(milliseconds: 1100),
+                        curve: Curves.easeInOutCubic,
+                        builder: (context, value, child) {
+                          return Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.075),
+                              borderRadius: BorderRadius.circular(17),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.12),
+                              ),
+                            ),
+                            child: Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 24,
+                              runSpacing: 20,
+                              children: [
+                                SizedBox(
+                                  width: 116,
+                                  height: 116,
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Positioned.fill(
+                                        child: CircularProgressIndicator(
+                                          value: value,
+                                          strokeWidth: 9,
+                                          strokeCap: StrokeCap.round,
+                                          backgroundColor: const Color(
+                                            0xFF63869D,
+                                          ),
+                                          valueColor:
+                                              const AlwaysStoppedAnimation<
+                                                Color
+                                              >(Color(0xFFB8E4D2)),
+                                        ),
+                                      ),
+                                      Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            '${(value * 100).round()}%',
+                                            style: const TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.w600,
+                                              height: 1.1,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          const Text(
+                                            'da meta',
+                                            style: TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 11,
+                                              color: Color(0xFFD9EAF5),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'PRAZO DA META',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 10,
+                                        letterSpacing: 0.7,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFFD9EAF5),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      remaining == 0
+                                          ? 'Concluído'
+                                          : '$remaining ${remaining == 1 ? 'dia' : 'dias'}',
+                                      style: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      remaining == 0
+                                          ? 'Prazo alcançado'
+                                          : 'Restantes para a meta',
+                                      style: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 11,
+                                        color: Color(0xFFD9EAF5),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      const Divider(color: Color(0xFF7393A8)),
+                      const SizedBox(height: 14),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _heroMetric(
+                              Icons.account_balance_wallet_outlined,
+                              savings == null
+                                  ? 'Não informado'
+                                  : _heroMoney(savings),
+                              'Economia estimada',
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _heroMetric(
+                              Icons.smoke_free_outlined,
+                              avoided?.toString() ?? 'Não informado',
+                              'Cigarros evitados (estimativa)',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ] else ...[
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 136,
+                              height: 136,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Container(
+                                    width: 136,
+                                    height: 136,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.035,
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 112,
+                                    height: 112,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.17,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 90,
+                                    height: 90,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.20,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 70,
+                                    height: 70,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.flag_outlined,
+                                      size: 34,
+                                      color: Color(0xFFD9EAF5),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            const Text(
+                              'Nenhuma meta definida',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 24,
+                                fontWeight: FontWeight.w600,
+                                height: 1.2,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: 310),
+                              child: Text(
+                                'Configure sua primeira meta para acompanhar os dias sem fumar, a economia estimada e seu progresso.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 13,
+                                  height: 1.7,
+                                  color: Color(0xFFD9EAF5),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+
+                    const SizedBox(height: 26),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => _scrollTo(_metasKey),
+                        icon: Icon(
+                          hasGoal
+                              ? Icons.arrow_forward_rounded
+                              : Icons.add_rounded,
+                          size: 18,
+                        ),
+                        label: Text(
+                          hasGoal
+                              ? 'Acompanhar minha meta'
+                              : 'Configurar minha meta',
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: _heroBlue,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 17,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(11),
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
-              ],
+              ),
             ],
           ),
         ),
       ),
     );
   }
-  Widget _buildQuickAction({
-    required IconData icon,
-    required String title,
-    required String description,
-    required Color background,
-    required Color foreground,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: background,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(
-            minHeight: 205,
+
+  String _heroMoney(double value) {
+    final parts = value.toStringAsFixed(2).split('.');
+    final whole = parts[0].replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (_) => '.',
+    );
+    return 'R\$ $whole,${parts[1]}';
+  }
+
+  Widget _heroMetric(IconData icon, String value, String label) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: const Color(0xFFB8E4D2), size: 20),
+        const SizedBox(height: 10),
+        Text(
+          value,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
           ),
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: foreground.withOpacity(0.18),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11,
+            height: 1.4,
+            color: Color(0xFFD9EAF5),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _heroIcon(IconData icon, Color foreground, Color background) {
+    final iconBackground = foreground == Colors.white
+        ? background
+        : Color.alphaBlend(Colors.white.withValues(alpha: 0.18), foreground);
+
+    return Container(
+      width: 44,
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: iconBackground,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, size: 23, color: Colors.white),
+    );
+  }
+
+  String _heroScoreClassification(int score) {
+    if (score <= 2) return 'Dependência muito baixa';
+    if (score <= 4) return 'Dependência baixa';
+    if (score == 5) return 'Dependência média';
+    if (score <= 7) return 'Dependência elevada';
+    return 'Dependência muito elevada';
+  }
+
+  Future<void> _loadHeroData() async {
+    if (!_isLoggedIn || _heroFetching) return;
+
+    _heroFetching = true;
+
+    try {
+      await Future.wait([_loadHeroSymptoms(), _loadHeroEnrollment()]);
+    } finally {
+      _heroFetching = false;
+    }
+  }
+
+  Future<void> _loadHeroSymptoms() async {
+    try {
+      final symptoms = await _heroSintomaService.getSintomas(limit: 30);
+
+      if (!mounted) return;
+
+      setState(() {
+        _heroSymptoms = symptoms;
+        _heroSymptomsLoaded = true;
+      });
+    } catch (e) {
+      debugPrint('Erro ao carregar histórico: $e');
+    }
+  }
+
+  Future<void> _loadHeroEnrollment() async {
+    try {
+      final response = await _heroEnrollmentService.getMyEnrollments();
+      final raw = response['data'];
+
+      if (raw is! List) return;
+
+      final enrollments = raw
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+
+      Map<String, dynamic>? active;
+      Map<String, dynamic>? waiting;
+
+      for (final item in enrollments) {
+        final status = item['status']?.toString();
+
+        if (status == 'matriculado') {
+          active ??= item;
+        } else if (status == 'em_espera') {
+          waiting ??= item;
+        }
+      }
+
+      final enrollment = active ?? waiting;
+      Map<String, dynamic>? nextLesson;
+      bool scheduleError = false;
+
+      if (active != null) {
+        final id = int.tryParse(active['id'].toString());
+
+        if (id != null) {
+          try {
+            final schedule = await AuthService().getCronograma(id);
+            final next = schedule['proxima_aula'];
+
+            if (next is Map) {
+              nextLesson = Map<String, dynamic>.from(next);
+            }
+          } catch (e) {
+            scheduleError = true;
+            debugPrint('Erro ao carregar cronograma: $e');
+          }
+        }
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _heroEnrollment = enrollment;
+        _heroNextLesson = nextLesson;
+        _heroScheduleError = scheduleError;
+        _heroEnrollmentLoaded = true;
+        _heroHasCompleted = enrollments.any(
+          (item) => item['status'] == 'concluida',
+        );
+      });
+    } catch (e) {
+      debugPrint('Erro ao carregar matrícula: $e');
+    }
+  }
+
+  DateTime? _heroParseDate(dynamic value) {
+    final raw = value?.toString() ?? '';
+    final parts = raw.split('/');
+
+    if (parts.length == 3) {
+      final day = int.tryParse(parts[0]);
+      final month = int.tryParse(parts[1]);
+      final year = int.tryParse(parts[2]);
+
+      if (day != null && month != null && year != null) {
+        return DateTime(year, month, day);
+      }
+    }
+
+    final parsed = DateTime.tryParse(raw);
+
+    if (parsed == null) return null;
+
+    return DateTime(parsed.year, parsed.month, parsed.day);
+  }
+
+  String _heroFormatDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
+  String _heroSymptomDescription() {
+    if (!_heroSymptomsLoaded) {
+      return 'Histórico ainda não disponível.';
+    }
+
+    if (_heroSymptoms.isEmpty) {
+      return 'Nenhum registro realizado.';
+    }
+
+    final date = _heroParseDate(_heroSymptoms.first['data']);
+
+    if (date == null) {
+      return 'Consulte seus registros.';
+    }
+
+    return 'Último registro: ${_heroFormatDate(date)}';
+  }
+
+  Widget _buildHeroSymptomChart() {
+    const accent = Color(0xFF8F4A2C);
+    const fields = [
+      'ansiedade',
+      'irritabilidade',
+      'insonia',
+      'fome',
+      'dificuldade_concentracao',
+      'vontade_fumar',
+    ];
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final records = <DateTime, double>{};
+
+    for (final item in _heroSymptoms) {
+      final date = _heroParseDate(item['data']);
+      if (date == null) continue;
+
+      final values = fields
+          .map((key) => double.tryParse(item[key]?.toString() ?? ''))
+          .whereType<double>()
+          .toList();
+
+      if (values.isNotEmpty) {
+        records[date] = values.reduce((a, b) => a + b) / values.length;
+      }
+    }
+
+    final dates = List.generate(
+      7,
+      (index) => DateTime(today.year, today.month, today.day - 6 + index),
+    );
+
+    final weekValues = dates
+        .map((date) => records[date])
+        .whereType<double>()
+        .toList();
+
+    final maximum = weekValues.isEmpty
+        ? 1.0
+        : math.max(1.0, weekValues.reduce(math.max));
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'ÚLTIMOS 7 DIAS',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              color: accent,
             ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: dates.map((date) {
+              final value = records[date];
+
+              return Expanded(
+                child: Tooltip(
+                  message: value == null
+                      ? '${_heroFormatDate(date)}: sem registro'
+                      : '${_heroFormatDate(date)}: média ${value.toStringAsFixed(1)}',
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 38,
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 450),
+                            curve: Curves.easeOutCubic,
+                            width: 12,
+                            height: value == null
+                                ? 3
+                                : 4 + (value / maximum).clamp(0.0, 1.0) * 34,
+                            decoration: BoxDecoration(
+                              color: value == null
+                                  ? const Color(0xFFD9C7BC)
+                                  : const Color(0xFFC97B63),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${date.day}',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 9,
+                          color: accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            weekValues.isEmpty
+                ? 'Sem registros nesta semana'
+                : 'Intensidade média dos sintomas',
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 9,
+              color: _textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroAtendimentos() {
+    const accent = Color(0xFF2F7A63);
+
+    return Material(
+      color: const Color(0xFFD9F0E6),
+      borderRadius: BorderRadius.circular(19),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => MeuAcompanhamentoModal.show(context),
+        hoverColor: accent.withValues(alpha: 0.06),
+        splashColor: accent.withValues(alpha: 0.12),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: accent.withValues(alpha: 0.20)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: _surface.withOpacity(0.65),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(
-                  icon,
-                  size: 25,
-                  color: foreground,
-                ),
-              ),
-              const SizedBox(height: 23),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  height: 1.35,
-                  color: _textPrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                description,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13,
-                  height: 1.6,
-                  color: _textSecondary,
-                ),
-              ),
-              const Spacer(),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    _isLoggedIn ? 'Acessar' : 'Entrar para acessar',
+                  Row(
+                    children: [
+                      _heroIcon(
+                        Icons.medical_services_outlined,
+                        accent,
+                        accent.withValues(alpha: 0.16),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'MEUS ATENDIMENTOS',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.north_east_rounded,
+                        color: accent,
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 17),
+                  const Text(
+                    'Histórico de atendimentos',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 19,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                      color: _textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Consulte seus registros, orientações e atendimentos realizados pela equipe de saúde.',
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: foreground,
+                      height: 1.5,
+                      color: _textSecondary,
                     ),
                   ),
-                  const SizedBox(width: 7),
-                  Icon(
-                    _isLoggedIn
-                        ? Icons.arrow_forward
-                        : Icons.lock_outline,
-                    size: 15,
-                    color: foreground,
+                ],
+              ),
+              Column(
+                children: [
+                  const SizedBox(height: 12),
+                  Divider(color: accent.withValues(alpha: 0.18)),
+                  const SizedBox(height: 6),
+                  const Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Consultar atendimentos',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                      _HeroAnimatedArrow(color: accent),
+                    ],
                   ),
                 ],
               ),
@@ -1086,14 +1305,793 @@ Widget _buildIntroduction(BoxConstraints constraints) {
       ),
     );
   }
+
+  Widget _buildHeroEncontros(double availableWidth) {
+    final encontro = _buildHeroNextLesson();
+    final atendimentos = _buildHeroAtendimentos();
+
+    if (availableWidth < 540) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [encontro, const SizedBox(height: 14), atendimentos],
+      );
+    }
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: encontro),
+          const SizedBox(width: 14),
+          Expanded(child: atendimentos),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroNextLesson() {
+    const accent = Color(0xFF426E8C);
+    final lesson = _heroNextLesson;
+    final enrollment = _heroEnrollment;
+    final date = _heroParseDate(lesson?['data_formatada']);
+
+    const months = [
+      'Janeiro',
+      'Fevereiro',
+      'Março',
+      'Abril',
+      'Maio',
+      'Junho',
+      'Julho',
+      'Agosto',
+      'Setembro',
+      'Outubro',
+      'Novembro',
+      'Dezembro',
+    ];
+
+    const weekdays = [
+      'Segunda-feira',
+      'Terça-feira',
+      'Quarta-feira',
+      'Quinta-feira',
+      'Sexta-feira',
+      'Sábado',
+      'Domingo',
+    ];
+
+    final waiting = enrollment?['status'] == 'em_espera';
+
+    final String title;
+    final String description;
+
+    if (!_heroEnrollmentLoaded) {
+      title = 'Cronograma indisponível';
+      description = 'Consulte suas matrículas para verificar os encontros.';
+    } else if (waiting) {
+      title = 'Aguardando confirmação';
+      description = 'Sua matrícula está em análise.';
+    } else if (enrollment == null && _heroHasCompleted) {
+      title = 'Turma concluída';
+      description = 'Consulte o histórico dos seus encontros.';
+    } else if (enrollment == null) {
+      title = 'Nenhuma turma ativa';
+      description = 'Encontre uma turma para acompanhar os encontros.';
+    } else if (_heroScheduleError) {
+      title = 'Cronograma indisponível';
+      description = 'Não foi possível consultar o próximo encontro.';
+    } else if (lesson == null) {
+      title = 'Nenhum encontro agendado';
+      description = 'Consulte o cronograma da sua turma.';
+    } else {
+      title = lesson['numero'] == null
+          ? 'Próximo encontro'
+          : '${lesson['numero']}º encontro do programa';
+
+      description =
+          enrollment['upa_nome']?.toString() ?? 'Unidade de acompanhamento';
+    }
+
+    final canFind =
+        _heroEnrollmentLoaded && enrollment == null && !_heroHasCompleted;
+
+    return Material(
+      color: const Color(0xFFE1EDF6),
+      borderRadius: BorderRadius.circular(19),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: canFind ? _openUPAScreen : _openMyEnrollments,
+        hoverColor: accent.withValues(alpha: 0.06),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: accent.withValues(alpha: 0.20)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _heroIcon(
+                    Icons.calendar_month_outlined,
+                    accent,
+                    accent.withValues(alpha: 0.16),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'PRÓXIMO ENCONTRO',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.north_east_rounded, color: accent, size: 18),
+                ],
+              ),
+              const SizedBox(height: 17),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (date != null) ...[
+                    Container(
+                      width: 100,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            months[date.month - 1].toUpperCase(),
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: accent,
+                            ),
+                          ),
+                          Text(
+                            date.day.toString().padLeft(2, '0'),
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 32,
+                              fontWeight: FontWeight.w600,
+                              color: accent,
+                              height: 1.2,
+                            ),
+                          ),
+                          Text(
+                            weekdays[date.weekday - 1],
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 10,
+                              color: accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 19,
+                            fontWeight: FontWeight.w600,
+                            height: 1.2,
+                            color: _textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (lesson?['horario'] != null) ...[
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.schedule_outlined,
+                                size: 15,
+                                color: accent,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  lesson!['horario'].toString(),
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 12,
+                                    color: _textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 7),
+                        ],
+                        Text(
+                          description,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            height: 1.5,
+                            color: _textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Divider(color: accent.withValues(alpha: 0.18)),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      canFind
+                          ? 'Encontrar uma turma'
+                          : 'Consultar minhas matrículas',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                  const _HeroAnimatedArrow(color: accent),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Color _heroScoreColor(int score) {
+    if (score <= 2) return const Color(0xFF2E8B6A);
+    if (score <= 4) return const Color(0xFF789B36);
+    if (score == 5) return const Color(0xFFD18A28);
+    if (score <= 7) return const Color(0xFFC96D43);
+    return const Color(0xFFBF554D);
+  }
+
+  IconData _heroScoreIcon(int score) {
+    if (score <= 2) return Icons.emoji_emotions_outlined;
+    if (score <= 4) return Icons.sentiment_satisfied_outlined;
+    if (score == 5) return Icons.sentiment_neutral_outlined;
+    if (score <= 7) return Icons.sentiment_dissatisfied_outlined;
+    return Icons.sentiment_very_dissatisfied_outlined;
+  }
+
+  Widget _buildHeroFagerstromResult(int? score) {
+    const accent = Color(0xFF65568D);
+    final color = score == null ? accent : _heroScoreColor(score);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeInOutCubic,
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: color.withValues(alpha: 0.16)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 350),
+                width: 62,
+                height: 62,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  transitionBuilder: (child, animation) {
+                    return FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(scale: animation, child: child),
+                    );
+                  },
+                  child: Icon(
+                    score == null
+                        ? Icons.assignment_outlined
+                        : _heroScoreIcon(score),
+                    key: ValueKey(score),
+                    size: 43,
+                    color: color,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      score == null ? 'AVALIAÇÃO PENDENTE' : 'SUA PONTUAÇÃO',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      child: Text(
+                        score == null ? '6 perguntas' : '$score de 10',
+                        key: ValueKey(score),
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          height: 1.15,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      score == null
+                          ? 'Teste ainda não realizado'
+                          : _heroScoreClassification(score),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        height: 1.4,
+                        fontWeight: FontWeight.w500,
+                        color: score == null ? _textSecondary : color,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 17),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: (score ?? 0).toDouble()),
+            duration: const Duration(milliseconds: 750),
+            curve: Curves.easeInOutCubic,
+            builder: (context, value, child) {
+              return Row(
+                children: List.generate(10, (index) {
+                  final progress = (value - index).clamp(0.0, 1.0).toDouble();
+
+                  return Expanded(
+                    child: Container(
+                      margin: EdgeInsets.only(right: index == 9 ? 0 : 3),
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: Color.lerp(
+                          const Color(0xFFD5CEE7),
+                          color,
+                          progress,
+                        ),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                  );
+                }),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          const Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Muito baixa',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 9,
+                    color: accent,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  'Muito elevada',
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 9,
+                    color: accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroTools(double availableWidth) {
+    final rawScore = int.tryParse(
+      _userData['scoreFagestrom']?.toString() ?? '',
+    );
+
+    final score = rawScore != null && rawScore >= 0 && rawScore <= 10
+        ? rawScore
+        : null;
+
+    final fagerstrom = _buildHeroModule(
+      icon: Icons.assignment_turned_in_outlined,
+      category: 'TESTE DE FAGERSTRÖM',
+      title: 'Minha dependência',
+      description: _heroFagerstromDescription(score),
+      action: score == null ? 'Realizar teste' : 'Refazer teste',
+      background: const Color(0xFFE8E5F4),
+      accent: const Color(0xFF65568D),
+      onTap: _openFagerstrom,
+      extra: _buildHeroFagerstromResult(score),
+    );
+    final symptoms = _buildHeroModule(
+      icon: Icons.monitor_heart_outlined,
+      category: 'DIÁRIO DE SINTOMAS',
+      title: 'Meus sintomas',
+      description: _heroSymptomDescription(),
+      extra: _buildHeroSymptomChart(),
+      action: 'Acessar diário',
+      background: const Color(0xFFF2E2D7),
+      accent: const Color(0xFF8F4A2C),
+      onTap: _openSintomas,
+    );
+
+    final tools = availableWidth < 540
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [fagerstrom, const SizedBox(height: 14), symptoms],
+          )
+        : IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: fagerstrom),
+                const SizedBox(width: 14),
+                Expanded(child: symptoms),
+              ],
+            ),
+          );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        tools,
+        const SizedBox(height: 14),
+        _buildHeroEncontros(availableWidth),
+      ],
+    );
+  }
+
+  Widget _buildHeroModule({
+    required IconData icon,
+    required String category,
+    required String title,
+    required String description,
+    required String action,
+    required Color background,
+    required Color accent,
+    required VoidCallback onTap,
+    Widget? extra,
+  }) {
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(19),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        hoverColor: accent.withValues(alpha: 0.09),
+        splashColor: accent.withValues(alpha: 0.12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: accent.withValues(alpha: 0.20)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _heroIcon(icon, accent, accent.withValues(alpha: 0.16)),
+                      const Spacer(),
+                      Icon(Icons.north_east_rounded, color: accent, size: 18),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    category,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: accent,
+                    ),
+                  ),
+                  if (title.isNotEmpty) ...[
+                    const SizedBox(height: 9),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        height: 1.15,
+                        color: _textPrimary,
+                      ),
+                    ),
+                  ],
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 9),
+                    Text(
+                      description,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        height: 1.6,
+                        color: _textSecondary,
+                      ),
+                    ),
+                  ],
+                  if (extra != null) ...[const SizedBox(height: 15), extra],
+                ],
+              ),
+              Column(
+                children: [
+                  const SizedBox(height: 18),
+                  Divider(color: accent.withValues(alpha: 0.18)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          action,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                      _HeroAnimatedArrow(color: accent),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroEnrollments(double availableWidth) {
+    return _buildHeroSupportCard(
+      icon: Icons.groups_outlined,
+      category: 'ACOMPANHAMENTO EM GRUPO',
+      title: 'Turmas de apoio',
+      description:
+          'Encontre grupos de apoio e acompanhe suas matrículas no programa.',
+      background: const Color(0xFFD9F0E6),
+      borderColor: const Color(0xFFB8D9CA),
+      accent: const Color(0xFF2F7A63),
+      actions: _buildHeroEnrollmentButtons(availableWidth - 40),
+    );
+  }
+
+  Widget _buildHeroSupportCard({
+    required IconData icon,
+    required String category,
+    required String title,
+    required String description,
+    required Color background,
+    required Color borderColor,
+    required Color accent,
+    required Widget actions,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  _heroIcon(icon, accent, accent.withValues(alpha: 0.16)),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          category,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                            color: accent,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            height: 1.2,
+                            color: _textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 13),
+              Text(
+                description,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  height: 1.5,
+                  color: _textSecondary,
+                ),
+              ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 12),
+              Divider(height: 1, color: borderColor),
+              const SizedBox(height: 12),
+              actions,
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroEnrollmentButtons(double availableWidth) {
+    const accent = Color(0xFF2F7A63);
+
+    final first = _heroSmallButton(
+      'Encontrar turmas',
+      Icons.location_on_outlined,
+      accent,
+      _openUPAScreen,
+      filled: true,
+    );
+
+    final second = _heroSmallButton(
+      'Minhas matrículas',
+      Icons.assignment_outlined,
+      accent,
+      _openMyEnrollments,
+    );
+
+    if (availableWidth < 420) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [first, const SizedBox(height: 8), second],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: first),
+        const SizedBox(width: 10),
+        Expanded(child: second),
+      ],
+    );
+  }
+
+  Widget _heroSmallButton(
+    String label,
+    IconData icon,
+    Color accent,
+    VoidCallback onTap, {
+    bool filled = false,
+  }) {
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 17),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: filled ? accent : Colors.white,
+        foregroundColor: filled ? Colors.white : accent,
+        side: BorderSide(color: accent.withValues(alpha: 0.35)),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroMaterials() {
+    const accent = Color(0xFF3D6782);
+
+    return _buildHeroSupportCard(
+      icon: Icons.menu_book_outlined,
+      category: 'INFORMAÇÃO E ORIENTAÇÃO',
+      title: 'Materiais de apoio',
+      description:
+          'Consulte guias, vídeos e orientações sobre o processo de parar de fumar.',
+      background: const Color(0xFFE1EDF6),
+      borderColor: const Color(0xFFC4D9E8),
+      accent: accent,
+      actions: _heroSmallButton(
+        'Explorar materiais',
+        Icons.arrow_forward_rounded,
+        accent,
+        () => _scrollTo(_materiaisKey),
+        filled: true,
+      ),
+    );
+  }
+
   Widget _buildGoalsSection(BoxConstraints constraints) {
     final width = constraints.maxWidth;
     final isMobile = width < 768;
     final padding = isMobile
         ? 16.0
         : width < 1200
-            ? 32.0
-            : 50.0;
+        ? 32.0
+        : 50.0;
     return Container(
       key: _metasKey,
       width: double.infinity,
@@ -1106,46 +2104,39 @@ Widget _buildIntroduction(BoxConstraints constraints) {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1420,
-          ),
+          constraints: const BoxConstraints(maxWidth: 1420),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 8 : 14,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 14),
                 child: _buildSectionHeading(
-                  number: '02',
+                  number: '01',
                   eyebrow: 'ACOMPANHAMENTO PESSOAL',
                   title: 'Minhas metas',
-                  description:
-                      'Seus indicadores e conquistas em um só lugar.',
+                  description: 'Seus indicadores e conquistas em um só lugar.',
                   icon: Icons.flag_outlined,
                   accent: const Color(0xFF8F4A2C),
                   isMobile: isMobile,
                 ),
               ),
               SizedBox(height: isMobile ? 30 : 42),
-              HomeMetasWidget(
-                userData: _userData,
-                onRefresh: _carregarDados,
-              ),
+              HomeMetasWidget(userData: _userData, onRefresh: _carregarDados),
             ],
           ),
         ),
       ),
     );
   }
+
   Widget _buildMaterialsSection(BoxConstraints constraints) {
     final width = constraints.maxWidth;
     final isMobile = width < 768;
     final padding = isMobile
         ? 16.0
         : width < 1200
-            ? 32.0
-            : 50.0;
+        ? 32.0
+        : 50.0;
     return Container(
       key: _materiaisKey,
       width: double.infinity,
@@ -1158,18 +2149,14 @@ Widget _buildIntroduction(BoxConstraints constraints) {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1420,
-          ),
+          constraints: const BoxConstraints(maxWidth: 1420),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 8 : 14,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 14),
                 child: _buildSectionHeading(
-                  number: _isLoggedIn ? '03' : '02',
+                  number: _isLoggedIn ? '02' : '01',
                   eyebrow: 'CONTEÚDOS E ORIENTAÇÕES',
                   title: 'Materiais de apoio',
                   description:
@@ -1186,23 +2173,22 @@ Widget _buildIntroduction(BoxConstraints constraints) {
                 ),
               ),
               SizedBox(height: isMobile ? 30 : 42),
-              HomeMateriaisWidget(
-                isLoggedIn: _isLoggedIn,
-              ),
+              HomeMateriaisWidget(isLoggedIn: _isLoggedIn),
             ],
           ),
         ),
       ),
     );
   }
+
   Widget _buildAboutSection(BoxConstraints constraints) {
     final width = constraints.maxWidth;
     final isMobile = width < 768;
     final padding = isMobile
         ? 16.0
         : width < 1200
-            ? 32.0
-            : 50.0;
+        ? 32.0
+        : 50.0;
     return Container(
       key: _sobreKey,
       width: double.infinity,
@@ -1215,18 +2201,14 @@ Widget _buildIntroduction(BoxConstraints constraints) {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1420,
-          ),
+          constraints: const BoxConstraints(maxWidth: 1420),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 8 : 14,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 14),
                 child: _buildSectionHeading(
-                  number: _isLoggedIn ? '04' : '03',
+                  number: _isLoggedIn ? '03' : '02',
                   eyebrow: 'CONHEÇA O DESFUMO',
                   title: 'Sobre o programa',
                   description:
@@ -1244,6 +2226,7 @@ Widget _buildIntroduction(BoxConstraints constraints) {
       ),
     );
   }
+
   Widget _buildSectionHeading({
     required String number,
     required String eyebrow,
@@ -1264,17 +2247,11 @@ Widget _buildIntroduction(BoxConstraints constraints) {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: accent.withOpacity(0.10),
+                color: accent.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: accent.withOpacity(0.12),
-                ),
+                border: Border.all(color: accent.withValues(alpha: 0.12)),
               ),
-              child: Icon(
-                icon,
-                size: 20,
-                color: accent,
-              ),
+              child: Icon(icon, size: 20, color: accent),
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -1293,21 +2270,22 @@ Widget _buildIntroduction(BoxConstraints constraints) {
             Text(
               number,
               style: TextStyle(
-                fontFamily: 'DMSerifDisplay',
-                fontSize: 25,
+                fontFamily: 'Inter',
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
                 height: 1,
-                color: accent.withOpacity(0.5),
+                color: accent.withValues(alpha: 0.5),
               ),
             ),
           ],
         ),
-        SizedBox(height: isMobile ? 19 : 23),
+        SizedBox(height: isMobile ? 15 : 18),
         Text(
           title,
           style: TextStyle(
-            fontFamily: 'DMSerifDisplay',
-            fontSize: isMobile ? 37 : 53,
-            fontWeight: FontWeight.w400,
+            fontFamily: 'Inter',
+            fontSize: isMobile ? 25 : 32,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.7,
             height: 1.12,
             color: _textPrimary,
@@ -1324,7 +2302,7 @@ Widget _buildIntroduction(BoxConstraints constraints) {
                     description,
                     style: const TextStyle(
                       fontFamily: 'Inter',
-                      fontSize: 14,
+                      fontSize: 13,
                       height: 1.7,
                       color: _textSecondary,
                     ),
@@ -1350,10 +2328,7 @@ Widget _buildIntroduction(BoxConstraints constraints) {
                     ),
                   ),
                 ),
-                if (trailing != null) ...[
-                  const SizedBox(width: 24),
-                  trailing,
-                ],
+                if (trailing != null) ...[const SizedBox(width: 24), trailing],
               ],
             );
           },
@@ -1364,7 +2339,7 @@ Widget _buildIntroduction(BoxConstraints constraints) {
             Container(
               height: 1,
               width: double.infinity,
-              color: accent.withOpacity(0.20),
+              color: accent.withValues(alpha: 0.20),
             ),
             Container(
               width: isMobile ? 54 : 78,
@@ -1379,138 +2354,83 @@ Widget _buildIntroduction(BoxConstraints constraints) {
       ],
     );
   }
-  Widget _buildActionButton({
-    required String label,
-    required IconData icon,
-    required bool primary,
-    required VoidCallback onPressed,
-  }) {
-    return Material(
-      color: primary ? _heroBlue : _surface,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 16,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: primary ? _heroBlue : const Color(0xFFCADDEB),
-            ),
-          ),
-          child: Row(
+
+  Widget _buildGuestHeader(BoxConstraints constraints) {
+    final isMobile = constraints.maxWidth < 768;
+    final isTablet = constraints.maxWidth >= 768 && constraints.maxWidth < 1200;
+
+    final horizontalPadding = isMobile ? 12.0 : (isTablet ? 32.0 : 50.0);
+
+    return Container(
+      color: _bgBase,
+      padding: EdgeInsets.only(
+        top: MediaQuery.of(context).padding.top + (isMobile ? 6 : 12),
+        left: horizontalPadding,
+        right: horizontalPadding,
+        bottom: isMobile ? 6 : 12,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: primary ? _surface : _textPrimary,
+              Container(
+                padding: EdgeInsets.all(isMobile ? 6 : 8),
+                decoration: BoxDecoration(
+                  color: _menta50,
+                  borderRadius: BorderRadius.circular(35),
+                ),
+                child: Icon(
+                  Icons.smoke_free_outlined,
+                  color: _menta900,
+                  size: isMobile ? 21 : 28,
                 ),
               ),
-              const SizedBox(width: 12),
-              Icon(
-                icon,
-                size: 17,
-                color: primary ? _surface : _heroBlue,
+              SizedBox(width: isMobile ? 8 : 12),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'DESFUMO',
+                    style: TextStyle(
+                      fontFamily: 'BebasNeue',
+                      fontSize: isMobile ? 21 : 26,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: isMobile ? 0.6 : 1,
+                      height: 1,
+                      color: _textPrimary,
+                    ),
+                  ),
+                  Text(
+                    'Apoio ao Tabagismo',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: _textSecondary,
+                      fontSize: isMobile ? 9 : 12,
+                      letterSpacing: isMobile ? 0.3 : 0,
+                      height: 1.2,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ),
+          _buildGuestMenu(),
+        ],
       ),
     );
   }
 
-
-Widget _buildGuestHeader(BoxConstraints constraints) {
-  final isMobile = constraints.maxWidth < 768;
-  final isTablet =
-      constraints.maxWidth >= 768 && constraints.maxWidth < 1200;
-
-  final horizontalPadding =
-      isMobile ? 12.0 : (isTablet ? 32.0 : 50.0);
-
-  return Container(
-    color: _bgBase,
-    padding: EdgeInsets.only(
-      top: MediaQuery.of(context).padding.top + (isMobile ? 6 : 12),
-      left: horizontalPadding,
-      right: horizontalPadding,
-      bottom: isMobile ? 6 : 12,
-    ),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: EdgeInsets.all(isMobile ? 6 : 8),
-              decoration: BoxDecoration(
-                color: _menta50,
-                borderRadius: BorderRadius.circular(35),
-              ),
-              child: Icon(
-                Icons.smoke_free_outlined,
-                color: _menta900,
-                size: isMobile ? 21 : 28,
-              ),
-            ),
-            SizedBox(width: isMobile ? 8 : 12),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'DESFUMO',
-                  style: TextStyle(
-                    fontFamily: 'BebasNeue',
-                    fontSize: isMobile ? 21 : 26,
-                    fontWeight: FontWeight.w400,
-                    letterSpacing: isMobile ? 0.6 : 1,
-                    height: 1,
-                    color: _textPrimary,
-                  ),
-                ),
-                Text(
-                  'Apoio ao Tabagismo',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    color: _textSecondary,
-                    fontSize: isMobile ? 9 : 12,
-                    letterSpacing: isMobile ? 0.3 : 0,
-                    height: 1.2,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        _buildGuestMenu(),
-      ],
-    ),
-  );
-}
-
-
   Widget _buildGuestMenu() {
-    final isMobile =
-        MediaQuery.of(context).size.width < 768;
+    final isMobile = MediaQuery.of(context).size.width < 768;
     return Container(
       height: 40,
       decoration: BoxDecoration(
         color: _menta50,
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(
-          color: _menta300,
-          width: 1,
-        ),
+        border: Border.all(color: _menta300, width: 1),
       ),
       child: Material(
         color: Colors.transparent,
@@ -1518,9 +2438,7 @@ Widget _buildGuestHeader(BoxConstraints constraints) {
           onTap: _openLogin,
           borderRadius: BorderRadius.circular(30),
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1531,9 +2449,7 @@ Widget _buildGuestHeader(BoxConstraints constraints) {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  isMobile
-                      ? 'Entrar'
-                      : 'Entrar / Cadastrar',
+                  isMobile ? 'Entrar' : 'Entrar / Cadastrar',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     color: _textPrimary,
@@ -1549,22 +2465,7 @@ Widget _buildGuestHeader(BoxConstraints constraints) {
     );
   }
 }
-class _QuickActionData {
-  final IconData icon;
-  final String title;
-  final String description;
-  final Color background;
-  final Color foreground;
-  final VoidCallback onTap;
-  const _QuickActionData({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.background,
-    required this.foreground,
-    required this.onTap,
-  });
-}
+
 class _SectionInfoChip extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1579,25 +2480,16 @@ class _SectionInfoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(
-          color: foreground.withOpacity(0.12),
-        ),
+        border: Border.all(color: foreground.withValues(alpha: 0.12)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 15,
-            color: foreground,
-          ),
+          Icon(icon, size: 15, color: foreground),
           const SizedBox(width: 8),
           Text(
             label,
@@ -1613,62 +2505,81 @@ class _SectionInfoChip extends StatelessWidget {
     );
   }
 }
+
 class _HomeGeometricPainter extends CustomPainter {
   final bool isMobile;
 
   const _HomeGeometricPainter({required this.isMobile});
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final squareSize = isMobile ? 27.0 : 43.0;
-    const colors = [
-      Color(0xFF426E8C),
-      Color(0xFF729AB7),
-      Color(0xFF9FC1D9),
-      Color(0xFFBDD6E8),
-      Color(0xFFD4E6F2),
-    ];
-    const positions = <Offset>[
-      Offset(0.91, 0.02), Offset(0.78, 0.05),
-      Offset(0.98, 0.09), Offset(0.86, 0.12),
-      Offset(0.69, 0.14), Offset(0.93, 0.19),
-      Offset(0.79, 0.22), Offset(0.60, 0.24),
-      Offset(0.99, 0.27), Offset(0.87, 0.31),
-      Offset(0.72, 0.34), Offset(0.54, 0.36),
-      Offset(0.94, 0.39), Offset(0.80, 0.42),
-      Offset(0.64, 0.45), Offset(0.46, 0.48),
-      Offset(0.99, 0.50), Offset(0.88, 0.53),
-      Offset(0.73, 0.56), Offset(0.57, 0.59),
-      Offset(0.38, 0.62), Offset(0.95, 0.64),
-      Offset(0.81, 0.67), Offset(0.65, 0.70),
-      Offset(0.49, 0.73), Offset(0.31, 0.76),
-      Offset(0.99, 0.78), Offset(0.89, 0.81),
-      Offset(0.74, 0.84), Offset(0.57, 0.87),
-      Offset(0.40, 0.90), Offset(0.94, 0.93),
-      Offset(0.80, 0.96), Offset(0.64, 0.99),
-    ];
-    for (var i = 0; i < positions.length; i++) {
-      final position = positions[i];
-      final variation = 0.65 + (i % 5) * 0.11;
-      final currentSize = squareSize * variation;
-      final opacity = i % 6 == 0 ? 0.35 : (i % 3 == 0 ? 0.27 : 0.18);
-      final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          position.dx * size.width - currentSize / 2,
-          position.dy * size.height - currentSize / 2,
-          currentSize,
-          currentSize,
-        ),
-        Radius.circular(isMobile ? 7 : 11),
-      );
-      canvas.drawRRect(
-        rect,
+  void _rings(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    Color color,
+    int count,
+  ) {
+    for (int index = count; index >= 1; index--) {
+      final currentRadius = radius * index / count;
+
+      canvas.drawCircle(
+        center,
+        currentRadius,
         Paint()
-          ..color = colors[i % colors.length].withOpacity(opacity)
-          ..style = i % 6 == 0 ? PaintingStyle.stroke : PaintingStyle.fill
-          ..strokeWidth = 1.8,
+          ..color = color.withValues(alpha: 0.045)
+          ..style = PaintingStyle.fill,
+      );
+
+      canvas.drawCircle(
+        center,
+        currentRadius,
+        Paint()
+          ..color = color.withValues(alpha: 0.17)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.1,
       );
     }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+
+    final scale = isMobile ? 0.78 : 1.0;
+
+    _rings(
+      canvas,
+      Offset(size.width * 1.02, -35),
+      370 * scale,
+      const Color(0xFF729AB7),
+      4,
+    );
+
+    _rings(
+      canvas,
+      Offset(-45, size.height * 0.95),
+      320 * scale,
+      const Color(0xFF5FB89A),
+      4,
+    );
+
+    _rings(
+      canvas,
+      Offset(size.width * 0.73, size.height + 85),
+      265 * scale,
+      const Color(0xFF8E7FBF),
+      3,
+    );
+
+    _rings(
+      canvas,
+      Offset(size.width * 0.32, -135),
+      230 * scale,
+      const Color(0xFF729AB7),
+      3,
+    );
+
+    canvas.restore();
   }
 
   @override
@@ -1677,48 +2588,52 @@ class _HomeGeometricPainter extends CustomPainter {
   }
 }
 
-class _MiniChartPainter extends CustomPainter {
-  final Color color;
-  const _MiniChartPainter({
-    required this.color,
-  });
+class _HeroGoalPainter extends CustomPainter {
+  const _HeroGoalPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final points = [
-      Offset(0, size.height * 0.70),
-      Offset(size.width * 0.17, size.height * 0.44),
-      Offset(size.width * 0.32, size.height * 0.58),
-      Offset(size.width * 0.49, size.height * 0.22),
-      Offset(size.width * 0.66, size.height * 0.38),
-      Offset(size.width * 0.82, size.height * 0.14),
-      Offset(size.width, size.height * 0.27),
-    ];
-    final path = Path()
-      ..moveTo(points.first.dx, points.first.dy);
-    for (int index = 1; index < points.length; index++) {
-      path.lineTo(points[index].dx, points[index].dy);
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.075)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+
+    for (int index = 1; index <= 4; index++) {
+      canvas.drawCircle(Offset(size.width + 30, -10), index * 52.0, paint);
     }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.3
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-    for (final point in points) {
-      canvas.drawCircle(
-        point,
-        3.2,
-        Paint()..color = color,
-      );
+
+    for (int index = 1; index <= 3; index++) {
+      canvas.drawCircle(Offset(-40, size.height + 20), index * 58.0, paint);
     }
   }
+
   @override
-  bool shouldRepaint(
-    covariant _MiniChartPainter oldDelegate,
-  ) {
-    return oldDelegate.color != color;
+  bool shouldRepaint(covariant _HeroGoalPainter oldDelegate) => false;
+}
+
+class _HeroAnimatedArrow extends StatefulWidget {
+  final Color color;
+
+  const _HeroAnimatedArrow({required this.color});
+
+  @override
+  State<_HeroAnimatedArrow> createState() => _HeroAnimatedArrowState();
+}
+
+class _HeroAnimatedArrowState extends State<_HeroAnimatedArrow> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedSlide(
+        offset: Offset(_hovered ? 0.18 : 0, 0),
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        child: Icon(Icons.arrow_forward_rounded, size: 17, color: widget.color),
+      ),
+    );
   }
 }

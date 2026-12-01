@@ -1,4 +1,5 @@
-
+import 'package:tabagismo_app/widgets/header/modals/recuperar_senha_widget.dart';
+import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:provider/provider.dart';
@@ -70,10 +71,7 @@ class MyApp extends StatelessWidget {
       disabledColor: _textSecondary.withValues(alpha: 0.45),
       textTheme: textTheme,
       primaryTextTheme: textTheme,
-      iconTheme: const IconThemeData(
-        color: _primary,
-        size: 22,
-      ),
+      iconTheme: const IconThemeData(color: _primary, size: 22),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: _primary,
         linearTrackColor: _primaryLight,
@@ -86,9 +84,7 @@ class MyApp extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        iconTheme: IconThemeData(
-          color: _primary,
-        ),
+        iconTheme: IconThemeData(color: _primary),
         titleTextStyle: TextStyle(
           fontFamily: 'Inter',
           fontSize: 18,
@@ -97,19 +93,17 @@ class MyApp extends StatelessWidget {
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: _background,
+        backgroundColor: ModalBlur.surfaceColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(
-            color: _border,
-          ),
+          side: const BorderSide(color: _border),
         ),
         titleTextStyle: const TextStyle(
-          fontFamily: 'DMSerifDisplay',
+          fontFamily: 'Inter',
           fontSize: 24,
-          fontWeight: FontWeight.w400,
+          fontWeight: FontWeight.w600,
           color: _textPrimary,
         ),
         contentTextStyle: const TextStyle(
@@ -126,9 +120,7 @@ class MyApp extends StatelessWidget {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(
-            color: _border,
-          ),
+          side: const BorderSide(color: _border),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -162,35 +154,23 @@ class MyApp extends StatelessWidget {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: _border,
-          ),
+          borderSide: const BorderSide(color: _border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: _border,
-          ),
+          borderSide: const BorderSide(color: _border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: _primary,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: _primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: _error,
-          ),
+          borderSide: const BorderSide(color: _error),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: _error,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: _error, width: 1.5),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -201,10 +181,7 @@ class MyApp extends StatelessWidget {
           disabledForegroundColor: _textSecondary,
           elevation: 0,
           shadowColor: Colors.transparent,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 15,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           textStyle: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 14,
@@ -219,13 +196,8 @@ class MyApp extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: _primary,
           backgroundColor: Colors.transparent,
-          side: const BorderSide(
-            color: _border,
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 15,
-          ),
+          side: const BorderSide(color: _border),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           textStyle: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 14,
@@ -239,10 +211,7 @@ class MyApp extends StatelessWidget {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: _primary,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 10,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           textStyle: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 13,
@@ -270,9 +239,7 @@ class MyApp extends StatelessWidget {
         hoverElevation: 0,
         highlightElevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(
-            Radius.circular(14),
-          ),
+          borderRadius: BorderRadius.all(Radius.circular(14)),
         ),
       ),
       tabBarTheme: const TabBarThemeData(
@@ -298,9 +265,7 @@ class MyApp extends StatelessWidget {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(
-            color: _border,
-          ),
+          side: const BorderSide(color: _border),
         ),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
@@ -315,9 +280,7 @@ class MyApp extends StatelessWidget {
           shape: WidgetStateProperty.all(
             RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(
-                color: _border,
-              ),
+              side: const BorderSide(color: _border),
             ),
           ),
         ),
@@ -335,13 +298,8 @@ class MyApp extends StatelessWidget {
           return Colors.transparent;
         }),
         checkColor: WidgetStateProperty.all(Colors.white),
-        side: const BorderSide(
-          color: _border,
-          width: 1.5,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
-        ),
+        side: const BorderSide(color: _border, width: 1.5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
@@ -364,9 +322,7 @@ class MyApp extends StatelessWidget {
           }
           return _border;
         }),
-        trackOutlineColor: WidgetStateProperty.all(
-          Colors.transparent,
-        ),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
       sliderTheme: const SliderThemeData(
         activeTrackColor: _primary,
@@ -395,9 +351,7 @@ class MyApp extends StatelessWidget {
         }),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(
-            color: _border,
-          ),
+          side: const BorderSide(color: _border),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -411,15 +365,11 @@ class MyApp extends StatelessWidget {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(
-            color: _border,
-          ),
+          side: const BorderSide(color: _border),
         ),
       ),
       scrollbarTheme: ScrollbarThemeData(
-        thumbColor: WidgetStateProperty.all(
-          _primary.withValues(alpha: 0.55),
-        ),
+        thumbColor: WidgetStateProperty.all(_primary.withValues(alpha: 0.55)),
         trackColor: WidgetStateProperty.all(_primaryLight),
         thickness: WidgetStateProperty.all(4),
         radius: const Radius.circular(8),
@@ -434,10 +384,7 @@ class MyApp extends StatelessWidget {
           fontSize: 12,
           color: Colors.white,
         ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 8,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
     );
   }
@@ -456,50 +403,52 @@ class MyApp extends StatelessWidget {
         },
       ),
       theme: _buildTheme(),
-      home: FutureBuilder(
-        future: AuthService().getSavedUser(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(
-                  color: _primary,
-                  strokeWidth: 3,
-                ),
-              ),
-            );
-          }
+      home: Uri.base.queryParameters.containsKey('recuperarSenha')
+          ? RedefinirSenhaScreen(
+              token: Uri.base.queryParameters['recuperarSenha']!,
+            )
+          : FutureBuilder(
+              future: AuthService().getSavedUser(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(
+                      child: CircularProgressIndicator(
+                        color: _primary,
+                        strokeWidth: 3,
+                      ),
+                    ),
+                  );
+                }
 
-          if (snapshot.hasData && snapshot.data != null) {
-            final fullData =
-                Map<String, dynamic>.from(snapshot.data!);
+                if (snapshot.hasData && snapshot.data != null) {
+                  final fullData = Map<String, dynamic>.from(snapshot.data!);
 
-            final userData =
-                Map<String, dynamic>.from(fullData['user']);
+                  final userData = Map<String, dynamic>.from(fullData['user']);
 
-            final token = fullData['token']?.toString() ?? '';
+                  final token = fullData['token']?.toString() ?? '';
 
-            if (token.isNotEmpty) {
-              userData['token'] = token;
+                  if (token.isNotEmpty) {
+                    userData['token'] = token;
 
-              final tipoUsuario =
-                  userData['tipo_usuario']?.toString() ?? 'comum';
+                    final tipoUsuario =
+                        userData['tipo_usuario']?.toString() ?? 'comum';
 
-              final isAdmin = userData['is_admin'] == 1;
+                    final isAdmin = userData['is_admin'] == 1;
 
-              if (isAdmin || tipoUsuario == 'admin') {
-                return AdminScreen(userData: userData);
-              } else if (tipoUsuario == 'enfermeira') {
-                return EnfermeiraScreen(userData: userData);
-              } else {
-                return HomeScreen(userData: userData);
-              }
-            }
-          }
+                    if (isAdmin || tipoUsuario == 'admin') {
+                      return AdminScreen(userData: userData);
+                    } else if (tipoUsuario == 'enfermeira') {
+                      return EnfermeiraScreen(userData: userData);
+                    } else {
+                      return HomeScreen(userData: userData);
+                    }
+                  }
+                }
 
-          return const SobreScreen();
-        },
-      ),
+                return const SobreScreen();
+              },
+            ),
     );
   }
 }

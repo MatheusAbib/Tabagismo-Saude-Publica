@@ -1,4 +1,4 @@
-
+import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
@@ -13,14 +13,14 @@ class AdminUsuariosWidget extends StatefulWidget {
 }
 
 class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
-  static const Color _background = Color(0xFFFFFDF9);
+  static const Color _background = Color(0xFFF7F8FA);
   static const Color _surface = Colors.white;
-  static const Color _border = Color(0xFFE6E5DF);
-  static const Color _primary = Color(0xFF30383E);
-  static const Color _secondary = Color(0xFF758087);
+  static const Color _border = Color(0xFFE4E0D6);
+  static const Color _primary = Color(0xFF333333);
+  static const Color _secondary = Color(0xFF667078);
   static const Color _accent = Color(0xFF426E8C);
   static const Color _accentSoft = Color(0xFFEAF2F7);
-  static const Color _success = Color(0xFF397C69);
+  static const Color _success = Color(0xFF2F7A63);
   static const Color _danger = Color(0xFFC65D47);
 
   final TextEditingController _searchController = TextEditingController();
@@ -124,10 +124,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
     );
   }
 
-  Future<void> _carregarUsuarios({
-    bool inicial = false,
-    int? page,
-  }) async {
+  Future<void> _carregarUsuarios({bool inicial = false, int? page}) async {
     final pagina = page ?? _currentPage;
     final request = ++_requestVersion;
 
@@ -151,9 +148,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
       if (!mounted || request != _requestVersion) return;
 
       setState(() {
-        _usuarios = List<Map<String, dynamic>>.from(
-          response['usuarios'] ?? [],
-        );
+        _usuarios = List<Map<String, dynamic>>.from(response['usuarios'] ?? []);
         _totalPages = _toInt(response['totalPages']);
         _totalUsuarios = _toInt(response['total']);
         _currentPage = pagina;
@@ -168,18 +163,11 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
         _atualizando = false;
       });
 
-      ToastService.showError(
-        context,
-        'Erro ao carregar usuários: $e',
-      );
+      ToastService.showError(context, 'Erro ao carregar usuários: $e');
     }
   }
 
-  InputDecoration _decoration(
-    String label,
-    IconData icon, {
-    String? hint,
-  }) {
+  InputDecoration _decoration(String label, IconData icon, {String? hint}) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
@@ -200,11 +188,8 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
       ),
       prefixIcon: Icon(icon, color: _secondary, size: 19),
       filled: true,
-      fillColor: _surface,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 16,
-      ),
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: _border),
@@ -215,10 +200,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(
-          color: _accent,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: _accent, width: 1.5),
       ),
       disabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -240,11 +222,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
         color: background,
         borderRadius: BorderRadius.circular(11),
       ),
-      child: Icon(
-        icon,
-        color: color,
-        size: size * 0.49,
-      ),
+      child: Icon(icon, color: color, size: size * 0.49),
     );
   }
 
@@ -273,13 +251,8 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
         disabledBackgroundColor: _accent.withOpacity(0.35),
         disabledForegroundColor: Colors.white,
         elevation: 0,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 15,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
           fontSize: 12,
@@ -296,7 +269,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
         Text(
           'Usuários',
           style: TextStyle(
-            fontFamily: 'Poppins',
+            fontFamily: 'Inter',
             fontSize: 25,
             fontWeight: FontWeight.w600,
             color: _primary,
@@ -369,11 +342,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
       ),
       child: Row(
         children: [
-          _icone(
-            icon,
-            color: color,
-            background: color.withOpacity(0.09),
-          ),
+          _icone(icon, color: color, background: color.withOpacity(0.09)),
           const SizedBox(width: 13),
           Expanded(
             child: Column(
@@ -382,8 +351,8 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                 Text(
                   valor,
                   style: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 22,
+                    fontFamily: 'Inter',
+                    fontSize: 24,
                     fontWeight: FontWeight.w600,
                     color: _primary,
                   ),
@@ -407,23 +376,24 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
   Widget _buildPesquisa() {
     return TextField(
       controller: _searchController,
-      decoration: _decoration(
-        'Pesquisar usuários',
-        Icons.search_rounded,
-        hint: 'Buscar por nome, e-mail ou CPF...',
-      ).copyWith(
-        suffixIcon: _searchQuery.isNotEmpty
-            ? IconButton(
-                tooltip: 'Limpar pesquisa',
-                onPressed: _searchController.clear,
-                icon: const Icon(
-                  Icons.close_rounded,
-                  color: _secondary,
-                  size: 18,
-                ),
-              )
-            : null,
-      ),
+      decoration:
+          _decoration(
+            'Pesquisar usuários',
+            Icons.search_rounded,
+            hint: 'Buscar por nome, e-mail ou CPF...',
+          ).copyWith(
+            suffixIcon: _searchQuery.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Limpar pesquisa',
+                    onPressed: _searchController.clear,
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: _secondary,
+                      size: 18,
+                    ),
+                  )
+                : null,
+          ),
     );
   }
 
@@ -453,9 +423,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                     ? Icons.admin_panel_settings_outlined
                     : Icons.person_outline_rounded,
                 color: admin ? _success : _accent,
-                background: admin
-                    ? const Color(0xFFEAF4EF)
-                    : _accentSoft,
+                background: admin ? const Color(0xFFEAF4EF) : _accentSoft,
                 size: mobile ? 40 : 46,
               ),
               const SizedBox(width: 13),
@@ -471,7 +439,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                         Text(
                           nome,
                           style: const TextStyle(
-                            fontFamily: 'Poppins',
+                            fontFamily: 'Inter',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: _primary,
@@ -500,15 +468,9 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    _linhaInformacao(
-                      Icons.email_outlined,
-                      email,
-                    ),
+                    _linhaInformacao(Icons.email_outlined, email),
                     const SizedBox(height: 7),
-                    _linhaInformacao(
-                      Icons.phone_outlined,
-                      telefone,
-                    ),
+                    _linhaInformacao(Icons.phone_outlined, telefone),
                   ],
                 ),
               ),
@@ -544,10 +506,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                 const SizedBox(height: 15),
                 const Divider(height: 1, color: _border),
                 const SizedBox(height: 9),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: acoes,
-                ),
+                Align(alignment: Alignment.centerRight, child: acoes),
               ],
             );
           }
@@ -568,11 +527,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          icon,
-          size: 15,
-          color: _secondary,
-        ),
+        Icon(icon, size: 15, color: _secondary),
         const SizedBox(width: 7),
         Expanded(
           child: Text(
@@ -603,9 +558,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
       color: color,
       style: IconButton.styleFrom(
         backgroundColor: background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(9),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
       ),
     );
   }
@@ -632,10 +585,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
           ),
           const SizedBox(width: 13),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 10,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: _accentSoft,
               borderRadius: BorderRadius.circular(9),
@@ -671,10 +621,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
   Widget _buildVazio() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 45,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 45),
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(14),
@@ -682,15 +629,12 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
       ),
       child: Column(
         children: [
-          _icone(
-            Icons.person_search_outlined,
-            size: 56,
-          ),
+          _icone(Icons.person_search_outlined, size: 56),
           const SizedBox(height: 15),
           const Text(
             'Nenhum usuário encontrado',
             style: TextStyle(
-              fontFamily: 'Poppins',
+              fontFamily: 'Inter',
               fontSize: 15,
               fontWeight: FontWeight.w600,
               color: _primary,
@@ -722,11 +666,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icon,
-            size: 16,
-            color: _secondary,
-          ),
+          Icon(icon, size: 16, color: _secondary),
           const SizedBox(width: 9),
           SizedBox(
             width: 104,
@@ -757,20 +697,18 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
     );
   }
 
-  Future<void> _verDetalhesUsuario(
-    Map<String, dynamic> usuario,
-  ) async {
+  Future<void> _verDetalhesUsuario(Map<String, dynamic> usuario) async {
     late final Future<dynamic> detalhesFuture;
 
     detalhesFuture = AuthService().getUsuarioDetalhes(usuario['id']);
 
     if (!mounted) return;
 
-    await showDialog<void>(
+    await showBlurDialog<void>(
       context: context,
       builder: (dialogContext) {
         return Dialog(
-          backgroundColor: _surface,
+          backgroundColor: const Color(0xFFFFFDF9),
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 13,
             vertical: 20,
@@ -800,7 +738,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                             Text(
                               _texto(usuario['nome_completo']),
                               style: const TextStyle(
-                                fontFamily: 'Poppins',
+                                fontFamily: 'Inter',
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: _primary,
@@ -831,8 +769,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                   child: FutureBuilder<dynamic>(
                     future: detalhesFuture,
                     builder: (context, snapshot) {
-                      if (snapshot.connectionState !=
-                          ConnectionState.done) {
+                      if (snapshot.connectionState != ConnectionState.done) {
                         return const Padding(
                           padding: EdgeInsets.all(42),
                           child: Center(
@@ -861,11 +798,9 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
 
                       final response = snapshot.data;
 
-                      final dados = response is Map &&
-                              response['usuario'] is Map
-                          ? Map<String, dynamic>.from(
-                              response['usuario'],
-                            )
+                      final dados =
+                          response is Map && response['usuario'] is Map
+                          ? Map<String, dynamic>.from(response['usuario'])
                           : usuario;
 
                       final upaNome = _texto(
@@ -883,7 +818,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                             const Text(
                               'Informações pessoais',
                               style: TextStyle(
-                                fontFamily: 'Poppins',
+                                fontFamily: 'Inter',
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: _primary,
@@ -927,9 +862,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                                   _detalheLinha(
                                     Icons.cake_outlined,
                                     'Nascimento',
-                                    _formatarData(
-                                      dados['data_nascimento'],
-                                    ),
+                                    _formatarData(dados['data_nascimento']),
                                   ),
                                   _detalheLinha(
                                     Icons.calendar_today_outlined,
@@ -961,9 +894,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _secondary,
                         side: const BorderSide(color: _border),
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 13,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -980,9 +911,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
     );
   }
 
-  Future<void> _editarUsuario(
-    Map<String, dynamic> usuario,
-  ) async {
+  Future<void> _editarUsuario(Map<String, dynamic> usuario) async {
     final nomeController = TextEditingController(
       text: _texto(usuario['nome_completo'], ''),
     );
@@ -1008,9 +937,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
 
     bool salvando = false;
 
-    final detalhesFuture = AuthService().getUsuarioDetalhes(
-      usuario['id'],
-    );
+    final detalhesFuture = AuthService().getUsuarioDetalhes(usuario['id']);
 
     final nomeOriginal = nomeController.text.trim();
     final emailOriginal = emailController.text.trim();
@@ -1041,16 +968,14 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
 
     if (!mounted) return;
 
-    await showDialog<void>(
+    await showBlurDialog<void>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (dialogContext, atualizarModal) {
             Future<void> salvar() async {
-              if (!formularioValido() ||
-                  !houveAlteracoes() ||
-                  salvando) {
+              if (!formularioValido() || !houveAlteracoes() || salvando) {
                 return;
               }
 
@@ -1059,15 +984,12 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
               });
 
               try {
-                await AuthService().atualizarUsuario(
-                  usuario['id'],
-                  {
-                    'nomeCompleto': nomeController.text.trim(),
-                    'sexo': sexoSelecionado,
-                    'email': emailController.text.trim(),
-                    'telefone': _numeros(telefoneController.text),
-                  },
-                );
+                await AuthService().atualizarUsuario(usuario['id'], {
+                  'nomeCompleto': nomeController.text.trim(),
+                  'sexo': sexoSelecionado,
+                  'email': emailController.text.trim(),
+                  'telefone': _numeros(telefoneController.text),
+                });
 
                 if (!dialogContext.mounted) return;
 
@@ -1098,7 +1020,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
             }
 
             return Dialog(
-              backgroundColor: _surface,
+              backgroundColor: const Color(0xFFFFFDF9),
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 13,
                 vertical: 20,
@@ -1110,8 +1032,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: 530,
-                  maxHeight:
-                      MediaQuery.of(dialogContext).size.height * 0.9,
+                  maxHeight: MediaQuery.of(dialogContext).size.height * 0.9,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1124,13 +1045,12 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                           const SizedBox(width: 12),
                           const Expanded(
                             child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   'Editar usuário',
                                   style: TextStyle(
-                                    fontFamily: 'Poppins',
+                                    fontFamily: 'Inter',
                                     fontSize: 17,
                                     fontWeight: FontWeight.w600,
                                     color: _primary,
@@ -1180,9 +1100,9 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                               snapshot.data is Map &&
                               snapshot.data['usuario'] is Map &&
                               sexoOriginal == null) {
-                            final sexoCarregado =
-                                snapshot.data['usuario']['sexo']
-                                    ?.toString();
+                            final sexoCarregado = snapshot
+                                .data['usuario']['sexo']
+                                ?.toString();
 
                             if (sexos.contains(sexoCarregado)) {
                               sexoOriginal = sexoCarregado;
@@ -1193,14 +1113,12 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                           return SingleChildScrollView(
                             padding: const EdgeInsets.all(20),
                             child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 TextField(
                                   controller: nomeController,
                                   enabled: !salvando,
-                                  onChanged: (_) =>
-                                      atualizarModal(() {}),
+                                  onChanged: (_) => atualizarModal(() {}),
                                   decoration: _decoration(
                                     'Nome completo',
                                     Icons.person_outline_rounded,
@@ -1239,10 +1157,8 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                                 TextField(
                                   controller: emailController,
                                   enabled: !salvando,
-                                  keyboardType:
-                                      TextInputType.emailAddress,
-                                  onChanged: (_) =>
-                                      atualizarModal(() {}),
+                                  keyboardType: TextInputType.emailAddress,
+                                  onChanged: (_) => atualizarModal(() {}),
                                   decoration: _decoration(
                                     'E-mail',
                                     Icons.email_outlined,
@@ -1253,8 +1169,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                                   controller: telefoneController,
                                   enabled: !salvando,
                                   keyboardType: TextInputType.phone,
-                                  onChanged: (_) =>
-                                      atualizarModal(() {}),
+                                  onChanged: (_) => atualizarModal(() {}),
                                   decoration: _decoration(
                                     'Telefone',
                                     Icons.phone_outlined,
@@ -1275,8 +1190,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                             child: OutlinedButton(
                               onPressed: salvando
                                   ? null
-                                  : () =>
-                                      Navigator.pop(dialogContext),
+                                  : () => Navigator.pop(dialogContext),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: _secondary,
                                 side: const BorderSide(color: _border),
@@ -1284,8 +1198,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                                   vertical: 14,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
                               child: const Text('Cancelar'),
@@ -1296,7 +1209,8 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                             child: _botaoPrincipal(
                               texto: 'Salvar alterações',
                               icon: Icons.check_rounded,
-                              onPressed: formularioValido() &&
+                              onPressed:
+                                  formularioValido() &&
                                       houveAlteracoes() &&
                                       !salvando
                                   ? salvar
@@ -1325,10 +1239,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
   Widget build(BuildContext context) {
     if (_carregando) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: _accent,
-          strokeWidth: 2.5,
-        ),
+        child: CircularProgressIndicator(color: _accent, strokeWidth: 2.5),
       );
     }
 
@@ -1365,7 +1276,7 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                                 ? 'Usuários cadastrados'
                                 : 'Resultados da pesquisa',
                             style: const TextStyle(
-                              fontFamily: 'Poppins',
+                              fontFamily: 'Inter',
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: _primary,

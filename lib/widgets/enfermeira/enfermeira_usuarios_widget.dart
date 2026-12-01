@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
@@ -7,20 +6,17 @@ import 'package:tabagismo_app/widgets/enfermeira/enfermeira_fichaPaciente_widget
 class UsuariosWidget extends StatefulWidget {
   final int upaId;
 
-  const UsuariosWidget({
-    super.key,
-    required this.upaId,
-  });
+  const UsuariosWidget({super.key, required this.upaId});
 
   @override
   State<UsuariosWidget> createState() => _UsuariosWidgetState();
 }
 
 class _UsuariosWidgetState extends State<UsuariosWidget> {
-  static const Color _background = Color(0xFFFFFDF9);
+  static const Color _background = Color(0xFFFEFDFC);
   static const Color _surface = Colors.white;
-  static const Color _surfaceSoft = Color(0xFFFAF8F3);
-  static const Color _border = Color(0xFFE6E5DF);
+  static const Color _surfaceSoft = Color(0xFFF7F8FA);
+  static const Color _border = Color(0xFFE4E0D6);
   static const Color _accentColor = Color(0xFF426E8C);
   static const Color _accentSoft = Color(0xFFE1EDF6);
   static const Color _textPrimary = Color(0xFF333333);
@@ -77,10 +73,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
     return text.isEmpty ? fallback : text;
   }
 
-  BoxDecoration _cardDecoration({
-    Color color = _surface,
-    double radius = 16,
-  }) {
+  BoxDecoration _cardDecoration({Color color = _surface, double radius = 16}) {
     return BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(radius),
@@ -171,10 +164,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
         _carregandoLista = false;
       });
 
-      ToastService.showError(
-        context,
-        'Erro ao carregar usuários: $e',
-      );
+      ToastService.showError(context, 'Erro ao carregar usuários: $e');
     }
   }
 
@@ -205,12 +195,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
   void _selecionarFiltro(int index) {
     if (_selectedFiltroIndex == index) return;
 
-    const filtros = [
-      'todos',
-      'em_espera',
-      'matriculado',
-      'cancelada',
-    ];
+    const filtros = ['todos', 'em_espera', 'matriculado', 'cancelada'];
 
     setState(() {
       _selectedFiltroIndex = index;
@@ -389,9 +374,9 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
           'Usuários',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: mobile ? 27 : 32,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.9,
+            fontSize: mobile ? 30 : 42,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -1.2,
             color: _textPrimary,
           ),
         ),
@@ -415,13 +400,8 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
       style: OutlinedButton.styleFrom(
         foregroundColor: _accentColor,
         side: const BorderSide(color: _border),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 17,
-          vertical: 15,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
           fontSize: 12,
@@ -433,11 +413,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
     if (mobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          heading,
-          const SizedBox(height: 18),
-          refreshButton,
-        ],
+        children: [heading, const SizedBox(height: 18), refreshButton],
       );
     }
 
@@ -494,10 +470,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
           spacing: gap,
           runSpacing: gap,
           children: stats.map((stat) {
-            return SizedBox(
-              width: cardWidth,
-              child: _buildStatCard(stat),
-            );
+            return SizedBox(width: cardWidth, child: _buildStatCard(stat));
           }).toList(),
         );
       },
@@ -520,11 +493,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
               color: stat.background,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(
-              stat.icon,
-              color: stat.color,
-              size: 21,
-            ),
+            child: Icon(stat.icon, color: stat.color, size: 21),
           ),
           const SizedBox(height: 17),
           Text(
@@ -563,8 +532,9 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
             'Localizar participantes',
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.4,
               color: _textPrimary,
             ),
           ),
@@ -620,10 +590,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: _accentColor,
-                  width: 1.5,
-                ),
+                borderSide: const BorderSide(color: _accentColor, width: 1.5),
               ),
             ),
           ),
@@ -668,10 +635,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
         onTap: () => _selecionarFiltro(index),
         borderRadius: BorderRadius.circular(10),
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 13,
-            vertical: 10,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
           decoration: BoxDecoration(
             color: selected ? _accentSoft : _surface,
             borderRadius: BorderRadius.circular(10),
@@ -688,17 +652,13 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 12,
-                  fontWeight:
-                      selected ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected ? _accentColor : _textSecondary,
                 ),
               ),
               const SizedBox(width: 9),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: selected
                       ? Colors.white
@@ -789,10 +749,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
               ],
             ),
           ),
-          const Divider(
-            color: _border,
-            height: 1,
-          ),
+          const Divider(color: _border, height: 1),
           if (_carregando && _usuarios.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 75),
@@ -832,9 +789,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
     final telefone = _formatarTelefone(
       _texto(usuario['telefone'], fallback: ''),
     );
-    final cpf = _formatarCpf(
-      _texto(usuario['cpf'], fallback: ''),
-    );
+    final cpf = _formatarCpf(_texto(usuario['cpf'], fallback: ''));
     final idade = _texto(usuario['idade'], fallback: '-');
     final turma = _texto(usuario['turma_horario'], fallback: '');
     final status = _texto(usuario['status'], fallback: '');
@@ -854,9 +809,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
             padding: EdgeInsets.all(mobile ? 14 : 18),
             decoration: const BoxDecoration(
               color: _surfaceSoft,
-              border: Border(
-                bottom: BorderSide(color: _border),
-              ),
+              border: Border(bottom: BorderSide(color: _border)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -935,11 +888,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
                             telefone,
                           ),
                           const SizedBox(height: 14),
-                          _buildInfoItem(
-                            Icons.badge_outlined,
-                            'CPF',
-                            cpf,
-                          ),
+                          _buildInfoItem(Icons.badge_outlined, 'CPF', cpf),
                           const SizedBox(height: 14),
                           _buildInfoItem(
                             Icons.cake_outlined,
@@ -1010,10 +959,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
                         : Alignment.centerRight,
                     child: OutlinedButton.icon(
                       onPressed: () => _verDetalhes(usuario),
-                      icon: const Icon(
-                        Icons.assignment_ind_outlined,
-                        size: 18,
-                      ),
+                      icon: const Icon(Icons.assignment_ind_outlined, size: 18),
                       label: const Text('Ver ficha do paciente'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _accentColor,
@@ -1042,11 +988,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
     );
   }
 
-  Widget _buildInfoItem(
-    IconData icon,
-    String label,
-    String value,
-  ) {
+  Widget _buildInfoItem(IconData icon, String label, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1059,11 +1001,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
             borderRadius: BorderRadius.circular(9),
             border: Border.all(color: _border),
           ),
-          child: Icon(
-            icon,
-            color: _accentColor,
-            size: 17,
-          ),
+          child: Icon(icon, color: _accentColor, size: 17),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -1100,10 +1038,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
     final color = _getStatusColor(status);
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 11,
-        vertical: 8,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
       decoration: BoxDecoration(
         color: _getStatusBackground(status),
         borderRadius: BorderRadius.circular(8),
@@ -1114,10 +1049,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 7),
           Text(
@@ -1146,14 +1078,8 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
         ),
         const SizedBox(width: 12),
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 10,
-          ),
-          decoration: _cardDecoration(
-            color: _surfaceSoft,
-            radius: 9,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: _cardDecoration(color: _surfaceSoft, radius: 9),
           child: Text(
             '$_currentPage de $_totalPages',
             style: const TextStyle(
@@ -1175,17 +1101,13 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
     );
   }
 
-  Widget _buildPaginationButton(
-    IconData icon,
-    VoidCallback? onPressed,
-  ) {
+  Widget _buildPaginationButton(IconData icon, VoidCallback? onPressed) {
     return IconButton(
       onPressed: onPressed,
       icon: Icon(icon, size: 20),
       style: IconButton.styleFrom(
         foregroundColor: _accentColor,
-        disabledForegroundColor:
-            _textSecondary.withValues(alpha: 0.35),
+        disabledForegroundColor: _textSecondary.withValues(alpha: 0.35),
         backgroundColor: _surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(9),
@@ -1197,10 +1119,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
 
   Widget _buildEmptyUsuariosWidget() {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 55,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 55),
       child: Center(
         child: Column(
           children: [
@@ -1283,9 +1202,5 @@ class _UsuarioFiltro {
   final int count;
   final Color color;
 
-  const _UsuarioFiltro(
-    this.label,
-    this.count,
-    this.color,
-  );
+  const _UsuarioFiltro(this.label, this.count, this.color);
 }

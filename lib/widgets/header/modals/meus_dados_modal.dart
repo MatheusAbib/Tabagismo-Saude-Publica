@@ -1,17 +1,18 @@
+import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
 
 class MeusDadosModal {
-  static void show(BuildContext context) {
+  static Future<void> show(BuildContext context) async {
     final size = MediaQuery.sizeOf(context);
     final isMobile = size.width < 800;
     final isSmallMobile = size.width < 480;
 
-    showDialog<void>(
+    await showBlurDialog<void>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: const Color(0xFFFFFDF9),
@@ -51,14 +52,13 @@ class _MeusDadosModalContent extends StatefulWidget {
   });
 
   @override
-  State<_MeusDadosModalContent> createState() =>
-      _MeusDadosModalContentState();
+  State<_MeusDadosModalContent> createState() => _MeusDadosModalContentState();
 }
 
 class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
   static const Color _background = Color(0xFFFFFDF9);
-  static const Color _surface = Color(0xFFFFFFFF);
-  static const Color _pageBackground = Color(0xFFFAF8F3);
+  static const Color _surface = Color(0xFFFFFDF9);
+  static const Color _pageBackground = Color(0xFFFFFDF9);
   static const Color _foreground = Color(0xFF333333);
   static const Color _secondary = Color(0xFF667078);
   static const Color _primary = Color(0xFF426E8C);
@@ -83,6 +83,11 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
   String _emailOriginal = '';
   String _telefoneOriginal = '';
   String _sexoOriginal = '';
+  String _dataNascimentoOriginal = '';
+
+  final MaskedTextController _dataNascimentoController = MaskedTextController(
+    mask: '00/00/0000',
+  );
 
   final TextEditingController _nomeController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
@@ -102,6 +107,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
     _nomeController.dispose();
     _emailController.dispose();
     _telefoneController.dispose();
+    _dataNascimentoController.dispose();
     super.dispose();
   }
 
@@ -183,13 +189,12 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
             : 'Não informado';
 
         _dataNascimento = _formatarData(userData['dataNascimento']);
+        _dataNascimentoOriginal = _dataNascimento == '-' ? '' : _dataNascimento;
+        _dataNascimentoController.text = _dataNascimentoOriginal;
       });
     } catch (e) {
       if (mounted) {
-        ToastService.showError(
-          context,
-          'Erro ao carregar dados: $e',
-        );
+        ToastService.showError(context, 'Erro ao carregar dados: $e');
       }
     } finally {
       if (mounted) {
@@ -204,7 +209,63 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
     return _tipoUsuario == 'comum' && !_isAdmin;
   }
 
+  DateTime? _parseNascimento(String value) {
+    final partes = value.split('/');
+
+    if (partes.length != 3 || value.length != 10) return null;
+
+    final dia = int.tryParse(partes[0]);
+    final mes = int.tryParse(partes[1]);
+    final ano = int.tryParse(partes[2]);
+
+    if (dia == null || mes == null || ano == null || ano < 1900) {
+      return null;
+    }
+
+    final data = DateTime(ano, mes, dia);
+
+    if (data.day != dia ||
+        data.month != mes ||
+        data.year != ano ||
+        data.isAfter(DateTime.now())) {
+      return null;
+    }
+
+    return data;
+  }
+
+  int? _calcularIdade(String value) {
+    final nascimento = _parseNascimento(value);
+
+    if (nascimento == null) return null;
+
+    final hoje = DateTime.now();
+    int idade = hoje.year - nascimento.year;
+
+    if (hoje.month < nascimento.month ||
+        (hoje.month == nascimento.month && hoje.day < nascimento.day)) {
+      idade--;
+    }
+
+    return idade;
+  }
+
+  List<String> _dadosPendentes() {
+    if (!_isUsuarioComum()) return [];
+
+    return [
+      if (_sexoOriginal.trim().isEmpty) 'Sexo',
+      if (_parseNascimento(_dataNascimentoOriginal) == null)
+        'Data de nascimento',
+      if (_telefoneOriginal.length != 11) 'Telefone',
+    ];
+  }
+
   bool _hasChanges() {
+    if (_isUsuarioComum() &&
+        _dataNascimentoController.text != _dataNascimentoOriginal) {
+      return true;
+    }
     if (_nomeController.text.trim() != _nomeOriginal) return true;
     if (_emailController.text.trim() != _emailOriginal) return true;
 
@@ -231,7 +292,15 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
 
     final telefone = _somenteNumeros(_telefoneController.text);
 
-    if (telefone.isNotEmpty && telefone.length != 11) return false;
+    if (_isUsuarioComum()) {
+      if (telefone.length != 11) return false;
+      if (_sexoSelecionado.trim().isEmpty) return false;
+      if (_parseNascimento(_dataNascimentoController.text) == null) {
+        return false;
+      }
+    } else {
+      if (telefone.isNotEmpty && telefone.length != 11) return false;
+    }
 
     return _hasChanges();
   }
@@ -239,6 +308,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
   void _cancelarEdicao() {
     setState(() {
       _nomeController.text = _nomeOriginal;
+      _dataNascimentoController.text = _dataNascimentoOriginal;
       _emailController.text = _emailOriginal;
       _telefoneController.text = _formatTelefone(_telefoneOriginal);
       _sexoSelecionado = _sexoOriginal;
@@ -264,24 +334,53 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
 
       if (_isUsuarioComum()) {
         data['sexo'] = _sexoSelecionado;
+
+        final nascimento = _parseNascimento(_dataNascimentoController.text)!;
+
+        data['dataNascimento'] =
+            '${nascimento.year.toString().padLeft(4, '0')}-${nascimento.month.toString().padLeft(2, '0')}-${nascimento.day.toString().padLeft(2, '0')}';
       }
 
-      await _authService.updateUserData(data);
+      final resultado = await _authService.updateUserData(data);
+
+      if (resultado['success'] != true) {
+        throw Exception(
+          resultado['message'] ?? 'Não foi possível atualizar os dados.',
+        );
+      }
+
+      if (_isUsuarioComum()) {
+        final confirmacao = await _authService.getUserData();
+        final usuario = confirmacao['user'];
+
+        if (usuario is! Map) {
+          throw Exception('Não foi possível confirmar os dados salvos.');
+        }
+
+        final nascimentoSalvo = usuario['dataNascimento']
+            ?.toString()
+            .split('T')
+            .first;
+
+        if (nascimentoSalvo != data['dataNascimento']) {
+          throw Exception('A data de nascimento não foi persistida.');
+        }
+
+        if (usuario['sexo'] != data['sexo'] ||
+            _somenteNumeros(usuario['telefone']?.toString() ?? '') !=
+                telefone) {
+          throw Exception('Os dados complementares não foram persistidos.');
+        }
+      }
 
       if (!mounted) return;
 
-      ToastService.showSuccess(
-        context,
-        'Dados atualizados com sucesso!',
-      );
+      ToastService.showSuccess(context, 'Dados atualizados com sucesso!');
 
       Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ToastService.showError(
-          context,
-          'Erro ao atualizar dados: $e',
-        );
+        ToastService.showError(context, 'Erro ao atualizar dados: $e');
       }
     } finally {
       if (mounted) {
@@ -292,10 +391,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
     }
   }
 
-  InputDecoration _buildInputDecoration(
-    String label,
-    IconData icon,
-  ) {
+  InputDecoration _buildInputDecoration(String label, IconData icon) {
     final radius = BorderRadius.circular(10);
 
     return InputDecoration(
@@ -311,17 +407,10 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
         fontWeight: FontWeight.w600,
         fontFamily: 'Inter',
       ),
-      prefixIcon: Icon(
-        icon,
-        color: _primary,
-        size: 19,
-      ),
+      prefixIcon: Icon(icon, color: _primary, size: 19),
       filled: true,
       fillColor: _surface,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 15,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       border: OutlineInputBorder(
         borderRadius: radius,
         borderSide: const BorderSide(color: _border),
@@ -332,10 +421,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: radius,
-        borderSide: const BorderSide(
-          color: _primary,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: _primary, width: 1.5),
       ),
     );
   }
@@ -348,13 +434,8 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
       disabledForegroundColor: _secondary,
       elevation: 0,
       minimumSize: const Size(0, 46),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 12,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       textStyle: const TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
@@ -368,13 +449,8 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
       foregroundColor: _primary,
       side: const BorderSide(color: _border),
       minimumSize: const Size(0, 46),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 12,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       textStyle: const TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
@@ -383,17 +459,10 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
     );
   }
 
-  Widget _buildReadonlyField(
-    String label,
-    String value,
-    IconData icon,
-  ) {
+  Widget _buildReadonlyField(String label, String value, IconData icon) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
         color: _pageBackground,
         borderRadius: BorderRadius.circular(10),
@@ -401,11 +470,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
       ),
       child: Row(
         children: [
-          Icon(
-            icon,
-            color: _secondary,
-            size: 19,
-          ),
+          Icon(icon, color: _secondary, size: 19),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -432,11 +497,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
               ],
             ),
           ),
-          const Icon(
-            Icons.lock_outline,
-            size: 15,
-            color: _secondary,
-          ),
+          const Icon(Icons.lock_outline, size: 15, color: _secondary),
         ],
       ),
     );
@@ -452,9 +513,9 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
     bool obscureNew = true;
     bool obscureConfirm = true;
 
-    showDialog<void>(
+    showBlurDialog<void>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       useRootNavigator: false,
       builder: (dialogContext) {
         return StatefulBuilder(
@@ -496,8 +557,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                     label,
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight:
-                          valid ? FontWeight.w600 : FontWeight.w400,
+                      fontWeight: valid ? FontWeight.w600 : FontWeight.w400,
                       color: valid ? _success : _secondary,
                       fontFamily: 'Inter',
                     ),
@@ -522,10 +582,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                   color: _foreground,
                   fontFamily: 'Inter',
                 ),
-                decoration: _buildInputDecoration(
-                  label,
-                  icon,
-                ).copyWith(
+                decoration: _buildInputDecoration(label, icon).copyWith(
                   suffixIcon: IconButton(
                     onPressed: toggle,
                     icon: Icon(
@@ -541,7 +598,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
             }
 
             return Dialog(
-              backgroundColor: _background,
+              backgroundColor: const Color(0xFFFFFDF9),
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               insetPadding: const EdgeInsets.symmetric(
@@ -555,14 +612,11 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: 450,
-                  maxHeight:
-                      MediaQuery.sizeOf(dialogContext).height - 40,
+                  maxHeight: MediaQuery.sizeOf(dialogContext).height - 40,
                 ),
                 child: SingleChildScrollView(
                   padding: EdgeInsets.all(
-                    MediaQuery.sizeOf(dialogContext).width < 400
-                        ? 16
-                        : 22,
+                    MediaQuery.sizeOf(dialogContext).width < 400 ? 16 : 22,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -653,8 +707,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                             border: Border.all(color: _border),
                           ),
                           child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
                                 'Requisitos da senha',
@@ -674,14 +727,8 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                                     'Mínimo 6 caracteres',
                                     hasMinLength,
                                   ),
-                                  strengthItem(
-                                    'Letra maiúscula',
-                                    hasUpperCase,
-                                  ),
-                                  strengthItem(
-                                    'Número',
-                                    hasNumber,
-                                  ),
+                                  strengthItem('Letra maiúscula', hasUpperCase),
+                                  strengthItem('Número', hasNumber),
                                   strengthItem(
                                     'Caractere especial',
                                     hasSpecialChar,
@@ -731,8 +778,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                                       });
 
                                       try {
-                                        await _authService
-                                            .changeUserPassword(
+                                        await _authService.changeUserPassword(
                                           currentPasswordController.text,
                                           newPasswordController.text,
                                         );
@@ -771,13 +817,8 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                                         color: Colors.white,
                                       ),
                                     )
-                                  : const Icon(
-                                      Icons.save_outlined,
-                                      size: 17,
-                                    ),
-                              label: Text(
-                                isLoading ? 'Salvando...' : 'Salvar',
-                              ),
+                                  : const Icon(Icons.save_outlined, size: 17),
+                              label: Text(isLoading ? 'Salvando...' : 'Salvar'),
                               style: _primaryButtonStyle(),
                             ),
                           ),
@@ -800,10 +841,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
       return const SizedBox(
         height: 220,
         child: Center(
-          child: CircularProgressIndicator(
-            color: _primary,
-            strokeWidth: 2.5,
-          ),
+          child: CircularProgressIndicator(color: _primary, strokeWidth: 2.5),
         ),
       );
     }
@@ -816,20 +854,12 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildHeader(),
-            const Divider(
-              height: 1,
-              thickness: 1,
-              color: _border,
-            ),
+            const Divider(height: 1, thickness: 1, color: _border),
             Flexible(
               fit: FlexFit.loose,
               child: SingleChildScrollView(
-                padding: EdgeInsets.all(
-                  widget.isSmallMobile ? 14 : 22,
-                ),
-                child: _isEditing
-                    ? _buildEdicao()
-                    : _buildVisualizacao(),
+                padding: EdgeInsets.all(widget.isSmallMobile ? 14 : 22),
+                child: _isEditing ? _buildEdicao() : _buildVisualizacao(),
               ),
             ),
           ],
@@ -854,11 +884,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
               color: _softBlue,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: const Icon(
-              Icons.person_outline,
-              color: _primary,
-              size: 22,
-            ),
+            child: const Icon(Icons.person_outline, color: _primary, size: 22),
           ),
           const SizedBox(width: 12),
           const Expanded(
@@ -885,11 +911,122 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: _border),
                 ),
-                child: const Icon(
-                  Icons.close,
-                  color: _secondary,
-                  size: 19,
+                child: const Icon(Icons.close, color: _secondary, size: 19),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPendencias() {
+    final pendencias = _dadosPendentes();
+    final preenchidos = 3 - pendencias.length;
+    const accent = Color(0xFF986B29);
+
+    if (pendencias.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7E8),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE8D4AC)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.info_outline_rounded, color: accent, size: 21),
+              SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  'Complete seus dados',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: accent,
+                  ),
                 ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          const Text(
+            'Preencha as informações pendentes para realizar sua matrícula em uma turma.',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              height: 1.5,
+              color: accent,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Dados complementares',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: accent,
+                  ),
+                ),
+              ),
+              Text(
+                '$preenchidos de 3',
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: accent,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: LinearProgressIndicator(
+              value: preenchidos / 3,
+              minHeight: 6,
+              backgroundColor: const Color(0xFFEDE1C9),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                Color(0xFFC4974D),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ...pendencias.map(
+            (campo) => Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.radio_button_unchecked,
+                    color: accent,
+                    size: 14,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      campo,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -902,11 +1039,13 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (_dadosPendentes().isNotEmpty) ...[
+          _buildPendencias(),
+          const SizedBox(height: 14),
+        ],
         Container(
           width: double.infinity,
-          padding: EdgeInsets.all(
-            widget.isSmallMobile ? 13 : 16,
-          ),
+          padding: EdgeInsets.all(widget.isSmallMobile ? 13 : 16),
           decoration: BoxDecoration(
             color: _surface,
             borderRadius: BorderRadius.circular(12),
@@ -914,11 +1053,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
           ),
           child: Column(
             children: [
-              _buildInfoRow(
-                Icons.person_outline,
-                'Nome',
-                _nomeController.text,
-              ),
+              _buildInfoRow(Icons.person_outline, 'Nome', _nomeController.text),
               const Divider(height: 23, color: _border),
               _buildInfoRow(
                 Icons.email_outlined,
@@ -929,28 +1064,32 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
               _buildInfoRow(
                 Icons.phone_outlined,
                 'Telefone',
-                _telefoneController.text,
+                _telefoneController.text.isEmpty
+                    ? 'Não informado'
+                    : _telefoneController.text,
               ),
               const Divider(height: 23, color: _border),
-              _buildInfoRow(
-                Icons.assignment_ind_outlined,
-                'CPF',
-                _cpf,
-              ),
+              _buildInfoRow(Icons.assignment_ind_outlined, 'CPF', _cpf),
               if (_isUsuarioComum()) ...[
                 const Divider(height: 23, color: _border),
                 _buildInfoRow(
                   Icons.wc_outlined,
                   'Sexo',
-                  _sexoSelecionado.isEmpty
-                      ? 'Não informado'
-                      : _sexoSelecionado,
+                  _sexoSelecionado.isEmpty ? 'Não informado' : _sexoSelecionado,
                 ),
                 const Divider(height: 23, color: _border),
                 _buildInfoRow(
                   Icons.cake_outlined,
-                  'Data Nascimento',
-                  _dataNascimento,
+                  'Data de nascimento',
+                  _dataNascimento == '-' ? 'Não informado' : _dataNascimento,
+                ),
+                const Divider(height: 23, color: _border),
+                _buildInfoRow(
+                  Icons.calendar_today_outlined,
+                  'Idade',
+                  _calcularIdade(_dataNascimentoOriginal) == null
+                      ? 'Não informada'
+                      : '${_calcularIdade(_dataNascimentoOriginal)} anos',
                 ),
               ],
             ],
@@ -966,12 +1105,11 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                     _isEditing = true;
                   });
                 },
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  size: 17,
-                ),
-                label: const Text(
-                  'Editar Dados',
+                icon: const Icon(Icons.edit_outlined, size: 17),
+                label: Text(
+                  _dadosPendentes().isNotEmpty
+                      ? 'Completar dados'
+                      : 'Editar Dados',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -982,10 +1120,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _abrirAlterarSenha,
-                icon: const Icon(
-                  Icons.lock_outline,
-                  size: 17,
-                ),
+                icon: const Icon(Icons.lock_outline, size: 17),
                 label: const Text(
                   'Alterar Senha',
                   maxLines: 1,
@@ -1000,11 +1135,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
     );
   }
 
-  Widget _buildInfoRow(
-    IconData icon,
-    String label,
-    String value,
-  ) {
+  Widget _buildInfoRow(IconData icon, String label, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1016,11 +1147,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
             color: _pageBackground,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(
-            icon,
-            size: 17,
-            color: _secondary,
-          ),
+          child: Icon(icon, size: 17, color: _secondary),
         ),
         const SizedBox(width: 11),
         SizedBox(
@@ -1066,9 +1193,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
       children: [
         Container(
           width: double.infinity,
-          padding: EdgeInsets.all(
-            widget.isSmallMobile ? 13 : 16,
-          ),
+          padding: EdgeInsets.all(widget.isSmallMobile ? 13 : 16),
           decoration: BoxDecoration(
             color: _surface,
             borderRadius: BorderRadius.circular(12),
@@ -1105,11 +1230,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                 ),
               ),
               const SizedBox(height: 12),
-              _buildReadonlyField(
-                'CPF',
-                _cpf,
-                Icons.assignment_ind_outlined,
-              ),
+              _buildReadonlyField('CPF', _cpf, Icons.assignment_ind_outlined),
               const SizedBox(height: 12),
               TextField(
                 controller: _telefoneController,
@@ -1128,25 +1249,23 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
               if (_isUsuarioComum()) ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: _sexoSelecionado.isEmpty
-                      ? null
-                      : _sexoSelecionado,
+                  value:
+                      const [
+                        'Masculino',
+                        'Feminino',
+                        'Outro',
+                      ].contains(_sexoSelecionado)
+                      ? _sexoSelecionado
+                      : null,
                   isExpanded: true,
                   dropdownColor: _surface,
-                  decoration: _buildInputDecoration(
-                    'Sexo',
-                    Icons.wc_outlined,
-                  ),
+                  decoration: _buildInputDecoration('Sexo', Icons.wc_outlined),
                   style: const TextStyle(
                     fontSize: 13,
                     color: _foreground,
                     fontFamily: 'Inter',
                   ),
-                  items: [
-                    'Masculino',
-                    'Feminino',
-                    'Outro',
-                  ].map((value) {
+                  items: ['Masculino', 'Feminino', 'Outro'].map((value) {
                     return DropdownMenuItem<String>(
                       value: value,
                       child: Text(value),
@@ -1159,10 +1278,38 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                   },
                 ),
                 const SizedBox(height: 12),
+                TextField(
+                  controller: _dataNascimentoController,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: _foreground,
+                    fontFamily: 'Inter',
+                  ),
+                  decoration:
+                      _buildInputDecoration(
+                        'Data de nascimento',
+                        Icons.cake_outlined,
+                      ).copyWith(
+                        hintText: 'DD/MM/AAAA',
+                        errorText:
+                            _dataNascimentoController.text.length == 10 &&
+                                _parseNascimento(
+                                      _dataNascimentoController.text,
+                                    ) ==
+                                    null
+                            ? 'Data de nascimento inválida'
+                            : null,
+                      ),
+                ),
+                const SizedBox(height: 12),
                 _buildReadonlyField(
-                  'Data Nascimento',
-                  _dataNascimento,
-                  Icons.cake_outlined,
+                  'Idade',
+                  _calcularIdade(_dataNascimentoController.text) == null
+                      ? 'Calculada automaticamente'
+                      : '${_calcularIdade(_dataNascimentoController.text)} anos',
+                  Icons.calendar_today_outlined,
                 ),
               ],
             ],
@@ -1181,9 +1328,7 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
             const SizedBox(width: 10),
             Expanded(
               child: ElevatedButton.icon(
-                onPressed: _isSaving || !_canSave()
-                    ? null
-                    : _salvarDados,
+                onPressed: _isSaving || !_canSave() ? null : _salvarDados,
                 icon: _isSaving
                     ? const SizedBox(
                         width: 16,
@@ -1193,13 +1338,8 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(
-                        Icons.save_outlined,
-                        size: 17,
-                      ),
-                label: Text(
-                  _isSaving ? 'Salvando...' : 'Salvar',
-                ),
+                    : const Icon(Icons.save_outlined, size: 17),
+                label: Text(_isSaving ? 'Salvando...' : 'Salvar'),
                 style: _primaryButtonStyle(),
               ),
             ),

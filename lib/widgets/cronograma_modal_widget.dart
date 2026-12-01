@@ -19,7 +19,7 @@ class _CronogramaModalState extends State<CronogramaModal> {
   final AuthService _authService = AuthService();
 
   static const Color _background = Color(0xFFFFFDF9);
-  static const Color _surface = Color(0xFFFFFFFF);
+  static const Color _surface = Color(0xFFFFFDF9);
   static const Color _foreground = Color(0xFF333333);
   static const Color _secondary = Color(0xFF667078);
   static const Color _primary = Color(0xFF426E8C);
@@ -62,56 +62,45 @@ class _CronogramaModalState extends State<CronogramaModal> {
     }
   }
 
-  
-@override
-Widget build(BuildContext context) {
-  final screenSize = MediaQuery.sizeOf(context);
-  final availableHeight = screenSize.height * 0.85;
+  @override
+  Widget build(BuildContext context) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final availableHeight = screenSize.height * 0.85;
 
-  return ConstrainedBox(
-    constraints: BoxConstraints(
-      maxHeight: availableHeight,
-    ),
-    child: Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: _background,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _border),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(19),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildHeader(),
-            const Divider(
-              height: 1,
-              thickness: 1,
-              color: _border,
-            ),
-            Flexible(
-              fit: FlexFit.loose,
-              child: _isLoading
-                  ? _buildLoadingWidget()
-                  : _errorMessage != null
-                      ? _buildErrorWidget()
-                      : _buildCronogramaContent(),
-            ),
-          ],
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: availableHeight),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: _background,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: _border),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(19),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildHeader(),
+              const Divider(height: 1, thickness: 1, color: _border),
+              Flexible(
+                fit: FlexFit.loose,
+                child: _isLoading
+                    ? _buildLoadingWidget()
+                    : _errorMessage != null
+                    ? _buildErrorWidget()
+                    : _buildCronogramaContent(),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
-
+    );
+  }
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 18,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       child: Row(
         children: [
           Container(
@@ -176,11 +165,7 @@ Widget build(BuildContext context) {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: _border),
                 ),
-                child: const Icon(
-                  Icons.close,
-                  color: _secondary,
-                  size: 19,
-                ),
+                child: const Icon(Icons.close, color: _secondary, size: 19),
               ),
             ),
           ),
@@ -197,10 +182,7 @@ Widget build(BuildContext context) {
           SizedBox(
             width: 28,
             height: 28,
-            child: CircularProgressIndicator(
-              color: _primary,
-              strokeWidth: 2.5,
-            ),
+            child: CircularProgressIndicator(color: _primary, strokeWidth: 2.5),
           ),
           SizedBox(height: 16),
           Text(
@@ -325,10 +307,7 @@ Widget build(BuildContext context) {
               const SizedBox(height: 24),
               OutlinedButton.icon(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(
-                  Icons.arrow_back,
-                  size: 17,
-                ),
+                icon: const Icon(Icons.arrow_back, size: 17),
                 label: const Text('Voltar'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: _primary,
@@ -368,13 +347,8 @@ Widget build(BuildContext context) {
         backgroundColor: _primary,
         foregroundColor: Colors.white,
         elevation: 0,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 22,
-          vertical: 14,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         textStyle: const TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
@@ -384,83 +358,77 @@ Widget build(BuildContext context) {
     );
   }
 
-  
-Widget _buildCronogramaContent() {
-  final cronograma = _cronograma;
+  Widget _buildCronogramaContent() {
+    final cronograma = _cronograma;
 
-  if (cronograma == null) {
-    return _buildEmptyWidget();
-  }
+    if (cronograma == null) {
+      return _buildEmptyWidget();
+    }
 
-  final aulas = List<Map<String, dynamic>>.from(
-    cronograma['aulas'] ?? [],
-  );
+    final aulas = List<Map<String, dynamic>>.from(cronograma['aulas'] ?? []);
 
-  if (aulas.isEmpty) {
-    return _buildEmptyWidget();
-  }
+    if (aulas.isEmpty) {
+      return _buildEmptyWidget();
+    }
 
-  final totalAulas = cronograma['total_aulas'] ?? aulas.length;
-  final dataInicio = cronograma['data_inicio']?.toString() ?? '-';
-  final turma = cronograma['turma']?.toString() ?? 'Turma de apoio';
+    final totalAulas = cronograma['total_aulas'] ?? aulas.length;
+    final dataInicio = cronograma['data_inicio']?.toString() ?? '-';
+    final turma = cronograma['turma']?.toString() ?? 'Turma de apoio';
 
-  final proximaAula = cronograma['proxima_aula'] is Map
-      ? Map<String, dynamic>.from(cronograma['proxima_aula'])
-      : null;
+    final proximaAula = cronograma['proxima_aula'] is Map
+        ? Map<String, dynamic>.from(cronograma['proxima_aula'])
+        : null;
 
-  return LayoutBuilder(
-    builder: (context, constraints) {
-      final isMobile = constraints.maxWidth < 600;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 600;
 
-return SingleChildScrollView(
-  physics: const ClampingScrollPhysics(),
-  padding: EdgeInsets.all(isMobile ? 14 : 22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildInfoCard(
-              turma,
-              dataInicio,
-              totalAulas,
-              proximaAula,
-              isMobile,
-            ),
-            const SizedBox(height: 28),
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Calendário de aulas',
-                    style: TextStyle(
-                      color: _foreground,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
+        return SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.all(isMobile ? 14 : 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildInfoCard(
+                turma,
+                dataInicio,
+                totalAulas,
+                proximaAula,
+                isMobile,
+              ),
+              const SizedBox(height: 28),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Calendário de aulas',
+                      style: TextStyle(
+                        color: _foreground,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${aulas.length} ${aulas.length == 1 ? 'encontro' : 'encontros'}',
+                    style: const TextStyle(
+                      color: _secondary,
+                      fontSize: 12,
                       fontFamily: 'Inter',
                     ),
                   ),
-                ),
-                Text(
-                  '${aulas.length} ${aulas.length == 1 ? 'encontro' : 'encontros'}',
-                  style: const TextStyle(
-                    color: _secondary,
-                    fontSize: 12,
-                    fontFamily: 'Inter',
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            ...aulas.map(
-              (aula) => _buildAulaCard(aula, isMobile),
-            ),
-          ],
-        ),
-      );
-    },
-  );
-}
-
+                ],
+              ),
+              const SizedBox(height: 14),
+              ...aulas.map((aula) => _buildAulaCard(aula, isMobile)),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   Widget _buildInfoCard(
     String turma,
@@ -529,34 +497,16 @@ return SingleChildScrollView(
             ],
           ),
           const SizedBox(height: 20),
-          const Divider(
-            height: 1,
-            color: _border,
-          ),
+          const Divider(height: 1, color: _border),
           const SizedBox(height: 18),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: _buildInfoStat(
-                  'INÍCIO',
-                  dataInicio,
-                ),
-              ),
+              Expanded(child: _buildInfoStat('INÍCIO', dataInicio)),
               const SizedBox(width: 8),
-              Expanded(
-                child: _buildInfoStat(
-                  'AULAS',
-                  '$totalAulas',
-                ),
-              ),
+              Expanded(child: _buildInfoStat('AULAS', '$totalAulas')),
               const SizedBox(width: 8),
-              Expanded(
-                child: _buildInfoStat(
-                  'DURAÇÃO',
-                  '6 meses',
-                ),
-              ),
+              Expanded(child: _buildInfoStat('DURAÇÃO', '6 meses')),
             ],
           ),
           if (proximaAula != null) ...[
@@ -642,26 +592,15 @@ return SingleChildScrollView(
     );
   }
 
-  Widget _buildAulaCard(
-    Map<String, dynamic> aula,
-    bool isMobile,
-  ) {
+  Widget _buildAulaCard(Map<String, dynamic> aula, bool isMobile) {
     final data = DateTime.tryParse(aula['data']?.toString() ?? '');
     final agora = DateTime.now();
 
-    final hoje = DateTime(
-      agora.year,
-      agora.month,
-      agora.day,
-    );
+    final hoje = DateTime(agora.year, agora.month, agora.day);
 
     final dataAula = data == null
         ? null
-        : DateTime(
-            data.year,
-            data.month,
-            data.day,
-          );
+        : DateTime(data.year, data.month, data.day);
 
     final isHoje = dataAula != null && dataAula.isAtSameMomentAs(hoje);
     final isPassado = dataAula != null && dataAula.isBefore(hoje);
@@ -692,10 +631,7 @@ return SingleChildScrollView(
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isHoje ? _primary : _border,
-          width: 1,
-        ),
+        border: Border.all(color: isHoje ? _primary : _border, width: 1),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,

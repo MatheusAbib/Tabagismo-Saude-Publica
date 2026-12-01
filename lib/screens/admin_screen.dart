@@ -1,4 +1,4 @@
-
+import 'package:tabagismo_app/widgets/admin/admin_auditoria_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:tabagismo_app/services/polling_service.dart';
@@ -12,10 +12,7 @@ import 'package:tabagismo_app/widgets/loading_overlay.dart';
 class AdminScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
 
-  const AdminScreen({
-    super.key,
-    required this.userData,
-  });
+  const AdminScreen({super.key, required this.userData});
 
   @override
   State<AdminScreen> createState() => _AdminScreenState();
@@ -23,10 +20,10 @@ class AdminScreen extends StatefulWidget {
 
 class _AdminScreenState extends State<AdminScreen>
     with SingleTickerProviderStateMixin {
-  static const Color _background = Color(0xFFFFFDF9);
+  static const Color _background = Color(0xFFFEFDFC);
   static const Color _surface = Colors.white;
-  static const Color _surfaceSoft = Color(0xFFFAF8F3);
-  static const Color _border = Color(0xFFE6E5DF);
+  static const Color _surfaceSoft = Color(0xFFF7F8FA);
+  static const Color _border = Color(0xFFE4E0D6);
   static const Color _accentColor = Color(0xFF426E8C);
   static const Color _accentSoft = Color(0xFFE1EDF6);
   static const Color _textPrimary = Color(0xFF333333);
@@ -35,10 +32,11 @@ class _AdminScreenState extends State<AdminScreen>
   late TabController _tabController;
 
   final List<String> _tabTitles = [
-    'Dashboard',
+    'Visão geral',
     'Usuários',
     'Unidades',
     'Enfermeiras',
+    'Auditoria',
   ];
 
   final List<IconData> _tabIcons = [
@@ -46,6 +44,7 @@ class _AdminScreenState extends State<AdminScreen>
     Icons.people_outline_rounded,
     Icons.local_hospital_outlined,
     Icons.medical_services_outlined,
+    Icons.history_outlined,
   ];
 
   final List<IconData> _tabActiveIcons = [
@@ -53,6 +52,7 @@ class _AdminScreenState extends State<AdminScreen>
     Icons.people_rounded,
     Icons.local_hospital_rounded,
     Icons.medical_services_rounded,
+    Icons.history_rounded,
   ];
 
   bool _isLoading = true;
@@ -63,10 +63,7 @@ class _AdminScreenState extends State<AdminScreen>
   void initState() {
     super.initState();
 
-    _tabController = TabController(
-      length: _tabTitles.length,
-      vsync: this,
-    );
+    _tabController = TabController(length: _tabTitles.length, vsync: this);
 
     _tabController.addListener(_onTabChanged);
 
@@ -90,9 +87,7 @@ class _AdminScreenState extends State<AdminScreen>
       });
     }
 
-    await Future.delayed(
-      const Duration(milliseconds: 600),
-    );
+    await Future.delayed(const Duration(milliseconds: 600));
 
     if (!mounted) return;
 
@@ -142,25 +137,18 @@ class _AdminScreenState extends State<AdminScreen>
                       controller: _tabController,
                       children: [
                         AdminDashboardWidget(
-                          key: ValueKey(
-                            'admin_dashboard_$_ultimaVersao',
-                          ),
+                          key: ValueKey('admin_dashboard_$_ultimaVersao'),
                         ),
                         AdminUsuariosWidget(
-                          key: ValueKey(
-                            'admin_usuarios_$_ultimaVersao',
-                          ),
+                          key: ValueKey('admin_usuarios_$_ultimaVersao'),
                         ),
                         AdminUPAsWidget(
-                          key: ValueKey(
-                            'admin_unidades_$_ultimaVersao',
-                          ),
+                          key: ValueKey('admin_unidades_$_ultimaVersao'),
                         ),
                         AdminEnfermeirasWidget(
-                          key: ValueKey(
-                            'admin_enfermeiras_$_ultimaVersao',
-                          ),
+                          key: ValueKey('admin_enfermeiras_$_ultimaVersao'),
                         ),
+                        const AdminAuditoriaWidget(),
                       ],
                     ),
                   ),
@@ -178,60 +166,44 @@ class _AdminScreenState extends State<AdminScreen>
       builder: (context, constraints) {
         final width = constraints.maxWidth;
 
-        if (width < 650) {
+        if (width < 760) {
           return _buildMobileNavigation();
         }
 
-        return _buildDesktopNavigation(
-          compact: width < 950,
-        );
+        return _buildDesktopNavigation(compact: width < 1100);
       },
     );
   }
 
-  Widget _buildDesktopNavigation({
-    required bool compact,
-  }) {
+  Widget _buildDesktopNavigation({required bool compact}) {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: _surface,
-        border: Border(
-          bottom: BorderSide(color: _border),
-        ),
+        color: Color(0xFFFFFDF9),
+        border: Border(bottom: BorderSide(color: _border)),
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1440,
-          ),
+          constraints: const BoxConstraints(maxWidth: 1600),
           child: Padding(
             padding: EdgeInsets.symmetric(
               horizontal: compact ? 20 : 28,
-              vertical: 15,
+              vertical: 10,
             ),
             child: Row(
               children: [
                 Expanded(
                   child: Row(
-                    children: List.generate(
-                      _tabTitles.length,
-                      (index) {
-                        return Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(
-                              right: index == _tabTitles.length - 1
-                                  ? 0
-                                  : 8,
-                            ),
-                            child: _buildNavigationItem(
-                              index,
-                              compact: compact,
-                            ),
+                    children: List.generate(_tabTitles.length, (index) {
+                      return Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            right: index == _tabTitles.length - 1 ? 0 : 8,
                           ),
-                        );
-                      },
-                    ),
+                          child: _buildNavigationItem(index, compact: compact),
+                        ),
+                      );
+                    }),
                   ),
                 ),
               ],
@@ -242,14 +214,11 @@ class _AdminScreenState extends State<AdminScreen>
     );
   }
 
-  Widget _buildNavigationItem(
-    int index, {
-    bool compact = false,
-  }) {
+  Widget _buildNavigationItem(int index, {bool compact = false}) {
     final selected = _abaAtual == index;
 
     return Material(
-      color: selected ? _accentSoft : _surface,
+      color: selected ? _accentColor : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: () => _selecionarAba(index),
@@ -258,25 +227,21 @@ class _AdminScreenState extends State<AdminScreen>
           duration: const Duration(milliseconds: 180),
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 10 : 15,
-            vertical: 13,
+            vertical: 11,
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: selected ? _accentColor : _border,
+              color: selected ? _accentColor : Colors.transparent,
             ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
-                selected
-                    ? _tabActiveIcons[index]
-                    : _tabIcons[index],
+                selected ? _tabActiveIcons[index] : _tabIcons[index],
                 size: compact ? 18 : 19,
-                color: selected
-                    ? _accentColor
-                    : _textSecondary,
+                color: selected ? Colors.white : _textSecondary,
               ),
               SizedBox(width: compact ? 7 : 10),
               Flexible(
@@ -287,12 +252,8 @@ class _AdminScreenState extends State<AdminScreen>
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: compact ? 11 : 12,
-                    fontWeight: selected
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    color: selected
-                        ? _accentColor
-                        : _textSecondary,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? Colors.white : _textSecondary,
                   ),
                 ),
               ),
@@ -307,21 +268,14 @@ class _AdminScreenState extends State<AdminScreen>
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: _surface,
-        border: Border(
-          bottom: BorderSide(color: _border),
-        ),
+        color: Color(0xFFFFFDF9),
+        border: Border(bottom: BorderSide(color: _border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              16,
-              15,
-              16,
-              12,
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
             child: Row(
               children: [
                 Container(
@@ -391,28 +345,18 @@ class _AdminScreenState extends State<AdminScreen>
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              12,
-              0,
-              12,
-              12,
-            ),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             child: Row(
-              children: List.generate(
-                _tabTitles.length,
-                (index) {
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        right: index == _tabTitles.length - 1
-                            ? 0
-                            : 6,
-                      ),
-                      child: _buildMobileNavigationItem(index),
+              children: List.generate(_tabTitles.length, (index) {
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: index == _tabTitles.length - 1 ? 0 : 6,
                     ),
-                  );
-                },
-              ),
+                    child: _buildMobileNavigationItem(index),
+                  ),
+                );
+              }),
             ),
           ),
         ],
@@ -424,34 +368,27 @@ class _AdminScreenState extends State<AdminScreen>
     final selected = _abaAtual == index;
 
     return Material(
-      color: selected ? _accentSoft : _surfaceSoft,
+      color: selected ? _accentColor : Colors.transparent,
       borderRadius: BorderRadius.circular(9),
       child: InkWell(
         onTap: () => _selecionarAba(index),
         borderRadius: BorderRadius.circular(9),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 3,
-            vertical: 11,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 11),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(9),
             border: Border.all(
-              color: selected ? _accentColor : _border,
+              color: selected ? _accentColor : Colors.transparent,
             ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                selected
-                    ? _tabActiveIcons[index]
-                    : _tabIcons[index],
+                selected ? _tabActiveIcons[index] : _tabIcons[index],
                 size: 20,
-                color: selected
-                    ? _accentColor
-                    : _textSecondary,
+                color: selected ? Colors.white : _textSecondary,
               ),
               const SizedBox(height: 7),
               FittedBox(
@@ -462,12 +399,8 @@ class _AdminScreenState extends State<AdminScreen>
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 10,
-                    fontWeight: selected
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    color: selected
-                        ? _accentColor
-                        : _textSecondary,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? Colors.white : _textSecondary,
                   ),
                 ),
               ),

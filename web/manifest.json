@@ -1,0 +1,11 @@
+{
+  "name": "Desfumo - Apoio ao Tabagismo",
+  "short_name": "Desfumo",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FEFDFC",
+  "theme_color": "#426E8C",
+  "description": "Programa de apoio ao tratamento do tabagismo.",
+  "lang": "pt-BR"
+}

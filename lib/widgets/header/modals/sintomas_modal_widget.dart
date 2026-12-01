@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart' as fl_chart;
 import 'package:tabagismo_app/services/sintoma_service.dart';
@@ -5,9 +6,9 @@ import 'package:tabagismo_app/services/toast_service.dart';
 
 class SintomasModalWidget {
   static void show(BuildContext context) {
-    showDialog<void>(
+    showBlurDialog<void>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (context) => const _SintomasModalContent(),
     );
   }
@@ -36,8 +37,8 @@ class _SintomasModalContent extends StatefulWidget {
 
 class _SintomasModalContentState extends State<_SintomasModalContent> {
   static const Color _background = Color(0xFFFFFDF9);
-  static const Color _surface = Colors.white;
-  static const Color _pageBackground = Color(0xFFFAF8F3);
+  static const Color _surface = Color(0xFFFFFDF9);
+  static const Color _pageBackground = Color(0xFFFFFDF9);
   static const Color _foreground = Color(0xFF333333);
   static const Color _secondary = Color(0xFF667078);
   static const Color _primary = Color(0xFF426E8C);
@@ -178,10 +179,7 @@ class _SintomasModalContentState extends State<_SintomasModalContent> {
 
       if (!mounted) return;
 
-      ToastService.showSuccess(
-        context,
-        'Sintomas registrados com sucesso!',
-      );
+      ToastService.showSuccess(context, 'Sintomas registrados com sucesso!');
 
       _observacoesController.clear();
 
@@ -196,10 +194,7 @@ class _SintomasModalContentState extends State<_SintomasModalContent> {
       await _carregarSintomas();
     } catch (e) {
       if (mounted) {
-        ToastService.showError(
-          context,
-          'Erro ao registrar sintomas: $e',
-        );
+        ToastService.showError(context, 'Erro ao registrar sintomas: $e');
       }
     } finally {
       if (mounted) {
@@ -254,7 +249,7 @@ class _SintomasModalContentState extends State<_SintomasModalContent> {
     final isSmallMobile = tamanho.width < 480;
 
     return Dialog(
-      backgroundColor: _background,
+      backgroundColor: const Color(0xFFFFFDF9),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       insetPadding: EdgeInsets.symmetric(
@@ -351,11 +346,7 @@ class _SintomasModalContentState extends State<_SintomasModalContent> {
                 border: Border.all(color: _border),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
-                Icons.close,
-                size: 19,
-                color: _secondary,
-              ),
+              child: const Icon(Icons.close, size: 19, color: _secondary),
             ),
           ),
         ],
@@ -370,20 +361,10 @@ class _SintomasModalContentState extends State<_SintomasModalContent> {
       child: Row(
         children: [
           Expanded(
-            child: _buildTabButton(
-              'Registrar',
-              Icons.edit_note_outlined,
-              0,
-            ),
+            child: _buildTabButton('Registrar', Icons.edit_note_outlined, 0),
           ),
           const SizedBox(width: 8),
-          Expanded(
-            child: _buildTabButton(
-              'Evolução',
-              Icons.show_chart,
-              1,
-            ),
-          ),
+          Expanded(child: _buildTabButton('Evolução', Icons.show_chart, 1)),
         ],
       ),
     );
@@ -403,19 +384,13 @@ class _SintomasModalContentState extends State<_SintomasModalContent> {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
         decoration: BoxDecoration(
           color: selecionado ? _softBlue : _surface,
-          border: Border.all(
-            color: selecionado ? _primary : _border,
-          ),
+          border: Border.all(color: selecionado ? _primary : _border),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icone,
-              size: 17,
-              color: selecionado ? _primary : _secondary,
-            ),
+            Icon(icone, size: 17, color: selecionado ? _primary : _secondary),
             const SizedBox(width: 7),
             Text(
               titulo,
@@ -515,21 +490,14 @@ class _SintomasModalContentState extends State<_SintomasModalContent> {
         ),
         const SizedBox(height: 20),
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 11,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
             color: _softBlue.withValues(alpha: 0.55),
             borderRadius: BorderRadius.circular(10),
           ),
           child: const Row(
             children: [
-              Icon(
-                Icons.info_outline,
-                color: _primary,
-                size: 17,
-              ),
+              Icon(Icons.info_outline, color: _primary, size: 17),
               SizedBox(width: 9),
               Expanded(
                 child: Text(
@@ -632,9 +600,7 @@ class _SintomasModalContentState extends State<_SintomasModalContent> {
                     ),
                   )
                 : const Icon(Icons.save_outlined, size: 18),
-            label: Text(
-              _isSaving ? 'Salvando...' : 'Registrar sintomas',
-            ),
+            label: Text(_isSaving ? 'Salvando...' : 'Registrar sintomas'),
             style: ElevatedButton.styleFrom(
               backgroundColor: _primary,
               foregroundColor: Colors.white,
@@ -657,104 +623,94 @@ class _SintomasModalContentState extends State<_SintomasModalContent> {
     );
   }
 
-  
-Widget _buildSintomaSlider(_SintomaInfo sintoma) {
-  final valor = _valores[sintoma.campo] ?? 0;
-  final cor = sintoma.cor;
+  Widget _buildSintomaSlider(_SintomaInfo sintoma) {
+    final valor = _valores[sintoma.campo] ?? 0;
+    final cor = sintoma.cor;
 
-  return Padding(
-    padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-    child: Column(
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: cor.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(9),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: cor.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(sintoma.icone, size: 18, color: cor),
               ),
-              child: Icon(
-                sintoma.icone,
-                size: 18,
-                color: cor,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                sintoma.titulo,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: _foreground,
-                  fontFamily: 'Inter',
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  sintoma.titulo,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: _foreground,
+                    fontFamily: 'Inter',
+                  ),
                 ),
               ),
-            ),
-            Container(
-              width: 36,
-              height: 30,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: cor.withValues(alpha: 0.10),
-                border: Border.all(
-                  color: cor.withValues(alpha: 0.18),
+              Container(
+                width: 36,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: cor.withValues(alpha: 0.10),
+                  border: Border.all(color: cor.withValues(alpha: 0.18)),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                '$valor',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: cor,
-                  fontFamily: 'Inter',
+                child: Text(
+                  '$valor',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: cor,
+                    fontFamily: 'Inter',
+                  ),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 4,
+              activeTrackColor: cor,
+              inactiveTrackColor: cor.withValues(alpha: 0.14),
+              thumbColor: cor,
+              overlayColor: cor.withValues(alpha: 0.12),
+              valueIndicatorColor: cor,
+              valueIndicatorTextStyle: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontFamily: 'Inter',
+              ),
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
             ),
-          ],
-        ),
-        const SizedBox(height: 7),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            trackHeight: 4,
-            activeTrackColor: cor,
-            inactiveTrackColor: cor.withValues(alpha: 0.14),
-            thumbColor: cor,
-            overlayColor: cor.withValues(alpha: 0.12),
-            valueIndicatorColor: cor,
-            valueIndicatorTextStyle: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontFamily: 'Inter',
-            ),
-            thumbShape: const RoundSliderThumbShape(
-              enabledThumbRadius: 7,
+            child: Slider(
+              value: valor.toDouble(),
+              min: 0,
+              max: 10,
+              divisions: 10,
+              label: '$valor',
+              onChanged: _isSaving
+                  ? null
+                  : (novoValor) {
+                      setState(() {
+                        _valores[sintoma.campo] = novoValor.round();
+                      });
+                    },
             ),
           ),
-          child: Slider(
-            value: valor.toDouble(),
-            min: 0,
-            max: 10,
-            divisions: 10,
-            label: '$valor',
-            onChanged: _isSaving
-                ? null
-                : (novoValor) {
-                    setState(() {
-                      _valores[sintoma.campo] = novoValor.round();
-                    });
-                  },
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
+        ],
+      ),
+    );
+  }
 
   Widget _buildEvolucao() {
     return Column(
@@ -783,66 +739,178 @@ Widget _buildSintomaSlider(_SintomaInfo sintoma) {
     return const SizedBox(
       height: 310,
       child: Center(
-        child: CircularProgressIndicator(
-          color: _primary,
-          strokeWidth: 2.5,
-        ),
+        child: CircularProgressIndicator(color: _primary, strokeWidth: 2.5),
       ),
     );
   }
 
   Widget _buildEmptyState() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 24,
-        vertical: 48,
-      ),
-      decoration: BoxDecoration(
-        color: _pageBackground,
-        border: Border.all(color: _border),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 68,
-            height: 68,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _softBlue,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: const Icon(
-              Icons.show_chart,
-              size: 31,
-              color: _primary,
-            ),
+    const accent = Color(0xFF8F4A2C);
+    const soft = Color(0xFFF2E2D7);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = MediaQuery.sizeOf(context).width < 900;
+        final compact = constraints.maxWidth < 400;
+
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 20 : 36,
+            vertical: compact ? 30 : 48,
           ),
-          const SizedBox(height: 17),
-          const Text(
-            'Seu histórico começa aqui',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: _foreground,
-              fontFamily: 'Inter',
-            ),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBF5F0),
+            border: Border.all(color: const Color(0xFFEAD9CD)),
+            borderRadius: BorderRadius.circular(18),
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Após registrar seus sintomas, você poderá acompanhar como eles variam ao longo dos dias.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.6,
-              color: _secondary,
-              fontFamily: 'Inter',
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 140,
+                height: 140,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 140,
+                      height: 140,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: soft.withValues(alpha: 0.40),
+                      ),
+                    ),
+                    Container(
+                      width: 112,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: soft.withValues(alpha: 0.65),
+                      ),
+                    ),
+                    Container(
+                      width: 88,
+                      height: 88,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: soft,
+                      ),
+                    ),
+                    Container(
+                      width: 66,
+                      height: 66,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0xFFE8C8B5),
+                      ),
+                      child: const Icon(
+                        Icons.monitor_heart_outlined,
+                        size: 32,
+                        color: accent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'ACOMPANHAMENTO DOS SINTOMAS',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.2,
+                  color: accent,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Nenhum sintoma registrado',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: compact ? 20 : 23,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.5,
+                  height: 1.3,
+                  color: const Color(0xFF382D27),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 340),
+                child: const Text(
+                  'Registre como você está se sentindo durante o processo de parar de fumar e acompanhe a evolução dos seus sintomas ao longo dos dias.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    height: 1.7,
+                    color: Color(0xFF795E50),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              if (isMobile)
+                FilledButton.icon(
+                  onPressed: () {
+                    setState(() => _abaSelecionada = 0);
+                  },
+                  icon: const Icon(Icons.add_rounded, size: 19),
+                  label: const Text('Registrar sintomas'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 15,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    textStyle: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: soft.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.arrow_back_rounded, color: accent, size: 17),
+                      SizedBox(width: 9),
+                      Flexible(
+                        child: Text(
+                          'Utilize o formulário ao lado',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -914,37 +982,30 @@ Widget _buildSintomaSlider(_SintomaInfo sintoma) {
                     borderSide: const BorderSide(color: _primary),
                   ),
                 ),
-                items: List.generate(
-                  _tipos.length,
-                  (index) {
-                    final tipo = _tipos[index];
+                items: List.generate(_tipos.length, (index) {
+                  final tipo = _tipos[index];
 
-                    return DropdownMenuItem<int>(
-                      value: index,
-                      child: Row(
-                        children: [
-                          Icon(
-                            tipo.icone,
-                            size: 17,
-                            color: _secondary,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              tipo.titulo,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: _foreground,
-                                fontFamily: 'Inter',
-                              ),
+                  return DropdownMenuItem<int>(
+                    value: index,
+                    child: Row(
+                      children: [
+                        Icon(tipo.icone, size: 17, color: _secondary),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            tipo.titulo,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: _foreground,
+                              fontFamily: 'Inter',
                             ),
                           ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
                 onChanged: (value) {
                   if (value == null) return;
 
@@ -1014,15 +1075,12 @@ Widget _buildSintomaSlider(_SintomaInfo sintoma) {
   Widget _buildLineChart(_SintomaInfo selecionado) {
     final registros = _sintomas.reversed.toList();
 
-    final pontos = List<fl_chart.FlSpot>.generate(
-      registros.length,
-      (index) {
-        return fl_chart.FlSpot(
-          index.toDouble(),
-          _valorRegistro(registros[index], selecionado.campo).toDouble(),
-        );
-      },
-    );
+    final pontos = List<fl_chart.FlSpot>.generate(registros.length, (index) {
+      return fl_chart.FlSpot(
+        index.toDouble(),
+        _valorRegistro(registros[index], selecionado.campo).toDouble(),
+      );
+    });
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1073,9 +1131,7 @@ Widget _buildSintomaSlider(_SintomaInfo sintoma) {
                               );
                             },
                           ),
-                          borderData: fl_chart.FlBorderData(
-                            show: false,
-                          ),
+                          borderData: fl_chart.FlBorderData(show: false),
                           titlesData: fl_chart.FlTitlesData(
                             topTitles: const fl_chart.AxisTitles(
                               sideTitles: fl_chart.SideTitles(
@@ -1163,12 +1219,7 @@ Widget _buildSintomaSlider(_SintomaInfo sintoma) {
                               isStrokeCapRound: true,
                               dotData: fl_chart.FlDotData(
                                 show: true,
-                                getDotPainter: (
-                                  spot,
-                                  percent,
-                                  bar,
-                                  index,
-                                ) {
+                                getDotPainter: (spot, percent, bar, index) {
                                   return fl_chart.FlDotCirclePainter(
                                     radius: 3.5,
                                     color: selecionado.cor,
@@ -1196,11 +1247,7 @@ Widget _buildSintomaSlider(_SintomaInfo sintoma) {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      Icons.swipe,
-                      size: 15,
-                      color: _secondary,
-                    ),
+                    Icon(Icons.swipe, size: 15, color: _secondary),
                     SizedBox(width: 6),
                     Text(
                       'Deslize para visualizar outros dias',
@@ -1283,17 +1330,10 @@ Widget _buildSintomaSlider(_SintomaInfo sintoma) {
 
   Widget _buildResumoLinha(_SintomaInfo sintoma, int valor) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          Icon(
-            sintoma.icone,
-            size: 17,
-            color: _secondary,
-          ),
+          Icon(sintoma.icone, size: 17, color: _secondary),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

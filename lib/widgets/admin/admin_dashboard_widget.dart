@@ -1,4 +1,3 @@
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -14,11 +13,11 @@ class AdminDashboardWidget extends StatefulWidget {
 }
 
 class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
-  static const Color _background = Color(0xFFFFFDF9);
+  static const Color _background = Color(0xFFF7F8FA);
   static const Color _surface = Colors.white;
-  static const Color _border = Color(0xFFE6E5DF);
-  static const Color _primary = Color(0xFF30383E);
-  static const Color _secondary = Color(0xFF758087);
+  static const Color _border = Color(0xFFE4E0D6);
+  static const Color _primary = Color(0xFF333333);
+  static const Color _secondary = Color(0xFF667078);
   static const Color _accent = Color(0xFF426E8C);
   static const Color _accentSoft = Color(0xFFEAF2F7);
   static const Color _success = Color(0xFF397C69);
@@ -69,10 +68,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
         _carregando = false;
       });
 
-      ToastService.showError(
-        context,
-        'Erro ao carregar dados: $e',
-      );
+      ToastService.showError(context, 'Erro ao carregar dados: $e');
     }
   }
 
@@ -92,17 +88,11 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
 
       if (!mounted) return;
 
-      ToastService.showSuccess(
-        context,
-        'PDF gerado com sucesso!',
-      );
+      ToastService.showSuccess(context, 'PDF gerado com sucesso!');
     } catch (e) {
       if (!mounted) return;
 
-      ToastService.showError(
-        context,
-        'Erro ao gerar PDF: $e',
-      );
+      ToastService.showError(context, 'Erro ao gerar PDF: $e');
     } finally {
       if (mounted) {
         setState(() {
@@ -179,7 +169,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
   BoxDecoration _cardDecoration() {
     return BoxDecoration(
       color: _surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       border: Border.all(color: _border),
     );
   }
@@ -197,14 +187,13 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.09),
+            color: Color.alphaBlend(
+              Colors.white.withValues(alpha: 0.18),
+              color,
+            ),
             borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(
-            icon,
-            color: color,
-            size: 20,
-          ),
+          child: Icon(icon, color: Colors.white, size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -214,7 +203,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
               Text(
                 title,
                 style: const TextStyle(
-                  fontFamily: 'Poppins',
+                  fontFamily: 'Inter',
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                   color: _primary,
@@ -283,28 +272,23 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
                 width: 39,
                 height: 39,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.09),
+                  color: Color.alphaBlend(
+                    Colors.white.withValues(alpha: 0.18),
+                    color,
+                  ),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: color,
-                ),
+                child: Icon(icon, size: 20, color: Colors.white),
               ),
               const Spacer(),
-              Icon(
-                Icons.north_east_rounded,
-                color: _border,
-                size: 17,
-              ),
+              Icon(Icons.north_east_rounded, color: _border, size: 17),
             ],
           ),
           const SizedBox(height: 19),
           Text(
             value.toString(),
             style: const TextStyle(
-              fontFamily: 'Poppins',
+              fontFamily: 'Inter',
               fontSize: 30,
               fontWeight: FontWeight.w700,
               color: _primary,
@@ -372,23 +356,17 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
         final columns = constraints.maxWidth >= 1050
             ? 4
             : constraints.maxWidth >= 520
-                ? 2
-                : 1;
+            ? 2
+            : 1;
 
         const gap = 14.0;
-        final width =
-            (constraints.maxWidth - gap * (columns - 1)) / columns;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
 
         return Wrap(
           spacing: gap,
           runSpacing: gap,
           children: items
-              .map(
-                (item) => SizedBox(
-                  width: width,
-                  child: item,
-                ),
-              )
+              .map((item) => SizedBox(width: width, child: item))
               .toList(),
         );
       },
@@ -414,14 +392,13 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.09),
+              color: Color.alphaBlend(
+                Colors.white.withValues(alpha: 0.18),
+                color,
+              ),
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(
-              icon,
-              color: color,
-              size: 18,
-            ),
+            child: Icon(icon, color: Colors.white, size: 18),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -431,7 +408,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
                 Text(
                   value,
                   style: const TextStyle(
-                    fontFamily: 'Poppins',
+                    fontFamily: 'Inter',
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: _primary,
@@ -500,10 +477,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
             children: grupos.map((grupo) {
               return Expanded(
                 flex: total > 0 ? math.max(1, grupo.value) : 1,
-                child: Container(
-                  height: 9,
-                  color: grupo.color,
-                ),
+                child: Container(height: 9, color: grupo.color),
               );
             }).toList(),
           ),
@@ -520,8 +494,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
               spacing: gap,
               runSpacing: gap,
               children: grupos.map((grupo) {
-                final percentual =
-                    total > 0 ? grupo.value / total * 100 : 0.0;
+                final percentual = total > 0 ? grupo.value / total * 100 : 0.0;
 
                 return SizedBox(
                   width: width,
@@ -595,11 +568,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
 
               if (isNarrow) {
                 return Column(
-                  children: [
-                    items[0],
-                    const SizedBox(height: 10),
-                    items[1],
-                  ],
+                  children: [items[0], const SizedBox(height: 10), items[1]],
                 );
               }
 
@@ -636,16 +605,12 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icon,
-            size: 21,
-            color: color,
-          ),
+          Icon(icon, size: 21, color: color),
           const SizedBox(height: 16),
           Text(
             value,
             style: const TextStyle(
-              fontFamily: 'Poppins',
+              fontFamily: 'Inter',
               fontSize: 24,
               fontWeight: FontWeight.w600,
               color: _primary,
@@ -713,23 +678,17 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
           final columns = constraints.maxWidth >= 680
               ? 3
               : constraints.maxWidth >= 430
-                  ? 2
-                  : 1;
+              ? 2
+              : 1;
 
           const gap = 12.0;
-          final width =
-              (constraints.maxWidth - gap * (columns - 1)) / columns;
+          final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
 
           return Wrap(
             spacing: gap,
             runSpacing: gap,
             children: items
-                .map(
-                  (item) => SizedBox(
-                    width: width,
-                    child: item,
-                  ),
-                )
+                .map((item) => SizedBox(width: width, child: item))
                 .toList(),
           );
         },
@@ -747,8 +706,9 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
     final fumando = _parseToInt(dados['fumando']);
     final semFumar = _parseToInt(dados['sem_fumar']);
     final taxa = _parseToDouble(dados['taxa_sucesso']);
-    final progresso =
-        total > 0 ? (semFumar / total).clamp(0.0, 1.0).toDouble() : 0.0;
+    final progresso = total > 0
+        ? (semFumar / total).clamp(0.0, 1.0).toDouble()
+        : 0.0;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -762,11 +722,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
         children: [
           Row(
             children: [
-              Icon(
-                icon,
-                size: 19,
-                color: color,
-              ),
+              Icon(icon, size: 19, color: color),
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
@@ -782,7 +738,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
               Text(
                 '$total',
                 style: const TextStyle(
-                  fontFamily: 'Poppins',
+                  fontFamily: 'Inter',
                   fontSize: 22,
                   fontWeight: FontWeight.w600,
                   color: _primary,
@@ -855,10 +811,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
     required Color color,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
         color: _background,
         borderRadius: BorderRadius.circular(10),
@@ -869,10 +822,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
           Container(
             width: 8,
             height: 8,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -931,14 +881,12 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
 
   Widget _buildMensalChart(List<Map<String, dynamic>> dados) {
     if (dados.isEmpty) {
-      return _buildEmptyState(
-        'Nenhum dado mensal disponível.',
-      );
+      return _buildEmptyState('Nenhum dado mensal disponível.');
     }
 
     final maxValor = dados.fold<int>(0, (maximo, item) {
-      final total = _parseToInt(item['fumando']) +
-          _parseToInt(item['sem_fumar']);
+      final total =
+          _parseToInt(item['fumando']) + _parseToInt(item['sem_fumar']);
 
       return math.max(maximo, total);
     });
@@ -966,9 +914,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minWidth: constraints.maxWidth,
-                  ),
+                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -978,7 +924,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
                       final total = fumando + semFumar;
 
                       final altura = maxValor > 0
-                          ? total / maxValor * 140
+                          ? total / maxValor * 138
                           : 0.0;
 
                       final alturaFumando = total > 0
@@ -1068,12 +1014,9 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
 
   Widget _buildStatusBadge(String status, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 6,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.09),
+        color: Color.alphaBlend(Colors.white.withValues(alpha: 0.18), color),
         borderRadius: BorderRadius.circular(7),
       ),
       child: Text(
@@ -1093,18 +1036,13 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
     final alunos = _asList(_evolucao['alunos_detalhados']);
 
     if (alunos.isEmpty) {
-      return _buildEmptyState(
-        'Nenhum aluno disponível para consulta.',
-      );
+      return _buildEmptyState('Nenhum aluno disponível para consulta.');
     }
 
     final totalPages = (alunos.length / _alunosPerPage).ceil();
     final paginaAtual = _alunosPage.clamp(0, totalPages - 1).toInt();
     final startIndex = paginaAtual * _alunosPerPage;
-    final endIndex = math.min(
-      startIndex + _alunosPerPage,
-      alunos.length,
-    );
+    final endIndex = math.min(startIndex + _alunosPerPage, alunos.length);
 
     final alunosPaginados = alunos.sublist(startIndex, endIndex);
 
@@ -1142,15 +1080,10 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
           ),
           child: Column(
             children: [
-              for (int index = 0;
-                  index < alunosPaginados.length;
-                  index++) ...[
+              for (int index = 0; index < alunosPaginados.length; index++) ...[
                 _buildAlunoRow(alunosPaginados[index]),
                 if (index < alunosPaginados.length - 1)
-                  const Divider(
-                    height: 1,
-                    color: _border,
-                  ),
+                  const Divider(height: 1, color: _border),
               ],
             ],
           ),
@@ -1255,10 +1188,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
                   spacing: 14,
                   runSpacing: 7,
                   children: [
-                    _buildAlunoDetail(
-                      Icons.groups_outlined,
-                      turma,
-                    ),
+                    _buildAlunoDetail(Icons.groups_outlined, turma),
                     _buildAlunoDetail(
                       Icons.smoking_rooms_outlined,
                       '$semanasFumando sem. fumando',
@@ -1275,10 +1205,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
         }
 
         return Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 15,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           child: Row(
             children: [
               Expanded(
@@ -1323,10 +1250,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
                 flex: 2,
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: _buildStatusBadge(
-                    situacao,
-                    situacaoCor,
-                  ),
+                  child: _buildStatusBadge(situacao, situacaoCor),
                 ),
               ),
             ],
@@ -1340,11 +1264,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          icon,
-          size: 13,
-          color: _secondary,
-        ),
+        Icon(icon, size: 13, color: _secondary),
         const SizedBox(width: 5),
         Text(
           text,
@@ -1358,10 +1278,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
     );
   }
 
-  Widget _buildPaginationButton(
-    IconData icon,
-    VoidCallback? onPressed,
-  ) {
+  Widget _buildPaginationButton(IconData icon, VoidCallback? onPressed) {
     return IconButton(
       onPressed: onPressed,
       icon: Icon(icon, size: 19),
@@ -1370,9 +1287,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
       style: IconButton.styleFrom(
         backgroundColor: _surface,
         side: const BorderSide(color: _border),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(9),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
       ),
     );
   }
@@ -1380,8 +1295,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
   Widget _buildEvolucaoSection() {
     final ativos = _asMap(_evolucao['alunos_ativos']);
     final concluidos = _asMap(_evolucao['alunos_concluidos']);
-    final evolucaoMensal =
-        _asList(_evolucao['evolucao_mensal_ativos']);
+    final evolucaoMensal = _asList(_evolucao['evolucao_mensal_ativos']);
 
     return _buildSection(
       title: 'Evolução dos alunos',
@@ -1409,11 +1323,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
 
               if (constraints.maxWidth < 720) {
                 return Column(
-                  children: [
-                    ativo,
-                    const SizedBox(height: 12),
-                    concluido,
-                  ],
+                  children: [ativo, const SizedBox(height: 12), concluido],
                 );
               }
 
@@ -1447,10 +1357,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
 
     final maxValor = dados.fold<double>(
       0,
-      (maximo, item) => math.max(
-        maximo,
-        _parseToDouble(item['total']),
-      ),
+      (maximo, item) => math.max(maximo, _parseToDouble(item['total'])),
     );
 
     return _buildSection(
@@ -1467,16 +1374,13 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minWidth: constraints.maxWidth,
-                ),
+                constraints: BoxConstraints(minWidth: constraints.maxWidth),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: dados.map((item) {
                     final valor = _parseToDouble(item['total']);
-                    final altura =
-                        maxValor > 0 ? valor / maxValor * 145 : 0.0;
+                    final altura = maxValor > 0 ? valor / maxValor * 145 : 0.0;
 
                     return SizedBox(
                       width: itemWidth,
@@ -1538,10 +1442,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
   Widget _buildEmptyState(String message) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 18,
-        vertical: 25,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 25),
       decoration: BoxDecoration(
         color: _background,
         border: Border.all(color: _border),
@@ -1576,7 +1477,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
         const Text(
           'Visão geral',
           style: TextStyle(
-            fontFamily: 'Poppins',
+            fontFamily: 'Inter',
             fontSize: 25,
             fontWeight: FontWeight.w600,
             color: _primary,
@@ -1599,22 +1500,14 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
       runSpacing: 9,
       children: [
         OutlinedButton.icon(
-          onPressed: () => _carregarDados(
-            mostrarLoading: false,
-          ),
-          icon: const Icon(
-            Icons.refresh_rounded,
-            size: 17,
-          ),
+          onPressed: () => _carregarDados(mostrarLoading: false),
+          icon: const Icon(Icons.refresh_rounded, size: 17),
           label: const Text('Atualizar'),
           style: OutlinedButton.styleFrom(
             foregroundColor: _accent,
             side: const BorderSide(color: _border),
             backgroundColor: _surface,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 15,
-              vertical: 14,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -1636,23 +1529,15 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
                     color: Colors.white,
                   ),
                 )
-              : const Icon(
-                  Icons.picture_as_pdf_outlined,
-                  size: 17,
-                ),
-          label: Text(
-            _exportando ? 'Gerando...' : 'Exportar PDF',
-          ),
+              : const Icon(Icons.picture_as_pdf_outlined, size: 17),
+          label: Text(_exportando ? 'Gerando...' : 'Exportar PDF'),
           style: ElevatedButton.styleFrom(
             backgroundColor: _accent,
             foregroundColor: Colors.white,
             disabledBackgroundColor: _accent.withOpacity(0.6),
             disabledForegroundColor: Colors.white,
             elevation: 0,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 17,
-              vertical: 14,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -1669,11 +1554,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
     if (isMobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          heading,
-          const SizedBox(height: 17),
-          actions,
-        ],
+        children: [heading, const SizedBox(height: 17), actions],
       );
     }
 
@@ -1691,10 +1572,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
   Widget build(BuildContext context) {
     if (_carregando) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: _accent,
-          strokeWidth: 2.5,
-        ),
+        child: CircularProgressIndicator(color: _accent, strokeWidth: 2.5),
       );
     }
 
@@ -1705,9 +1583,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
 
         return RefreshIndicator(
           color: _accent,
-          onRefresh: () => _carregarDados(
-            mostrarLoading: false,
-          ),
+          onRefresh: () => _carregarDados(mostrarLoading: false),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.symmetric(
@@ -1716,9 +1592,7 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 1360,
-                ),
+                constraints: const BoxConstraints(maxWidth: 1360),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1726,32 +1600,9 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
                     const SizedBox(height: 25),
                     _buildStatsRow(),
                     const SizedBox(height: 20),
-                    LayoutBuilder(
-                      builder: (context, innerConstraints) {
-                        if (innerConstraints.maxWidth < 1000) {
-                          return Column(
-                            children: [
-                              _buildDemographicSection(),
-                              const SizedBox(height: 20),
-                              _buildHealthSection(),
-                            ],
-                          );
-                        }
-
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: _buildDemographicSection(),
-                            ),
-                            const SizedBox(width: 20),
-                            Expanded(
-                              child: _buildHealthSection(),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
+                    _buildDemographicSection(),
+                    const SizedBox(height: 20),
+                    _buildHealthSection(),
                     const SizedBox(height: 20),
                     _buildEvolucaoSection(),
                     if (_asList(_stats['usuariosPorMes']).isNotEmpty) ...[
@@ -1775,9 +1626,5 @@ class _SexoItem {
   final int value;
   final Color color;
 
-  const _SexoItem(
-    this.label,
-    this.value,
-    this.color,
-  );
+  const _SexoItem(this.label, this.value, this.color);
 }

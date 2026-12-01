@@ -451,6 +451,18 @@ exports.getMinhasPresencas = async (req, res) => {
 
 exports.getMinhasPresencasPorMatricula = async (req, res) => {
   try {
+    if (req.userTipo !== 'comum' || req.userTable !== 'usuarios') {
+      return res.status(403).json({ error: 'Acesso não autorizado.' });
+    }
+
+    const [usuarios] = await pool.execute(
+      'SELECT id FROM usuarios WHERE id = ? AND COALESCE(is_admin, 0) = 0',
+      [req.userId]
+    );
+
+    if (usuarios.length === 0) {
+      return res.status(403).json({ error: 'Acesso não autorizado.' });
+    }
     const { matriculaId } = req.params;
     const usuarioId = req.userId || req.user?.id;
     

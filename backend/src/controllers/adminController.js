@@ -76,7 +76,6 @@ exports.atualizarUsuario = async (req, res) => {
     const { id } = req.params;
     const { nomeCompleto, sexo, email, telefone, dataNascimento, idade } = req.body;
     
-    console.log('Dados recebidos:', { id, nomeCompleto, sexo, email, telefone, dataNascimento, idade });
     
     const [result] = await pool.execute(
       'UPDATE usuarios SET nome_completo = ?, sexo = ?, email = ?, telefone = ? WHERE id = ?',
@@ -391,7 +390,6 @@ exports.criarEnfermeira = async (req, res) => {
   try {
     const { nomeCompleto, email, senha, telefone, cpf, upaId } = req.body;
     
-    console.log('Dados recebidos:', { nomeCompleto, email, senha, telefone, cpf, upaId });
     
     if (cpf) {
       const [existing] = await pool.execute(

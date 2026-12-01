@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class HomeSobreWidget extends StatefulWidget {
@@ -67,8 +66,7 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
     ),
     _GuideItem(
       title: 'Gráfico de Evolução',
-      description:
-          'Visualize a evolução dos seus sintomas ao longo do tempo.',
+      description: 'Visualize a evolução dos seus sintomas ao longo do tempo.',
       icon: Icons.show_chart_outlined,
       background: _sageLight,
       foreground: _sageDark,
@@ -128,21 +126,13 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildIntroduction(isMobile),
-            SizedBox(height: isMobile ? 42 : 58),
             if (isWide)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 11,
-                    child: _buildGuideSection(false),
-                  ),
+                  Expanded(flex: 11, child: _buildGuideSection(false)),
                   const SizedBox(width: 44),
-                  Expanded(
-                    flex: 9,
-                    child: _buildProgramSection(false),
-                  ),
+                  Expanded(flex: 9, child: _buildProgramSection(false)),
                 ],
               )
             else
@@ -162,112 +152,10 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
     );
   }
 
-  Widget _buildIntroduction(bool isMobile) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 23 : 36),
-      decoration: BoxDecoration(
-        color: _lavenderLight,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: _lavenderDark.withOpacity(0.14),
-        ),
-      ),
-      child: isMobile
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildIntroIcon(),
-                const SizedBox(height: 22),
-                _buildIntroText(true),
-              ],
-            )
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _buildIntroIcon(),
-                const SizedBox(width: 30),
-                Expanded(
-                  child: _buildIntroText(false),
-                ),
-              ],
-            ),
-    );
-  }
-
-  Widget _buildIntroIcon() {
-    return Container(
-      width: 70,
-      height: 70,
-      decoration: BoxDecoration(
-        color: _surface.withOpacity(0.75),
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(
-          color: _lavenderDark.withOpacity(0.12),
-        ),
-      ),
-      child: const Icon(
-        Icons.health_and_safety_outlined,
-        color: _lavenderDark,
-        size: 33,
-      ),
-    );
-  }
-
-  Widget _buildIntroText(bool isMobile) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'ACOMPANHAMENTO E ORIENTAÇÃO',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-            color: _lavenderDark,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'Conheça os recursos do Desfumo',
-          style: TextStyle(
-            fontFamily: 'DMSerifDisplay',
-            fontSize: isMobile ? 27 : 34,
-            fontWeight: FontWeight.w400,
-            height: 1.15,
-            color: _primary,
-          ),
-        ),
-        const SizedBox(height: 13),
-        const Text(
-          'O Desfumo reúne ferramentas de acompanhamento e informações sobre as turmas de apoio ao tabagismo. Veja como utilizar cada recurso e como funciona o programa.',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 14,
-            height: 1.7,
-            color: _secondary,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildGuideSection(bool isMobile) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeading(
-          eyebrow: 'GUIA DE UTILIZAÇÃO',
-          title: 'Como usar o Desfumo',
-          description:
-              'Conheça as principais ferramentas disponíveis na plataforma.',
-          isMobile: isMobile,
-          icon: Icons.menu_book_outlined,
-          accent: _lavenderDark,
-          accentBackground: _lavenderLight,
-        ),
-        const SizedBox(height: 28),
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
@@ -314,11 +202,7 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
                   color: item.background,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  item.icon,
-                  color: item.foreground,
-                  size: 22,
-                ),
+                child: Icon(item.icon, color: item.foreground, size: 22),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -332,7 +216,7 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
                           child: Text(
                             item.title,
                             style: TextStyle(
-                              fontFamily: 'Poppins',
+                              fontFamily: 'Inter',
                               fontSize: isMobile ? 14 : 15,
                               fontWeight: FontWeight.w600,
                               height: 1.4,
@@ -344,9 +228,10 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
                         Text(
                           '${index + 1}'.padLeft(2, '0'),
                           style: TextStyle(
-                            fontFamily: 'DMSerifDisplay',
-                            fontSize: 18,
-                            color: item.foreground.withOpacity(0.65),
+                            fontFamily: 'Inter',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: item.foreground.withValues(alpha: 0.65),
                           ),
                         ),
                       ],
@@ -383,17 +268,6 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeading(
-          eyebrow: 'TURMAS DE APOIO',
-          title: 'Como funciona o programa',
-          description:
-              'Informações sobre matrícula, encontros e acompanhamento.',
-          isMobile: isMobile,
-          icon: Icons.groups_outlined,
-          accent: _blueDark,
-          accentBackground: _blueLight,
-        ),
-        const SizedBox(height: 28),
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
@@ -419,11 +293,7 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.info_outline,
-                size: 17,
-                color: _muted,
-              ),
+              Icon(Icons.info_outline, size: 17, color: _muted),
               SizedBox(width: 9),
               Expanded(
                 child: Text(
@@ -455,13 +325,11 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
       children: [
         Material(
           color: expanded
-              ? item.background.withOpacity(0.28)
+              ? item.background.withValues(alpha: 0.28)
               : Colors.transparent,
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(index == 0 ? 18 : 0),
-            bottom: Radius.circular(
-              isLast && !expanded ? 18 : 0,
-            ),
+            bottom: Radius.circular(isLast && !expanded ? 18 : 0),
           ),
           child: InkWell(
             onTap: () {
@@ -471,9 +339,7 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
             },
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(index == 0 ? 18 : 0),
-              bottom: Radius.circular(
-                isLast && !expanded ? 18 : 0,
-              ),
+              bottom: Radius.circular(isLast && !expanded ? 18 : 0),
             ),
             child: Padding(
               padding: EdgeInsets.symmetric(
@@ -489,18 +355,14 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
                       color: item.background,
                       borderRadius: BorderRadius.circular(11),
                     ),
-                    child: Icon(
-                      item.icon,
-                      size: 21,
-                      color: item.foreground,
-                    ),
+                    child: Icon(item.icon, size: 21, color: item.foreground),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
                       item.title,
                       style: TextStyle(
-                        fontFamily: 'Poppins',
+                        fontFamily: 'Inter',
                         fontSize: isMobile ? 14 : 15,
                         fontWeight: FontWeight.w600,
                         color: _primary,
@@ -514,9 +376,7 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
                     child: Icon(
                       Icons.keyboard_arrow_down,
                       size: 23,
-                      color: expanded
-                          ? item.foreground
-                          : _secondary,
+                      color: expanded ? item.foreground : _secondary,
                     ),
                   ),
                 ],
@@ -532,7 +392,7 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
               ? Padding(
                   padding: EdgeInsets.fromLTRB(
                     isMobile ? 17 : 22,
-                    0,
+                    16,
                     isMobile ? 17 : 22,
                     22,
                   ),
@@ -540,10 +400,10 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(17),
                     decoration: BoxDecoration(
-                      color: item.background.withOpacity(0.45),
+                      color: item.background.withValues(alpha: 0.45),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: item.foreground.withOpacity(0.12),
+                        color: item.foreground.withValues(alpha: 0.12),
                       ),
                     ),
                     child: Text(
@@ -571,79 +431,6 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
     );
   }
 
-  Widget _buildSectionHeading({
-    required String eyebrow,
-    required String title,
-    required String description,
-    required bool isMobile,
-    required IconData icon,
-    required Color accent,
-    required Color accentBackground,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 35,
-              height: 35,
-              decoration: BoxDecoration(
-                color: accentBackground,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                icon,
-                size: 18,
-                color: accent,
-              ),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Text(
-                eyebrow,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
-                  color: accent,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text(
-          title,
-          style: TextStyle(
-            fontFamily: 'DMSerifDisplay',
-            fontSize: isMobile ? 28 : 34,
-            fontWeight: FontWeight.w400,
-            height: 1.15,
-            color: _primary,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          description,
-          style: const TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 13,
-            height: 1.7,
-            color: _secondary,
-          ),
-        ),
-        const SizedBox(height: 20),
-        Container(
-          height: 1,
-          width: double.infinity,
-          color: accent.withOpacity(0.16),
-        ),
-      ],
-    );
-  }
-
   Widget _buildClosingNote(bool isMobile) {
     return Container(
       width: double.infinity,
@@ -651,9 +438,7 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
       decoration: BoxDecoration(
         color: _blueLight,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: _blueDark.withOpacity(0.17),
-        ),
+        border: Border.all(color: _blueDark.withValues(alpha: 0.17)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -662,7 +447,7 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: _surface.withOpacity(0.8),
+              color: _surface.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
@@ -679,9 +464,9 @@ class _HomeSobreWidgetState extends State<HomeSobreWidget> {
                 Text(
                   'Acompanhamento durante o processo',
                   style: TextStyle(
-                    fontFamily: 'DMSerifDisplay',
-                    fontSize: isMobile ? 23 : 27,
-                    fontWeight: FontWeight.w400,
+                    fontFamily: 'Inter',
+                    fontSize: isMobile ? 18 : 21,
+                    fontWeight: FontWeight.w600,
                     height: 1.2,
                     color: _primary,
                   ),

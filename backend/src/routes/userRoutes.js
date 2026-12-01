@@ -1,4 +1,5 @@
-﻿const express = require('express');
+const prontuarioController = require('../controllers/prontuarioController');
+const express = require('express');
 const userController = require('../controllers/userController');
 const sintomaController = require('../controllers/sintomaController');
 const authMiddleware = require('../middlewares/authMiddleware');
@@ -7,6 +8,8 @@ const notificacaoController = require('../controllers/notificacaoController');
 const router = express.Router();
 
 router.use(authMiddleware);
+
+router.get('/prontuario', prontuarioController.listarMeuProntuario);
 
 router.get('/me', authMiddleware, userController.getUserData);
 router.put('/update', userController.updateUser);

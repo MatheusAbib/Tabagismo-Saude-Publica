@@ -1,3 +1,5 @@
+const auditoriaController = require('../controllers/auditoriaController');
+const protegerEAuditar = require('../middlewares/auditoriaMiddleware');
 const express = require('express');
 const adminController = require('../controllers/adminController');
 const upaController = require('../controllers/upaController'); 
@@ -7,6 +9,7 @@ const authMiddleware = require('../middlewares/authMiddleware');
 const router = express.Router();
 
 router.use(authMiddleware);
+router.use(protegerEAuditar('admin'));
 
 router.get('/stats', adminController.getStats);
 router.get('/usuarios', adminController.getUsuarios);
@@ -36,5 +39,7 @@ router.delete('/turmas/:id', turmaController.deletarTurma);
 
 router.post('/upas-com-turmas', upaController.criarUPAComTurmas);
 router.put('/upas-com-turmas/:id', upaController.atualizarUPAComTurmas);
+
+router.get('/auditoria', auditoriaController.listar);
 
 module.exports = router;

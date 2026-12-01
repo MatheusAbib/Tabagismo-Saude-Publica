@@ -1,4 +1,4 @@
-
+import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
@@ -8,20 +8,17 @@ import 'package:calendar_date_picker2/calendar_date_picker2.dart';
 class CronogramaWidget extends StatefulWidget {
   final int upaId;
 
-  const CronogramaWidget({
-    super.key,
-    required this.upaId,
-  });
+  const CronogramaWidget({super.key, required this.upaId});
 
   @override
   State<CronogramaWidget> createState() => _CronogramaWidgetState();
 }
 
 class _CronogramaWidgetState extends State<CronogramaWidget> {
-  static const Color _background = Color(0xFFFFFDF9);
+  static const Color _background = Color(0xFFFEFDFC);
   static const Color _surface = Colors.white;
-  static const Color _surfaceSoft = Color(0xFFFAF8F3);
-  static const Color _border = Color(0xFFE6E5DF);
+  static const Color _surfaceSoft = Color(0xFFF7F8FA);
+  static const Color _border = Color(0xFFE4E0D6);
   static const Color _accentColor = Color(0xFF426E8C);
   static const Color _accentSoft = Color(0xFFE1EDF6);
   static const Color _textPrimary = Color(0xFF333333);
@@ -69,17 +66,13 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
         .toList();
 
     resultado.sort((a, b) {
-      return _inteiro(a['numero_aula'])
-          .compareTo(_inteiro(b['numero_aula']));
+      return _inteiro(a['numero_aula']).compareTo(_inteiro(b['numero_aula']));
     });
 
     return resultado;
   }
 
-  BoxDecoration _cardDecoration({
-    Color color = _surface,
-    double radius = 16,
-  }) {
+  BoxDecoration _cardDecoration({Color color = _surface, double radius = 16}) {
     return BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(radius),
@@ -111,10 +104,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
 
       setState(() => _carregando = false);
 
-      ToastService.showError(
-        context,
-        'Erro ao carregar cronograma: $e',
-      );
+      ToastService.showError(context, 'Erro ao carregar cronograma: $e');
     }
   }
 
@@ -159,8 +149,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
 
     final entries = grupos.entries.toList()
       ..sort((a, b) {
-        final comparison =
-            indiceDia(a.key).compareTo(indiceDia(b.key));
+        final comparison = indiceDia(a.key).compareTo(indiceDia(b.key));
 
         if (comparison != 0) return comparison;
 
@@ -178,9 +167,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
   }
 
   int get _turmasComAulas {
-    return _turmas
-        .where((turma) => _obterAulas(turma).isNotEmpty)
-        .length;
+    return _turmas.where((turma) => _obterAulas(turma).isNotEmpty).length;
   }
 
   @override
@@ -218,10 +205,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                     _buildEmptyCronograma()
                   else
                     ...turmasPorDia.entries.map(
-                      (entry) => _buildDiaCard(
-                        entry.key,
-                        entry.value,
-                      ),
+                      (entry) => _buildDiaCard(entry.key, entry.value),
                     ),
                   const SizedBox(height: 24),
                 ],
@@ -252,9 +236,9 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
           'Cronograma',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: mobile ? 27 : 32,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.9,
+            fontSize: mobile ? 30 : 42,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -1.2,
             color: _textPrimary,
           ),
         ),
@@ -278,13 +262,8 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
       style: OutlinedButton.styleFrom(
         foregroundColor: _accentColor,
         side: const BorderSide(color: _border),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 17,
-          vertical: 15,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
           fontSize: 12,
@@ -296,11 +275,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
     if (mobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          heading,
-          const SizedBox(height: 18),
-          refreshButton,
-        ],
+        children: [heading, const SizedBox(height: 18), refreshButton],
       );
     }
 
@@ -351,17 +326,13 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
         final width = constraints.maxWidth;
         final columns = width >= 1000 ? 4 : 2;
         final gap = width < 400 ? 10.0 : 14.0;
-        final cardWidth =
-            (width - gap * (columns - 1)) / columns;
+        final cardWidth = (width - gap * (columns - 1)) / columns;
 
         return Wrap(
           spacing: gap,
           runSpacing: gap,
           children: stats.map((stat) {
-            return SizedBox(
-              width: cardWidth,
-              child: _buildStatCard(stat),
-            );
+            return SizedBox(width: cardWidth, child: _buildStatCard(stat));
           }).toList(),
         );
       },
@@ -384,11 +355,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
               color: stat.background,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(
-              stat.icon,
-              color: stat.color,
-              size: 21,
-            ),
+            child: Icon(stat.icon, color: stat.color, size: 21),
           ),
           const SizedBox(height: 17),
           Text(
@@ -441,8 +408,9 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                 'Programação das turmas',
                 style: TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.4,
                   color: _textPrimary,
                 ),
               ),
@@ -468,10 +436,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
       padding: const EdgeInsets.symmetric(vertical: 80),
       decoration: _cardDecoration(),
       child: const Center(
-        child: CircularProgressIndicator(
-          color: _accentColor,
-          strokeWidth: 2.5,
-        ),
+        child: CircularProgressIndicator(color: _accentColor, strokeWidth: 2.5),
       ),
     );
   }
@@ -479,18 +444,11 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
   Widget _buildEmptyCronograma() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 60,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 60),
       decoration: _cardDecoration(),
       child: const Column(
         children: [
-          Icon(
-            Icons.event_busy_outlined,
-            size: 48,
-            color: _accentColor,
-          ),
+          Icon(Icons.event_busy_outlined, size: 48, color: _accentColor),
           SizedBox(height: 18),
           Text(
             'Nenhum cronograma cadastrado',
@@ -517,10 +475,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
     );
   }
 
-  Widget _buildDiaCard(
-    String dia,
-    List<Map<String, dynamic>> turmas,
-  ) {
+  Widget _buildDiaCard(String dia, List<Map<String, dynamic>> turmas) {
     final mobile = MediaQuery.sizeOf(context).width < 700;
 
     return Container(
@@ -536,9 +491,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
             padding: EdgeInsets.all(mobile ? 15 : 20),
             decoration: const BoxDecoration(
               color: _surfaceSoft,
-              border: Border(
-                bottom: BorderSide(color: _border),
-              ),
+              border: Border(bottom: BorderSide(color: _border)),
             ),
             child: Row(
               children: [
@@ -588,9 +541,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
           Padding(
             padding: EdgeInsets.all(mobile ? 12 : 20),
             child: Column(
-              children: turmas
-                  .map(_buildTurmaCronogramaCard)
-                  .toList(),
+              children: turmas.map(_buildTurmaCronogramaCard).toList(),
             ),
           ),
         ],
@@ -598,9 +549,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
     );
   }
 
-  Widget _buildTurmaCronogramaCard(
-    Map<String, dynamic> turma,
-  ) {
+  Widget _buildTurmaCronogramaCard(Map<String, dynamic> turma) {
     final mobile = MediaQuery.sizeOf(context).width < 700;
     final aulas = _obterAulas(turma);
     final nome = _texto(turma['nome'], fallback: 'Turma');
@@ -609,10 +558,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: _cardDecoration(
-        color: _surface,
-        radius: 12,
-      ),
+      decoration: _cardDecoration(color: _surface, radius: 12),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -672,10 +618,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
 
                 final button = ElevatedButton.icon(
                   onPressed: () => _abrirModalCronograma(turma),
-                  icon: const Icon(
-                    Icons.add_rounded,
-                    size: 18,
-                  ),
+                  icon: const Icon(Icons.add_rounded, size: 18),
                   label: const Text('Adicionar aula'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _successColor,
@@ -699,11 +642,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                 if (compact) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      info,
-                      const SizedBox(height: 15),
-                      button,
-                    ],
+                    children: [info, const SizedBox(height: 15), button],
                   );
                 }
 
@@ -717,16 +656,10 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
               },
             ),
           ),
-          const Divider(
-            color: _border,
-            height: 1,
-          ),
+          const Divider(color: _border, height: 1),
           if (aulas.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 28,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
               child: Center(
                 child: Column(
                   children: [
@@ -762,29 +695,17 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
     );
   }
 
-  Widget _buildAulaItem(
-    Map<String, dynamic> aula,
-    Map<String, dynamic> turma,
-  ) {
+  Widget _buildAulaItem(Map<String, dynamic> aula, Map<String, dynamic> turma) {
     final numero = _texto(aula['numero_aula'], fallback: '-');
-    final data = _texto(
-      aula['data_formatada'],
-      fallback: 'Data não informada',
-    );
+    final data = _texto(aula['data_formatada'], fallback: 'Data não informada');
     final horario = _texto(aula['horario']);
     final turmaId = _inteiro(turma['id']);
     final aulaId = _inteiro(aula['id']);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 11,
-      ),
-      decoration: _cardDecoration(
-        color: _surfaceSoft,
-        radius: 10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: _cardDecoration(color: _surfaceSoft, radius: 10),
       child: Row(
         children: [
           Container(
@@ -835,14 +756,8 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
           const SizedBox(width: 8),
           IconButton(
             tooltip: 'Excluir aula',
-            onPressed: () => _confirmarDeletarAula(
-              turmaId,
-              aulaId,
-            ),
-            icon: const Icon(
-              Icons.delete_outline_rounded,
-              size: 19,
-            ),
+            onPressed: () => _confirmarDeletarAula(turmaId, aulaId),
+            icon: const Icon(Icons.delete_outline_rounded, size: 19),
             style: IconButton.styleFrom(
               foregroundColor: _dangerColor,
               backgroundColor: _dangerSoft,
@@ -875,38 +790,40 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
         fontSize: 12,
         color: _textSecondary,
       ),
-      prefixIcon: Icon(
-        icon,
-        color: _accentColor,
-        size: 20,
-      ),
+      prefixIcon: Icon(icon, color: _accentColor, size: 20),
       filled: true,
       fillColor: readOnly ? _surfaceSoft : _surface,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 15,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: _border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(
-          color: _accentColor,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: _accentColor, width: 1.5),
       ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
     );
   }
 
-  Future<void> _abrirModalCronograma(
-    Map<String, dynamic> turma,
-  ) async {
-    final numeroAulaController = TextEditingController();
+  Future<void> _abrirModalCronograma(Map<String, dynamic> turma) async {
+    final numerosExistentes = _obterAulas(turma)
+        .map((aula) => _inteiro(aula['numero_aula']))
+        .where((numero) => numero > 0)
+        .toSet();
+
+    final proximoNumero =
+        numerosExistentes.fold<int>(
+          0,
+          (maior, numero) => numero > maior ? numero : maior,
+        ) +
+        1;
+
+    final numeroAulaController = TextEditingController(
+      text: proximoNumero.toString(),
+    );
+
+    String? erroNumeroAula;
     final dataController = TextEditingController();
     final mesController = TextEditingController();
     final horarioFixo = _texto(turma['horario']);
@@ -914,9 +831,9 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
     DateTime? dataSelecionada;
     bool isLoading = false;
 
-    await showDialog<void>(
+    await showBlurDialog<void>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (dialogContext, setModalState) {
@@ -924,7 +841,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
             final compact = screen.width < 450;
 
             return Dialog(
-              backgroundColor: _surface,
+              backgroundColor: const Color(0xFFFFFDF9),
               elevation: 0,
               clipBehavior: Clip.antiAlias,
               insetPadding: EdgeInsets.symmetric(
@@ -936,9 +853,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                 side: const BorderSide(color: _border),
               ),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 470,
-                ),
+                constraints: const BoxConstraints(maxWidth: 470),
                 child: SingleChildScrollView(
                   padding: EdgeInsets.all(compact ? 18 : 24),
                   child: Column(
@@ -964,15 +879,15 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                           const SizedBox(width: 12),
                           const Expanded(
                             child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   'Adicionar aula',
                                   style: TextStyle(
                                     fontFamily: 'Inter',
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.4,
                                     color: _textPrimary,
                                   ),
                                 ),
@@ -992,10 +907,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                             onPressed: isLoading
                                 ? null
                                 : () => Navigator.pop(dialogContext),
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              size: 20,
-                            ),
+                            icon: const Icon(Icons.close_rounded, size: 20),
                           ),
                         ],
                       ),
@@ -1036,11 +948,21 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                         ],
+                        onChanged: (value) {
+                          final numero = int.tryParse(value);
+                          setModalState(() {
+                            erroNumeroAula = numero == null || numero <= 0
+                                ? 'Informe um número válido.'
+                                : numerosExistentes.contains(numero)
+                                ? 'Já existe uma aula com esse número nesta turma.'
+                                : null;
+                          });
+                        },
                         decoration: _inputDecoration(
                           label: 'Número da aula',
-                          hint: 'Ex.: 1, 2, 3...',
+                          hint: 'Informe o número da aula',
                           icon: Icons.format_list_numbered_rounded,
-                        ),
+                        ).copyWith(errorText: erroNumeroAula),
                       ),
                       const SizedBox(height: 14),
                       TextField(
@@ -1062,39 +984,32 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                                   agora.day,
                                 );
 
-                                final results =
-                                    await showCalendarDatePicker2Dialog(
+                                final results = await showCalendarDatePicker2Dialog(
                                   context: dialogContext,
                                   config:
                                       CalendarDatePicker2WithActionButtonsConfig(
-                                    calendarType:
-                                        CalendarDatePicker2Type.single,
-                                    firstDate: primeiroDia,
-                                    lastDate: primeiroDia.add(
-                                      const Duration(days: 365),
-                                    ),
-                                    currentDate: primeiroDia,
-                                    selectedDayHighlightColor:
-                                        _accentColor,
-                                    selectedDayTextStyle:
-                                        const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                    cancelButton:
-                                        const Text('Cancelar'),
-                                    okButton:
-                                        const Text('Confirmar'),
-                                  ),
+                                        calendarType:
+                                            CalendarDatePicker2Type.single,
+                                        firstDate: primeiroDia,
+                                        lastDate: primeiroDia.add(
+                                          const Duration(days: 365),
+                                        ),
+                                        currentDate: primeiroDia,
+                                        selectedDayHighlightColor: _accentColor,
+                                        selectedDayTextStyle: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                        cancelButton: const Text('Cancelar'),
+                                        okButton: const Text('Confirmar'),
+                                      ),
                                   dialogSize: Size(
                                     screen.width < 400
                                         ? screen.width - 32
                                         : 350,
                                     450,
                                   ),
-                                  value: [
-                                    dataSelecionada ?? primeiroDia,
-                                  ],
+                                  value: [dataSelecionada ?? primeiroDia],
                                 );
 
                                 if (!dialogContext.mounted ||
@@ -1112,9 +1027,8 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                                     '${selectedDate.year}';
 
                                 int mesCalculado =
-                                    ((selectedDate.month - agora.month) +
-                                            12) %
-                                        12;
+                                    ((selectedDate.month - agora.month) + 12) %
+                                    12;
 
                                 mesCalculado = mesCalculado == 0
                                     ? 1
@@ -1127,16 +1041,13 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                                 setModalState(() {
                                   dataSelecionada = selectedDate;
                                   dataController.text = formatada;
-                                  mesController.text =
-                                      mesCalculado.toString();
+                                  mesController.text = mesCalculado.toString();
                                 });
                               },
                       ),
                       const SizedBox(height: 14),
                       TextField(
-                        controller: TextEditingController(
-                          text: horarioFixo,
-                        ),
+                        controller: TextEditingController(text: horarioFixo),
                         readOnly: true,
                         decoration: _inputDecoration(
                           label: 'Horário',
@@ -1187,6 +1098,15 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                                         numeroAulaController.text.trim(),
                                       );
 
+                                      if (numero != null &&
+                                          numerosExistentes.contains(numero)) {
+                                        setModalState(() {
+                                          erroNumeroAula =
+                                              'Já existe uma aula com esse número nesta turma.';
+                                        });
+                                        return;
+                                      }
+
                                       if (numero == null ||
                                           numero <= 0 ||
                                           dataSelecionada == null ||
@@ -1198,21 +1118,19 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                                         return;
                                       }
 
-                                      setModalState(
-                                        () => isLoading = true,
-                                      );
+                                      setModalState(() => isLoading = true);
 
                                       try {
                                         await AuthService()
                                             .adicionarAulaCronograma(
-                                          turma['id'],
-                                          numero,
-                                          dataSelecionada!
-                                              .toIso8601String()
-                                              .split('T')[0],
-                                          horarioFixo,
-                                          int.parse(mesController.text),
-                                        );
+                                              turma['id'],
+                                              numero,
+                                              dataSelecionada!
+                                                  .toIso8601String()
+                                                  .split('T')[0],
+                                              horarioFixo,
+                                              int.parse(mesController.text),
+                                            );
 
                                         if (!dialogContext.mounted) {
                                           return;
@@ -1238,9 +1156,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                                           'Erro ao adicionar aula: $e',
                                         );
 
-                                        setModalState(
-                                          () => isLoading = false,
-                                        );
+                                        setModalState(() => isLoading = false);
                                       }
                                     },
                               icon: isLoading
@@ -1252,20 +1168,15 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                                         color: Colors.white,
                                       ),
                                     )
-                                  : const Icon(
-                                      Icons.add_rounded,
-                                      size: 18,
-                                    ),
+                                  : const Icon(Icons.add_rounded, size: 18),
                               label: Text(
-                                isLoading
-                                    ? 'Salvando...'
-                                    : 'Adicionar',
+                                isLoading ? 'Salvando...' : 'Adicionar',
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: _successColor,
                                 foregroundColor: Colors.white,
-                                disabledBackgroundColor:
-                                    _successColor.withValues(alpha: 0.6),
+                                disabledBackgroundColor: _successColor
+                                    .withValues(alpha: 0.6),
                                 disabledForegroundColor: Colors.white,
                                 elevation: 0,
                                 padding: const EdgeInsets.symmetric(
@@ -1294,15 +1205,12 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
     mesController.dispose();
   }
 
-  Future<void> _confirmarDeletarAula(
-    int turmaId,
-    int aulaId,
-  ) async {
-    final confirm = await showDialog<bool>(
+  Future<void> _confirmarDeletarAula(int turmaId, int aulaId) async {
+    final confirm = await showBlurDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return Dialog(
-          backgroundColor: _surface,
+          backgroundColor: const Color(0xFFFFFDF9),
           elevation: 0,
           clipBehavior: Clip.antiAlias,
           insetPadding: const EdgeInsets.symmetric(
@@ -1340,8 +1248,9 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: 'Inter',
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.4,
                       color: _textPrimary,
                     ),
                   ),
@@ -1361,14 +1270,11 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () =>
-                              Navigator.pop(dialogContext, false),
+                          onPressed: () => Navigator.pop(dialogContext, false),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: _textSecondary,
                             side: const BorderSide(color: _border),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 14,
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -1379,8 +1285,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: () =>
-                              Navigator.pop(dialogContext, true),
+                          onPressed: () => Navigator.pop(dialogContext, true),
                           icon: const Icon(
                             Icons.delete_outline_rounded,
                             size: 17,
@@ -1390,9 +1295,7 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                             backgroundColor: _dangerColor,
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 14,
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -1418,17 +1321,11 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
 
       _carregarCronograma();
 
-      ToastService.showSuccess(
-        context,
-        'Aula excluída com sucesso!',
-      );
+      ToastService.showSuccess(context, 'Aula excluída com sucesso!');
     } catch (e) {
       if (!mounted) return;
 
-      ToastService.showError(
-        context,
-        'Erro ao excluir aula: $e',
-      );
+      ToastService.showError(context, 'Erro ao excluir aula: $e');
     }
   }
 }

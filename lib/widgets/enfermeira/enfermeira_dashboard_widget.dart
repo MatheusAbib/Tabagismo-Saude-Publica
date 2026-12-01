@@ -1,4 +1,3 @@
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -9,20 +8,17 @@ import 'package:tabagismo_app/services/toast_service.dart';
 class DashboardWidget extends StatefulWidget {
   final int upaId;
 
-  const DashboardWidget({
-    super.key,
-    required this.upaId,
-  });
+  const DashboardWidget({super.key, required this.upaId});
 
   @override
   State<DashboardWidget> createState() => _DashboardWidgetState();
 }
 
 class _DashboardWidgetState extends State<DashboardWidget> {
-  static const Color _background = Color(0xFFFFFDF9);
+  static const Color _background = Color(0xFFFEFDFC);
   static const Color _surface = Colors.white;
-  static const Color _surfaceSoft = Color(0xFFFAF8F3);
-  static const Color _border = Color(0xFFE6E5DF);
+  static const Color _surfaceSoft = Color(0xFFF7F8FA);
+  static const Color _border = Color(0xFFE4E0D6);
   static const Color _accentColor = Color(0xFF426E8C);
   static const Color _accentSoft = Color(0xFFE1EDF6);
   static const Color _textPrimary = Color(0xFF333333);
@@ -86,17 +82,11 @@ class _DashboardWidgetState extends State<DashboardWidget> {
 
       if (!mounted) return;
 
-      ToastService.showSuccess(
-        context,
-        'PDF gerado com sucesso!',
-      );
+      ToastService.showSuccess(context, 'PDF gerado com sucesso!');
     } catch (e) {
       if (!mounted) return;
 
-      ToastService.showError(
-        context,
-        'Erro ao gerar PDF: $e',
-      );
+      ToastService.showError(context, 'Erro ao gerar PDF: $e');
     } finally {
       if (mounted) {
         setState(() => _exportando = false);
@@ -188,10 +178,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     return text.split(' - ').first;
   }
 
-  BoxDecoration _cardDecoration({
-    Color color = _surface,
-    double radius = 16,
-  }) {
+  BoxDecoration _cardDecoration({Color color = _surface, double radius = 16}) {
     return BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(radius),
@@ -206,10 +193,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
 
     if (_carregando) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: _accentColor,
-          strokeWidth: 2.5,
-        ),
+        child: CircularProgressIndicator(color: _accentColor, strokeWidth: 2.5),
       );
     }
 
@@ -221,12 +205,12 @@ class _DashboardWidgetState extends State<DashboardWidget> {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.symmetric(
-            horizontal: width < 400 ? 12 : (mobile ? 16 : 28),
+            horizontal: width < 400 ? 12 : (mobile ? 16 : 32),
             vertical: mobile ? 20 : 28,
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1440),
+              constraints: const BoxConstraints(maxWidth: 1600),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -254,13 +238,9 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: _buildDemographicSection(),
-                          ),
+                          Expanded(child: _buildDemographicSection()),
                           const SizedBox(width: 16),
-                          Expanded(
-                            child: _buildHealthSection(),
-                          ),
+                          Expanded(child: _buildHealthSection()),
                         ],
                       );
                     },
@@ -308,9 +288,9 @@ class _DashboardWidgetState extends State<DashboardWidget> {
           'Visão geral',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: mobile ? 27 : 32,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.9,
+            fontSize: mobile ? 30 : 42,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -1.2,
             color: _textPrimary,
           ),
         ),
@@ -338,10 +318,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
           style: OutlinedButton.styleFrom(
             foregroundColor: _accentColor,
             side: const BorderSide(color: _border),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 17,
-              vertical: 15,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -371,10 +348,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
             disabledBackgroundColor: _accentColor,
             disabledForegroundColor: Colors.white,
             elevation: 0,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 18,
-              vertical: 15,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -391,11 +365,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     if (mobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          title,
-          const SizedBox(height: 20),
-          actions,
-        ],
+        children: [title, const SizedBox(height: 20), actions],
       );
     }
 
@@ -409,10 +379,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     );
   }
 
-  Widget _buildSectionIntroduction(
-    String title,
-    String description,
-  ) {
+  Widget _buildSectionIntroduction(String title, String description) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -475,7 +442,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final columns = width >= 1000 ? 4 : 2;
+        final columns = width >= 1000 ? 4 : (width < 300 ? 1 : 2);
         final gap = width < 400 ? 10.0 : 14.0;
         final cardWidth = (width - gap * (columns - 1)) / columns;
 
@@ -483,10 +450,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
           spacing: gap,
           runSpacing: gap,
           children: cards.map((stat) {
-            return SizedBox(
-              width: cardWidth,
-              child: _buildStatCard(stat),
-            );
+            return SizedBox(width: cardWidth, child: _buildStatCard(stat));
           }).toList(),
         );
       },
@@ -495,44 +459,49 @@ class _DashboardWidgetState extends State<DashboardWidget> {
 
   Widget _buildStatCard(_DashboardStat stat) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 145),
-      padding: const EdgeInsets.all(17),
-      decoration: _cardDecoration(),
+      constraints: const BoxConstraints(minHeight: 160),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: stat.background,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: stat.color.withValues(alpha: 0.18)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 44,
+            height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: stat.background,
-              borderRadius: BorderRadius.circular(11),
+              color: Color.alphaBlend(
+                Colors.white.withValues(alpha: 0.18),
+                stat.color,
+              ),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              stat.icon,
-              color: stat.color,
-              size: 21,
-            ),
+            child: Icon(stat.icon, color: Colors.white, size: 23),
           ),
-          const SizedBox(height: 17),
+          const SizedBox(height: 20),
           Text(
             stat.value,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.7,
-              color: _textPrimary,
+              fontSize: 34,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -1,
+              height: 1.1,
+              color: stat.color,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 7),
           Text(
             stat.label,
             style: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 12,
-              color: _textSecondary,
+              fontWeight: FontWeight.w500,
+              color: _textPrimary,
             ),
           ),
         ],
@@ -557,18 +526,14 @@ class _DashboardWidgetState extends State<DashboardWidget> {
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 44,
+                  height: 44,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _accentSoft,
+                    color: const Color(0xFF63889F),
                     borderRadius: BorderRadius.circular(11),
                   ),
-                  child: Icon(
-                    icon,
-                    color: _accentColor,
-                    size: 21,
-                  ),
+                  child: Icon(icon, color: Colors.white, size: 21),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -579,7 +544,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                         title,
                         style: const TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 15,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: _textPrimary,
                         ),
@@ -600,15 +565,8 @@ class _DashboardWidgetState extends State<DashboardWidget> {
               ],
             ),
           ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: _border,
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: child,
-          ),
+          const Divider(height: 1, thickness: 1, color: _border),
+          Padding(padding: const EdgeInsets.all(20), child: child),
         ],
       ),
     );
@@ -671,9 +629,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
             },
           ),
           const SizedBox(height: 24),
-          _buildSexoDistribution(
-            _asList(_stats['distribuicaoSexo']),
-          ),
+          _buildSexoDistribution(_asList(_stats['distribuicaoSexo'])),
         ],
       ),
     );
@@ -688,10 +644,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(13),
-      decoration: _cardDecoration(
-        color: _surfaceSoft,
-        radius: 11,
-      ),
+      decoration: _cardDecoration(color: _surfaceSoft, radius: 11),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -721,9 +674,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     );
   }
 
-  Widget _buildSexoDistribution(
-    List<Map<String, dynamic>> sexoData,
-  ) {
+  Widget _buildSexoDistribution(List<Map<String, dynamic>> sexoData) {
     int masculino = 0;
     int feminino = 0;
     int outro = 0;
@@ -750,8 +701,9 @@ class _DashboardWidgetState extends State<DashboardWidget> {
           'Distribuição por sexo',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 13,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
+            letterSpacing: -0.4,
             color: _textPrimary,
           ),
         ),
@@ -767,49 +719,28 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                       if (masculino > 0)
                         Expanded(
                           flex: masculino,
-                          child: const ColoredBox(
-                            color: _accentColor,
-                          ),
+                          child: const ColoredBox(color: _accentColor),
                         ),
                       if (feminino > 0)
                         Expanded(
                           flex: feminino,
-                          child: const ColoredBox(
-                            color: _successColor,
-                          ),
+                          child: const ColoredBox(color: _successColor),
                         ),
                       if (outro > 0)
                         Expanded(
                           flex: outro,
-                          child: const ColoredBox(
-                            color: _warningColor,
-                          ),
+                          child: const ColoredBox(color: _warningColor),
                         ),
                     ],
                   ),
           ),
         ),
         const SizedBox(height: 18),
-        _buildDistributionItem(
-          'Masculino',
-          masculino,
-          total,
-          _accentColor,
-        ),
+        _buildDistributionItem('Masculino', masculino, total, _accentColor),
         const SizedBox(height: 12),
-        _buildDistributionItem(
-          'Feminino',
-          feminino,
-          total,
-          _successColor,
-        ),
+        _buildDistributionItem('Feminino', feminino, total, _successColor),
         const SizedBox(height: 12),
-        _buildDistributionItem(
-          'Outro',
-          outro,
-          total,
-          _warningColor,
-        ),
+        _buildDistributionItem('Outro', outro, total, _warningColor),
       ],
     );
   }
@@ -871,8 +802,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
 
   Widget _buildHealthSection() {
     final cancer = _parseToInt(_stats['usuariosComCancer']);
-    final cardiovascular =
-        _parseToInt(_stats['usuariosComCardiovascular']);
+    final cardiovascular = _parseToInt(_stats['usuariosComCardiovascular']);
     final score = _parseToDouble(_stats['mediaScoreFagestrom']);
 
     String classificacao;
@@ -915,9 +845,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
             decoration: BoxDecoration(
               color: _accentSoft.withValues(alpha: 0.45),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: _accentColor.withValues(alpha: 0.18),
-              ),
+              border: Border.all(color: _accentColor.withValues(alpha: 0.18)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -935,8 +863,9 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                         'Teste de Fagerström',
                         style: TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 13,
+                          fontSize: 16,
                           fontWeight: FontWeight.w600,
+                          letterSpacing: -0.4,
                           color: _textPrimary,
                         ),
                       ),
@@ -1005,10 +934,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
   ) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration(
-        color: _surfaceSoft,
-        radius: 11,
-      ),
+      decoration: _cardDecoration(color: _surfaceSoft, radius: 11),
       child: Row(
         children: [
           Container(
@@ -1016,10 +942,13 @@ class _DashboardWidgetState extends State<DashboardWidget> {
             height: 39,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.09),
+              color: Color.alphaBlend(
+                Colors.white.withValues(alpha: 0.18),
+                color,
+              ),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: color, size: 20),
+            child: Icon(icon, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1062,11 +991,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
               if (constraints.maxWidth < 750) {
                 return Column(
                   children: [
-                    _buildEvolucaoCard(
-                      'Alunos ativos',
-                      ativos,
-                      _accentColor,
-                    ),
+                    _buildEvolucaoCard('Alunos ativos', ativos, _accentColor),
                     const SizedBox(height: 12),
                     _buildEvolucaoCard(
                       'Alunos concluídos',
@@ -1121,10 +1046,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: _cardDecoration(
-        color: _surfaceSoft,
-        radius: 13,
-      ),
+      decoration: _cardDecoration(color: _surfaceSoft, radius: 13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1133,10 +1055,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
               Container(
                 width: 9,
                 height: 9,
-                decoration: BoxDecoration(
-                  color: cor,
-                  shape: BoxShape.circle,
-                ),
+                decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -1176,19 +1095,11 @@ class _DashboardWidgetState extends State<DashboardWidget> {
           Row(
             children: [
               Expanded(
-                child: _buildMiniMetric(
-                  'Sem fumar',
-                  semFumar,
-                  _successColor,
-                ),
+                child: _buildMiniMetric('Sem fumar', semFumar, _successColor),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _buildMiniMetric(
-                  'Fumando',
-                  fumando,
-                  _warningColor,
-                ),
+                child: _buildMiniMetric('Fumando', fumando, _warningColor),
               ),
             ],
           ),
@@ -1204,23 +1115,17 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                         if (semFumar > 0)
                           Expanded(
                             flex: semFumar,
-                            child: const ColoredBox(
-                              color: _successColor,
-                            ),
+                            child: const ColoredBox(color: _successColor),
                           ),
                         if (fumando > 0)
                           Expanded(
                             flex: fumando,
-                            child: const ColoredBox(
-                              color: _warningColor,
-                            ),
+                            child: const ColoredBox(color: _warningColor),
                           ),
                         if (total > semFumar + fumando)
                           Expanded(
                             flex: total - semFumar - fumando,
-                            child: const ColoredBox(
-                              color: _border,
-                            ),
+                            child: const ColoredBox(color: _border),
                           ),
                       ],
                     ),
@@ -1245,9 +1150,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                   fontFamily: 'Inter',
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: taxaSucesso >= 50
-                      ? _successColor
-                      : _warningColor,
+                  color: taxaSucesso >= 50 ? _successColor : _warningColor,
                 ),
               ),
             ],
@@ -1257,11 +1160,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     );
   }
 
-  Widget _buildMiniMetric(
-    String label,
-    int value,
-    Color color,
-  ) {
+  Widget _buildMiniMetric(String label, int value, Color color) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -1313,8 +1212,9 @@ class _DashboardWidgetState extends State<DashboardWidget> {
           'Evolução mensal',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.4,
             color: _textPrimary,
           ),
         ),
@@ -1342,12 +1242,10 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     );
   }
 
-  Widget _buildMensalChart(
-    List<Map<String, dynamic>> dados,
-  ) {
+  Widget _buildMensalChart(List<Map<String, dynamic>> dados) {
     final maxValor = dados.fold<int>(0, (current, item) {
-      final total = _parseToInt(item['fumando']) +
-          _parseToInt(item['sem_fumar']);
+      final total =
+          _parseToInt(item['fumando']) + _parseToInt(item['sem_fumar']);
 
       return math.max(current, total);
     });
@@ -1372,9 +1270,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                 final fumando = _parseToInt(item['fumando']);
                 final semFumar = _parseToInt(item['sem_fumar']);
                 final total = fumando + semFumar;
-                final altura = maxValor > 0
-                    ? (total / maxValor) * 155.0
-                    : 0.0;
+                final altura = maxValor > 0 ? (total / maxValor) * 155.0 : 0.0;
 
                 final alturaFumando = total > 0
                     ? altura * fumando / total
@@ -1422,9 +1318,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                                     ),
                                   if (total == 0)
                                     const Expanded(
-                                      child: ColoredBox(
-                                        color: _border,
-                                      ),
+                                      child: ColoredBox(color: _border),
                                     ),
                                 ],
                               ),
@@ -1491,10 +1385,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     final totalPages = (alunos.length / _alunosPerPage).ceil();
     final currentPage = _alunosPage.clamp(0, totalPages - 1);
     final startIndex = currentPage * _alunosPerPage;
-    final endIndex = math.min(
-      startIndex + _alunosPerPage,
-      alunos.length,
-    );
+    final endIndex = math.min(startIndex + _alunosPerPage, alunos.length);
     final alunosPaginados = alunos.sublist(startIndex, endIndex);
 
     return Column(
@@ -1506,8 +1397,9 @@ class _DashboardWidgetState extends State<DashboardWidget> {
           'Situação atual dos alunos',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.4,
             color: _textPrimary,
           ),
         ),
@@ -1525,9 +1417,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
           builder: (context, constraints) {
             if (constraints.maxWidth < 680) {
               return Column(
-                children: alunosPaginados
-                    .map(_buildAlunoMobileCard)
-                    .toList(),
+                children: alunosPaginados.map(_buildAlunoMobileCard).toList(),
               );
             }
 
@@ -1543,10 +1433,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
   }
 
   _AlunoSituacao _situacaoAluno(Map<String, dynamic> aluno) {
-    final observacao = _texto(
-      aluno['ultima_observacao'],
-      fallback: '',
-    );
+    final observacao = _texto(aluno['ultima_observacao'], fallback: '');
 
     if (observacao == '2- Sem fumar') {
       return const _AlunoSituacao(
@@ -1557,26 +1444,15 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     }
 
     if (observacao == '1- Está fumando') {
-      return const _AlunoSituacao(
-        'Fumando',
-        _warningColor,
-        Color(0xFFFAEEDC),
-      );
+      return const _AlunoSituacao('Fumando', _warningColor, Color(0xFFFAEEDC));
     }
 
-    return const _AlunoSituacao(
-      'Sem registro',
-      _textSecondary,
-      _surfaceSoft,
-    );
+    return const _AlunoSituacao('Sem registro', _textSecondary, _surfaceSoft);
   }
 
   Widget _buildSituacaoBadge(_AlunoSituacao situacao) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: situacao.background,
         borderRadius: BorderRadius.circular(8),
@@ -1603,10 +1479,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(15),
-      decoration: _cardDecoration(
-        color: _surfaceSoft,
-        radius: 11,
-      ),
+      decoration: _cardDecoration(color: _surfaceSoft, radius: 11),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1675,9 +1548,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     );
   }
 
-  Widget _buildAlunosTable(
-    List<Map<String, dynamic>> alunos,
-  ) {
+  Widget _buildAlunosTable(List<Map<String, dynamic>> alunos) {
     return Container(
       decoration: _cardDecoration(radius: 11),
       clipBehavior: Clip.antiAlias,
@@ -1685,10 +1556,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
         children: [
           Container(
             color: _surfaceSoft,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 17,
-              vertical: 15,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
             child: const Row(
               children: [
                 Expanded(
@@ -1753,14 +1621,9 @@ class _DashboardWidgetState extends State<DashboardWidget> {
             final semFumar = _parseToInt(aluno['semanas_sem_fumar']);
 
             return Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 17,
-                vertical: 15,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
               decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: _border),
-                ),
+                border: Border(top: BorderSide(color: _border)),
               ),
               child: Row(
                 children: [
@@ -1800,9 +1663,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                   ),
                   Expanded(
                     flex: 2,
-                    child: Center(
-                      child: _buildSituacaoBadge(situacao),
-                    ),
+                    child: Center(child: _buildSituacaoBadge(situacao)),
                   ),
                 ],
               ),
@@ -1825,14 +1686,8 @@ class _DashboardWidgetState extends State<DashboardWidget> {
         ),
         const SizedBox(width: 12),
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 10,
-          ),
-          decoration: _cardDecoration(
-            color: _surfaceSoft,
-            radius: 9,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: _cardDecoration(color: _surfaceSoft, radius: 9),
           child: Text(
             '${currentPage + 1} de $totalPages',
             style: const TextStyle(
@@ -1854,10 +1709,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     );
   }
 
-  Widget _buildPaginationButton(
-    IconData icon,
-    VoidCallback? onPressed,
-  ) {
+  Widget _buildPaginationButton(IconData icon, VoidCallback? onPressed) {
     return IconButton(
       onPressed: onPressed,
       icon: Icon(icon, size: 20),
@@ -1886,20 +1738,13 @@ class _DashboardWidgetState extends State<DashboardWidget> {
               'Nenhuma matrícula registrada',
               'O histórico aparecerá quando houver dados disponíveis.',
             )
-          : _buildBarChart(
-              usuariosPorMes.reversed.toList(),
-            ),
+          : _buildBarChart(usuariosPorMes.reversed.toList()),
     );
   }
 
-  Widget _buildBarChart(
-    List<Map<String, dynamic>> dados,
-  ) {
+  Widget _buildBarChart(List<Map<String, dynamic>> dados) {
     final maxValor = dados.fold<int>(0, (current, item) {
-      return math.max(
-        current,
-        _parseToInt(item['total']),
-      );
+      return math.max(current, _parseToInt(item['total']));
     });
 
     return LayoutBuilder(
@@ -1921,9 +1766,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: dados.map((item) {
                 final total = _parseToInt(item['total']);
-                final altura = maxValor > 0
-                    ? total / maxValor * 185.0
-                    : 0.0;
+                final altura = maxValor > 0 ? total / maxValor * 185.0 : 0.0;
 
                 return SizedBox(
                   width: barWidth,
@@ -1948,9 +1791,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                             width: barWidth - 16,
                             height: math.max(altura, 2),
                             decoration: BoxDecoration(
-                              color: total > 0
-                                  ? _accentColor
-                                  : _border,
+                              color: total > 0 ? _accentColor : _border,
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(6),
                               ),
@@ -1978,28 +1819,14 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     );
   }
 
-  Widget _buildEmptyState(
-    IconData icon,
-    String title,
-    String description,
-  ) {
+  Widget _buildEmptyState(IconData icon, String title, String description) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 35,
-      ),
-      decoration: _cardDecoration(
-        color: _surfaceSoft,
-        radius: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 35),
+      decoration: _cardDecoration(color: _surfaceSoft, radius: 11),
       child: Column(
         children: [
-          Icon(
-            icon,
-            color: _accentColor,
-            size: 30,
-          ),
+          Icon(icon, color: _accentColor, size: 30),
           const SizedBox(height: 13),
           Text(
             title,
@@ -2049,9 +1876,5 @@ class _AlunoSituacao {
   final Color color;
   final Color background;
 
-  const _AlunoSituacao(
-    this.label,
-    this.color,
-    this.background,
-  );
+  const _AlunoSituacao(this.label, this.color, this.background);
 }

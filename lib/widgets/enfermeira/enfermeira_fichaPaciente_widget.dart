@@ -1,4 +1,6 @@
-
+import 'package:tabagismo_app/widgets/shared/frequencia_modal.dart';
+import 'package:tabagismo_app/widgets/enfermeira/enfermeira_prontuario_widget.dart';
+import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'dart:convert';
 
 import 'package:fl_chart/fl_chart.dart';
@@ -23,20 +25,21 @@ class AdminUsuarioDetalhesScreen extends StatefulWidget {
 
 class _AdminUsuarioDetalhesScreenState
     extends State<AdminUsuarioDetalhesScreen> {
-  static const Color _background = Color(0xFFFFFDF9);
+  static const Color _background = Color(0xFFFEFDFC);
   static const Color _surface = Colors.white;
-  static const Color _surfaceSoft = Color(0xFFFAF8F3);
-  static const Color _border = Color(0xFFE6E5DF);
+  static const Color _surfaceSoft = Color(0xFFF7F8FA);
+  static const Color _border = Color(0xFFE4E0D6);
   static const Color _accent = Color(0xFF426E8C);
   static const Color _accentSoft = Color(0xFFEAF2F7);
-  static const Color _primary = Color(0xFF30383E);
-  static const Color _secondary = Color(0xFF758087);
-  static const Color _success = Color(0xFF34866D);
+  static const Color _primary = Color(0xFF333333);
+  static const Color _secondary = Color(0xFF667078);
+  static const Color _success = Color(0xFF2F7A63);
   static const Color _warning = Color(0xFFC58A3C);
   static const Color _danger = Color(0xFFC76A62);
   static const Color _purple = Color(0xFF8564A7);
 
   bool _isLoading = true;
+  int _abaSelecionada = 0;
   bool _atualizandoMatricula = false;
   String? _erro;
 
@@ -68,8 +71,9 @@ class _AdminUsuarioDetalhesScreenState
     });
 
     try {
-      final response =
-          await AuthService().getUsuarioDetalhes(widget.usuarioId);
+      final response = await AuthService().getUsuarioDetalhesEnfermeira(
+        widget.usuarioId,
+      );
 
       if (!mounted) return;
 
@@ -84,9 +88,9 @@ class _AdminUsuarioDetalhesScreenState
 
         _sintomas = response['sintomas'] is List
             ? (response['sintomas'] as List)
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList()
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
             : [];
 
         _isLoading = false;
@@ -99,10 +103,7 @@ class _AdminUsuarioDetalhesScreenState
         _isLoading = false;
       });
 
-      ToastService.showError(
-        context,
-        'Erro ao carregar dados do usuário: $e',
-      );
+      ToastService.showError(context, 'Erro ao carregar dados do usuário: $e');
     }
   }
 
@@ -204,7 +205,7 @@ class _AdminUsuarioDetalhesScreenState
     });
 
     try {
-      await AuthService().atualizarMatricula(
+      await AuthService().atualizarMatriculaEnfermeira(
         matriculaId,
         'matriculado',
         turmaEscolhida.toString(),
@@ -221,10 +222,7 @@ class _AdminUsuarioDetalhesScreenState
     } catch (e) {
       if (!mounted) return;
 
-      ToastService.showError(
-        context,
-        'Erro ao alocar turma: $e',
-      );
+      ToastService.showError(context, 'Erro ao alocar turma: $e');
     } finally {
       if (mounted) {
         setState(() {
@@ -241,11 +239,11 @@ class _AdminUsuarioDetalhesScreenState
         ? _matricula!['turma_horario']
         : _matricula!['segunda_opcao_turma'];
 
-    final confirmar = await showDialog<bool>(
+    final confirmar = await showBlurDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: _surface,
+          backgroundColor: const Color(0xFFFFFDF9),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -253,8 +251,9 @@ class _AdminUsuarioDetalhesScreenState
             'Confirmar matrícula',
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.4,
               color: _primary,
             ),
           ),
@@ -274,9 +273,7 @@ class _AdminUsuarioDetalhesScreenState
               child: const Text('Cancelar'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: _accent,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: _accent),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Confirmar'),
             ),
@@ -375,74 +372,51 @@ class _AdminUsuarioDetalhesScreenState
                       ),
                     )
                   : _erro != null
-                      ? _buildErro()
-                      : RefreshIndicator(
-                          color: _accent,
-                          onRefresh: _carregarDados,
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              final isMobile =
-                                  constraints.maxWidth < 760;
+                  ? _buildErro()
+                  : RefreshIndicator(
+                      color: _accent,
+                      onRefresh: _carregarDados,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isMobile = constraints.maxWidth < 760;
 
-                              final padding = isMobile ? 16.0 : 28.0;
+                          final padding = isMobile
+                              ? 16.0
+                              : constraints.maxWidth < 1100
+                              ? 24.0
+                              : 32.0;
 
-                              return SingleChildScrollView(
-                                physics:
-                                    const AlwaysScrollableScrollPhysics(),
-                                padding: EdgeInsets.fromLTRB(
-                                  padding,
-                                  24,
-                                  padding,
-                                  40,
+                          return SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: EdgeInsets.fromLTRB(
+                              padding,
+                              24,
+                              padding,
+                              40,
+                            ),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1600,
                                 ),
-                                child: Center(
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 1320,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        _buildPatientHeader(isMobile),
-                                        const SizedBox(height: 22),
-                                        _buildOverview(isMobile),
-                                        const SizedBox(height: 20),
-                                        if (isMobile) ...[
-                                          _buildDadosPessoais(),
-                                          const SizedBox(height: 16),
-                                          _buildMatricula(),
-                                          const SizedBox(height: 16),
-                                          _buildObjetivos(),
-                                        ] else ...[
-                                          Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Expanded(
-                                                flex: 5,
-                                                child: _buildDadosPessoais(),
-                                              ),
-                                              const SizedBox(width: 16),
-                                              Expanded(
-                                                flex: 4,
-                                                child: _buildMatricula(),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 16),
-                                          _buildObjetivos(),
-                                        ],
-                                        const SizedBox(height: 20),
-                                        _buildEvolucao(),
-                                      ],
-                                    ),
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildPatientHeader(isMobile),
+                                    const SizedBox(height: 20),
+                                    _buildOverview(isMobile),
+                                    const SizedBox(height: 24),
+                                    _buildNavigation(),
+                                    const SizedBox(height: 24),
+                                    _buildSelectedSection(),
+                                  ],
                                 ),
-                              );
-                            },
-                          ),
-                        ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
             ),
           ],
         ),
@@ -456,31 +430,26 @@ class _AdminUsuarioDetalhesScreenState
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: const BoxDecoration(
         color: _surface,
-        border: Border(
-          bottom: BorderSide(color: _border),
-        ),
+        border: Border(bottom: BorderSide(color: _border)),
       ),
       child: Row(
         children: [
           IconButton(
             tooltip: 'Voltar',
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(
-              Icons.arrow_back_rounded,
-              color: _primary,
-            ),
+            icon: const Icon(Icons.arrow_back_rounded, color: _primary),
           ),
           const SizedBox(width: 10),
           Container(
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: _accentSoft,
+              color: _accent,
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
               Icons.person_outline_rounded,
-              color: _accent,
+              color: Colors.white,
               size: 21,
             ),
           ),
@@ -492,7 +461,7 @@ class _AdminUsuarioDetalhesScreenState
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: _primary,
               ),
             ),
@@ -500,10 +469,7 @@ class _AdminUsuarioDetalhesScreenState
           IconButton(
             tooltip: 'Atualizar informações',
             onPressed: _isLoading ? null : _carregarDados,
-            icon: const Icon(
-              Icons.refresh_rounded,
-              color: _accent,
-            ),
+            icon: const Icon(Icons.refresh_rounded, color: _accent),
           ),
         ],
       ),
@@ -511,114 +477,153 @@ class _AdminUsuarioDetalhesScreenState
   }
 
   Widget _buildPatientHeader(bool isMobile) {
-    final nome = _valor(
-      _usuario?['nome_completo'] ?? widget.usuarioNome,
-    );
-
+    final nome = _valor(_usuario?['nome_completo'] ?? widget.usuarioNome);
     final idade = _valor(_usuario?['idade']);
     final sexo = _valor(_usuario?['sexo']);
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 18 : 24),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: _surface,
-        border: Border.all(color: _border),
-        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFFE1EDF6),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFD2E2ED)),
       ),
-      child: isMobile
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildAvatar(54),
-                const SizedBox(height: 14),
-                _buildPatientIdentity(nome, idade, sexo),
-              ],
-            )
-          : Row(
-              children: [
-                _buildAvatar(64),
-                const SizedBox(width: 18),
-                Expanded(
-                  child: _buildPatientIdentity(nome, idade, sexo),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -100,
+            top: -170,
+            child: IgnorePointer(
+              child: Container(
+                width: 440,
+                height: 440,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: _accent.withOpacity(0.06),
+                    width: 55,
+                  ),
                 ),
-                const SizedBox(width: 12),
-                _buildStatusBadge(),
-              ],
+                child: Center(
+                  child: Container(
+                    width: 230,
+                    height: 230,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _accent.withOpacity(0.06),
+                        width: 38,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(isMobile ? 22 : 32),
+            child: isMobile
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildAvatar(64),
+                      const SizedBox(height: 18),
+                      _buildPatientIdentity(nome, idade, sexo),
+                      const SizedBox(height: 18),
+                      _buildStatusBadge(),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      _buildAvatar(88),
+                      const SizedBox(width: 24),
+                      Expanded(child: _buildPatientIdentity(nome, idade, sexo)),
+                      const SizedBox(width: 20),
+                      _buildStatusBadge(),
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildAvatar(double size) {
+    final nome = _valor(_usuario?['nome_completo'] ?? widget.usuarioNome);
+    final partes = nome
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((parte) => parte.isNotEmpty)
+        .toList();
+
+    final iniciais = partes.isEmpty
+        ? 'P'
+        : partes.length == 1
+        ? partes.first.substring(0, 1).toUpperCase()
+        : '${partes.first.substring(0, 1)}${partes.last.substring(0, 1)}'
+              .toUpperCase();
+
     return Container(
       width: size,
       height: size,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: _accentSoft,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Icon(
-        Icons.person_rounded,
-        size: size * 0.52,
         color: _accent,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        iniciais,
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: size * 0.35,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
       ),
     );
   }
 
-  Widget _buildPatientIdentity(
-    String nome,
-    String idade,
-    String sexo,
-  ) {
+  Widget _buildPatientIdentity(String nome, String idade, String sexo) {
+    final mobile = MediaQuery.of(context).size.width < 760;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'PRONTUÁRIO DO PACIENTE',
+          'ACOMPANHAMENTO INDIVIDUAL',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.3,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.5,
             color: _accent,
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 10),
         Text(
           nome,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
+            fontSize: mobile ? 28 : 38,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -1.2,
             color: _primary,
-            height: 1.3,
+            height: 1.15,
           ),
         ),
-        const SizedBox(height: 9),
+        const SizedBox(height: 14),
         Wrap(
-          spacing: 14,
-          runSpacing: 7,
+          spacing: 18,
+          runSpacing: 10,
           children: [
-            _buildInlineInfo(
-              Icons.badge_outlined,
-              'ID ${widget.usuarioId}',
-            ),
+            _buildInlineInfo(Icons.badge_outlined, 'ID ${widget.usuarioId}'),
             if (idade != 'Não informado')
-              _buildInlineInfo(
-                Icons.cake_outlined,
-                '$idade anos',
-              ),
+              _buildInlineInfo(Icons.cake_outlined, '$idade anos'),
             if (sexo != 'Não informado')
-              _buildInlineInfo(
-                Icons.person_outline,
-                sexo,
-              ),
+              _buildInlineInfo(Icons.person_outline_rounded, sexo),
           ],
         ),
-        if (MediaQuery.of(context).size.width < 760) ...[
-          const SizedBox(height: 16),
-          _buildStatusBadge(),
-        ],
       ],
     );
   }
@@ -661,17 +666,12 @@ class _AdminUsuarioDetalhesScreenState
         color = _danger;
         break;
       default:
-        label = status == null
-            ? 'Sem matrícula'
-            : status.replaceAll('_', ' ');
+        label = status == null ? 'Sem matrícula' : status.replaceAll('_', ' ');
         color = _secondary;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 9,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
         color: color.withOpacity(0.09),
         border: Border.all(color: color.withOpacity(0.22)),
@@ -683,18 +683,15 @@ class _AdminUsuarioDetalhesScreenState
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 8),
           Text(
             label,
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
               color: color,
             ),
           ),
@@ -705,24 +702,23 @@ class _AdminUsuarioDetalhesScreenState
 
   Widget _buildOverview(bool isMobile) {
     final score = _matricula?['score_fagestrom'];
-    final sintomas = _sintomas.length;
     final turma = _valor(_matricula?['turma_horario']);
 
     final items = [
       _OverviewItem(
-        'Fagerström',
-        _valor(score),
+        'Teste de Fagerström',
+        score == null ? 'Não realizado' : '$score pontos',
         Icons.monitor_heart_outlined,
         _accent,
       ),
       _OverviewItem(
         'Registros de sintomas',
-        sintomas.toString(),
+        '${_sintomas.length}',
         Icons.show_chart_rounded,
         _purple,
       ),
       _OverviewItem(
-        'Turma',
+        'Turma de acompanhamento',
         turma,
         Icons.groups_outlined,
         _success,
@@ -731,14 +727,9 @@ class _AdminUsuarioDetalhesScreenState
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth < 550
-            ? 1
-            : constraints.maxWidth < 900
-                ? 2
-                : 3;
-
-        final spacing = 12.0;
-        final itemWidth =
+        final columns = constraints.maxWidth < 600 ? 1 : 3;
+        const spacing = 14.0;
+        final width =
             (constraints.maxWidth - spacing * (columns - 1)) / columns;
 
         return Wrap(
@@ -746,55 +737,52 @@ class _AdminUsuarioDetalhesScreenState
           runSpacing: spacing,
           children: items.map((item) {
             return SizedBox(
-              width: itemWidth,
+              width: width,
               child: Container(
-                padding: const EdgeInsets.all(17),
+                constraints: const BoxConstraints(minHeight: 150),
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: _surface,
-                  border: Border.all(color: _border),
-                  borderRadius: BorderRadius.circular(13),
+                  color: Color.alphaBlend(
+                    item.color.withOpacity(0.09),
+                    Colors.white,
+                  ),
+                  border: Border.all(color: item.color.withOpacity(0.18)),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: item.color.withOpacity(0.09),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        item.icon,
                         color: item.color,
-                        size: 20,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(item.icon, color: Colors.white, size: 22),
+                    ),
+                    const SizedBox(height: 15),
+                    Text(
+                      item.value,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: item.label == 'Turma de acompanhamento'
+                            ? 19
+                            : 26,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.6,
+                        color: item.color,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.label,
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
-                              color: _secondary,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            item.value,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: _primary,
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: 5),
+                    Text(
+                      item.label,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: _secondary,
                       ),
                     ),
                   ],
@@ -805,6 +793,104 @@ class _AdminUsuarioDetalhesScreenState
         );
       },
     );
+  }
+
+  Widget _buildNavigation() {
+    const labels = ['Visão geral', 'Prontuário', 'Evolução', 'Matrícula'];
+
+    const icons = [
+      Icons.dashboard_outlined,
+      Icons.assignment_outlined,
+      Icons.show_chart_rounded,
+      Icons.school_outlined,
+    ];
+
+    Widget item(int index) {
+      final selected = _abaSelecionada == index;
+
+      return Material(
+        color: selected ? _accent : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            setState(() => _abaSelecionada = index);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icons[index],
+                  size: 19,
+                  color: selected ? Colors.white : _secondary,
+                ),
+                const SizedBox(width: 9),
+                Text(
+                  labels[index],
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? Colors.white : _secondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFDF9),
+        border: Border.all(color: _border),
+        borderRadius: BorderRadius.circular(17),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 700) {
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: List.generate(4, item)),
+            );
+          }
+
+          return Row(
+            children: List.generate(4, (index) => Expanded(child: item(index))),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSelectedSection() {
+    switch (_abaSelecionada) {
+      case 1:
+        return _buildSection(
+          title: 'Prontuário de acompanhamento',
+          subtitle: 'Histórico de atendimentos individuais',
+          icon: Icons.assignment_outlined,
+          child: EnfermeiraProntuarioWidget(usuarioId: widget.usuarioId),
+        );
+      case 2:
+        return _buildEvolucao();
+      case 3:
+        return _buildMatricula();
+      default:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildDadosPessoais(),
+            const SizedBox(height: 20),
+            _buildObjetivos(),
+          ],
+        );
+    }
   }
 
   Widget _buildSection({
@@ -819,7 +905,7 @@ class _AdminUsuarioDetalhesScreenState
       decoration: BoxDecoration(
         color: _surface,
         border: Border.all(color: _border),
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -832,14 +918,10 @@ class _AdminUsuarioDetalhesScreenState
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: _accentSoft,
+                    color: _accent,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(
-                    icon,
-                    color: _accent,
-                    size: 19,
-                  ),
+                  child: Icon(icon, color: Colors.white, size: 21),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -850,8 +932,8 @@ class _AdminUsuarioDetalhesScreenState
                         title,
                         style: const TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w600,
                           color: _primary,
                         ),
                       ),
@@ -860,22 +942,28 @@ class _AdminUsuarioDetalhesScreenState
                         subtitle,
                         style: const TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 11,
+                          fontSize: 12,
                           color: _secondary,
                         ),
                       ),
                     ],
                   ),
                 ),
-                if (trailing != null) trailing,
+                if (trailing != null &&
+                    MediaQuery.of(context).size.width >= 1000) ...[
+                  const SizedBox(width: 16),
+                  trailing,
+                ],
               ],
             ),
           ),
+          if (trailing != null && MediaQuery.sizeOf(context).width < 1000)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(19, 0, 19, 16),
+              child: trailing,
+            ),
           const Divider(height: 1, color: _border),
-          Padding(
-            padding: const EdgeInsets.all(19),
-            child: child,
-          ),
+          Padding(padding: const EdgeInsets.all(19), child: child),
         ],
       ),
     );
@@ -908,11 +996,7 @@ class _AdminUsuarioDetalhesScreenState
             _formatarCpf(_usuario?['cpf']),
             Icons.assignment_ind_outlined,
           ),
-          _buildDetail(
-            'Sexo',
-            _valor(_usuario?['sexo']),
-            Icons.person_outline,
-          ),
+          _buildDetail('Sexo', _valor(_usuario?['sexo']), Icons.person_outline),
           _buildDetail(
             'Data de nascimento',
             _formatarData(_usuario?['data_nascimento']),
@@ -937,81 +1021,135 @@ class _AdminUsuarioDetalhesScreenState
     IconData icon, {
     bool last = false,
   }) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : 15),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < 360;
+    final vazio = value == 'Não informado' || value.trim().isEmpty;
 
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: _secondary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: compact
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            label,
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
-                              color: _secondary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            value,
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: _primary,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 4,
-                            child: Text(
-                              label,
-                              style: const TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 11,
-                                color: _secondary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            flex: 5,
-                            child: SelectableText(
-                              value,
-                              textAlign: TextAlign.right,
-                              style: const TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: _primary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ],
-          );
-        },
+    return Container(
+      width: double.infinity,
+      margin: EdgeInsets.only(bottom: last ? 0 : 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _surfaceSoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _border),
       ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: _accent,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 18, color: Colors.white),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    color: _secondary,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                SelectableText(
+                  vazio ? 'Não informado' : value,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: vazio ? _secondary : _primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _mostrarFrequenciaPaciente() async {
+    final matriculaId = _inteiro(_matricula?['id']);
+
+    if (matriculaId == null || matriculaId <= 0) return;
+
+    try {
+      final response = await AuthService().getFrequenciaPaciente(matriculaId);
+
+      if (!mounted) return;
+
+      await FrequenciaModal.show(
+        context,
+        titulo: 'Frequência do paciente',
+        subtitulo: widget.usuarioNome,
+        presencas: response['presencas'] as List? ?? [],
+        estatisticas: Map<String, dynamic>.from(
+          response['estatisticas'] as Map? ??
+              {'percentual': '0', 'presentes': 0, 'faltas': 0, 'total': 0},
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ToastService.showError(
+        context,
+        'Não foi possível carregar a frequência do paciente.',
+      );
+    }
+  }
+
+  Widget _buildAcoesMatricula() {
+    Widget botao({
+      required String titulo,
+      required IconData icone,
+      required Color cor,
+      required VoidCallback acao,
+    }) {
+      return FilledButton.icon(
+        onPressed: acao,
+        icon: Icon(icone, size: 17, color: Colors.white),
+        label: Text(titulo),
+        style: FilledButton.styleFrom(
+          backgroundColor: cor,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        botao(
+          titulo: 'Ver frequência',
+          icone: Icons.calendar_month_outlined,
+          cor: _success,
+          acao: _mostrarFrequenciaPaciente,
+        ),
+        botao(
+          titulo: 'Ver detalhes',
+          icone: Icons.visibility_outlined,
+          cor: _accent,
+          acao: _mostrarDetalhesMatricula,
+        ),
+      ],
     );
   }
 
@@ -1036,15 +1174,7 @@ class _AdminUsuarioDetalhesScreenState
       title: 'Matrícula',
       subtitle: 'Informações de participação no programa',
       icon: Icons.school_outlined,
-      trailing: IconButton(
-        tooltip: 'Ver detalhes da matrícula',
-        onPressed: _mostrarDetalhesMatricula,
-        icon: const Icon(
-          Icons.open_in_new_rounded,
-          size: 19,
-          color: _accent,
-        ),
-      ),
+      trailing: _buildAcoesMatricula(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1083,8 +1213,9 @@ class _AdminUsuarioDetalhesScreenState
               'Alocação de turma',
               style: TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.4,
                 color: _primary,
               ),
             ),
@@ -1093,7 +1224,7 @@ class _AdminUsuarioDetalhesScreenState
               'Selecione uma das opções escolhidas pelo paciente.',
               style: TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 11,
+                fontSize: 12,
                 height: 1.5,
                 color: _secondary,
               ),
@@ -1122,10 +1253,7 @@ class _AdminUsuarioDetalhesScreenState
           style: FilledButton.styleFrom(
             backgroundColor: _accent,
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 15,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(9),
             ),
@@ -1139,10 +1267,7 @@ class _AdminUsuarioDetalhesScreenState
           style: OutlinedButton.styleFrom(
             foregroundColor: _accent,
             side: const BorderSide(color: _border),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 15,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(9),
             ),
@@ -1151,20 +1276,13 @@ class _AdminUsuarioDetalhesScreenState
         );
 
         if (!temSegunda) {
-          return SizedBox(
-            width: double.infinity,
-            child: primeira,
-          );
+          return SizedBox(width: double.infinity, child: primeira);
         }
 
         if (compact) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              primeira,
-              const SizedBox(height: 9),
-              segunda,
-            ],
+            children: [primeira, const SizedBox(height: 9), segunda],
           );
         }
 
@@ -1193,6 +1311,7 @@ class _AdminUsuarioDetalhesScreenState
               Icons.flag_outlined,
               'Nenhuma meta definida',
               'O paciente ainda não registrou uma data para parar de fumar.',
+              color: _success,
             )
           : _buildObjetivosContent(stopDate),
     );
@@ -1201,17 +1320,9 @@ class _AdminUsuarioDetalhesScreenState
   Widget _buildObjetivosContent(DateTime stopDate) {
     final hoje = DateTime.now();
 
-    final inicio = DateTime(
-      stopDate.year,
-      stopDate.month,
-      stopDate.day,
-    );
+    final inicio = DateTime(stopDate.year, stopDate.month, stopDate.day);
 
-    final atual = DateTime(
-      hoje.year,
-      hoje.month,
-      hoje.day,
-    );
+    final atual = DateTime(hoje.year, hoje.month, hoje.day);
 
     final dias = atual.difference(inicio).inDays;
     final meta = _inteiro(_usuario?['target_days']);
@@ -1228,9 +1339,7 @@ class _AdminUsuarioDetalhesScreenState
           decoration: BoxDecoration(
             color: _accentSoft,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: _accent.withOpacity(0.12),
-            ),
+            border: Border.all(color: _accent.withOpacity(0.12)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1262,7 +1371,7 @@ class _AdminUsuarioDetalhesScreenState
                 style: const TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 30,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: _primary,
                 ),
               ),
@@ -1271,7 +1380,7 @@ class _AdminUsuarioDetalhesScreenState
                 'Data registrada: ${_formatarData(stopDate)}',
                 style: const TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 11,
+                  fontSize: 12,
                   color: _secondary,
                 ),
               ),
@@ -1283,8 +1392,7 @@ class _AdminUsuarioDetalhesScreenState
                     value: progresso,
                     minHeight: 7,
                     backgroundColor: Colors.white,
-                    valueColor:
-                        const AlwaysStoppedAnimation<Color>(_accent),
+                    valueColor: const AlwaysStoppedAnimation<Color>(_accent),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1292,7 +1400,7 @@ class _AdminUsuarioDetalhesScreenState
                   'Progresso em relação à meta de $meta dias',
                   style: const TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 11,
+                    fontSize: 12,
                     color: _secondary,
                   ),
                 ),
@@ -1386,7 +1494,7 @@ class _AdminUsuarioDetalhesScreenState
                   style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: _primary,
                   ),
                 ),
@@ -1401,53 +1509,71 @@ class _AdminUsuarioDetalhesScreenState
   Widget _buildEmpty(
     IconData icon,
     String title,
-    String description,
-  ) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 20,
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
+    String description, {
+    Color color = _accent,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(color.withOpacity(0.025), Colors.white),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withOpacity(0.12)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 112,
+            height: 112,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.07),
+              shape: BoxShape.circle,
+            ),
+            child: Container(
+              width: 84,
+              height: 84,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: _surfaceSoft,
-                borderRadius: BorderRadius.circular(13),
+                color: color.withOpacity(0.12),
+                shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                color: _secondary,
-                size: 24,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: _primary,
+              child: Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                child: Icon(icon, color: Colors.white, size: 26),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
+          ),
+          const SizedBox(height: 20),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.4,
+              color: _primary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Text(
               description,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 11,
-                height: 1.5,
+                fontSize: 13,
+                height: 1.6,
                 color: _secondary,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1455,30 +1581,22 @@ class _AdminUsuarioDetalhesScreenState
   void _mostrarDetalhesMatricula() {
     if (_matricula == null) return;
 
-    showDialog(
+    showBlurDialog(
       context: context,
       builder: (dialogContext) {
         return Dialog(
-          backgroundColor: _surface,
+          backgroundColor: const Color(0xFFFFFDF9),
           insetPadding: const EdgeInsets.all(16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 560,
-              maxHeight: 650,
-            ),
+            constraints: const BoxConstraints(maxWidth: 560, maxHeight: 650),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    20,
-                    16,
-                    12,
-                    14,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 12, 14),
                   child: Row(
                     children: [
                       const Icon(
@@ -1492,16 +1610,16 @@ class _AdminUsuarioDetalhesScreenState
                           'Detalhes da matrícula',
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.4,
                             color: _primary,
                           ),
                         ),
                       ),
                       IconButton(
                         tooltip: 'Fechar',
-                        onPressed: () =>
-                            Navigator.pop(dialogContext),
+                        onPressed: () => Navigator.pop(dialogContext),
                         icon: const Icon(Icons.close_rounded),
                       ),
                     ],
@@ -1537,17 +1655,16 @@ class _AdminUsuarioDetalhesScreenState
                         if (_matricula?['segunda_opcao_turma'] != null)
                           _buildDialogDetail(
                             'Segunda opção',
-                            _valor(
-                              _matricula?['segunda_opcao_turma'],
-                            ),
+                            _valor(_matricula?['segunda_opcao_turma']),
                           ),
                         const SizedBox(height: 20),
                         const Text(
                           'Comorbidades',
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.4,
                             color: _primary,
                           ),
                         ),
@@ -1561,22 +1678,18 @@ class _AdminUsuarioDetalhesScreenState
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (_matricula?['status'] == 'em_espera') ...[
                         _buildDialogMatriculaActions(dialogContext),
                         const SizedBox(height: 9),
                       ],
                       OutlinedButton(
-                        onPressed: () =>
-                            Navigator.pop(dialogContext),
+                        onPressed: () => Navigator.pop(dialogContext),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: _primary,
                           side: const BorderSide(color: _border),
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 14,
-                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                         child: const Text('Fechar'),
                       ),
@@ -1625,11 +1738,7 @@ class _AdminUsuarioDetalhesScreenState
         if (constraints.maxWidth < 380) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              primeira,
-              const SizedBox(height: 8),
-              segundaAcao,
-            ],
+            children: [primeira, const SizedBox(height: 8), segundaAcao],
           );
         }
 
@@ -1656,7 +1765,7 @@ class _AdminUsuarioDetalhesScreenState
               label,
               style: const TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 11,
+                fontSize: 12,
                 color: _secondary,
               ),
             ),
@@ -1684,21 +1793,11 @@ class _AdminUsuarioDetalhesScreenState
     final dados = _obterComorbidades();
 
     if (dados.isEmpty) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: _surfaceSoft,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: const Text(
-          'Nenhuma comorbidade registrada',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 12,
-            color: _secondary,
-          ),
-        ),
+      return _buildEmpty(
+        Icons.medical_services_outlined,
+        'Nenhuma comorbidade registrada',
+        'Não há comorbidades registradas nesta matrícula.',
+        color: _success,
       );
     }
 
@@ -1720,8 +1819,8 @@ class _AdminUsuarioDetalhesScreenState
                 entry.key,
                 style: const TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                   color: _accent,
                 ),
               ),
@@ -1752,6 +1851,7 @@ class _AdminUsuarioDetalhesScreenState
           Icons.monitor_heart_outlined,
           'Sem registros de sintomas',
           'O paciente ainda não possui registros para exibir no gráfico.',
+          color: _purple,
         ),
       );
     }
@@ -1759,36 +1859,12 @@ class _AdminUsuarioDetalhesScreenState
     final registros = _sintomas.reversed.toList();
 
     final series = [
-      _SymptomSeries(
-        'Ansiedade',
-        'ansiedade',
-        _accent,
-      ),
-      _SymptomSeries(
-        'Irritabilidade',
-        'irritabilidade',
-        _danger,
-      ),
-      _SymptomSeries(
-        'Insônia',
-        'insonia',
-        _purple,
-      ),
-      _SymptomSeries(
-        'Fome',
-        'fome',
-        const Color(0xFFE39A55),
-      ),
-      _SymptomSeries(
-        'Concentração',
-        'dificuldade_concentracao',
-        _success,
-      ),
-      _SymptomSeries(
-        'Vontade de fumar',
-        'vontade_fumar',
-        _warning,
-      ),
+      _SymptomSeries('Ansiedade', 'ansiedade', _accent),
+      _SymptomSeries('Irritabilidade', 'irritabilidade', _danger),
+      _SymptomSeries('Insônia', 'insonia', _purple),
+      _SymptomSeries('Fome', 'fome', const Color(0xFFE39A55)),
+      _SymptomSeries('Concentração', 'dificuldade_concentracao', _success),
+      _SymptomSeries('Vontade de fumar', 'vontade_fumar', _warning),
     ];
 
     final ativos = series
@@ -1796,9 +1872,7 @@ class _AdminUsuarioDetalhesScreenState
         .toList();
 
     final labels = registros.map((registro) {
-      final data = DateTime.tryParse(
-        registro['data']?.toString() ?? '',
-      );
+      final data = DateTime.tryParse(registro['data']?.toString() ?? '');
 
       if (data == null) {
         return _valor(registro['data']);
@@ -1820,8 +1894,9 @@ class _AdminUsuarioDetalhesScreenState
             'Intensidade dos sintomas',
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.4,
               color: _primary,
             ),
           ),
@@ -1830,7 +1905,7 @@ class _AdminUsuarioDetalhesScreenState
             'Selecione os indicadores para mostrar ou ocultar suas linhas.',
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 11,
+              fontSize: 12,
               color: _secondary,
             ),
           ),
@@ -1839,8 +1914,7 @@ class _AdminUsuarioDetalhesScreenState
             spacing: 8,
             runSpacing: 8,
             children: series.map((item) {
-              final selected =
-                  _seriesVisiveis[item.label] ?? false;
+              final selected = _seriesVisiveis[item.label] ?? false;
 
               return FilterChip(
                 selected: selected,
@@ -1848,9 +1922,7 @@ class _AdminUsuarioDetalhesScreenState
                 backgroundColor: _surface,
                 selectedColor: item.color.withOpacity(0.1),
                 side: BorderSide(
-                  color: selected
-                      ? item.color.withOpacity(0.4)
-                      : _border,
+                  color: selected ? item.color.withOpacity(0.4) : _border,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -1873,13 +1945,11 @@ class _AdminUsuarioDetalhesScreenState
                       item.label,
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: selected
                             ? FontWeight.w600
                             : FontWeight.w400,
-                        color: selected
-                            ? _primary
-                            : _secondary,
+                        color: selected ? _primary : _secondary,
                       ),
                     ),
                   ],
@@ -1894,12 +1964,7 @@ class _AdminUsuarioDetalhesScreenState
           ),
           const SizedBox(height: 24),
           Container(
-            padding: const EdgeInsets.fromLTRB(
-              10,
-              20,
-              20,
-              10,
-            ),
+            padding: const EdgeInsets.fromLTRB(10, 20, 20, 10),
             decoration: BoxDecoration(
               color: _surfaceSoft,
               border: Border.all(color: _border),
@@ -1948,12 +2013,10 @@ class _AdminUsuarioDetalhesScreenState
                           ),
                           titlesData: FlTitlesData(
                             topTitles: const AxisTitles(
-                              sideTitles:
-                                  SideTitles(showTitles: false),
+                              sideTitles: SideTitles(showTitles: false),
                             ),
                             rightTitles: const AxisTitles(
-                              sideTitles:
-                                  SideTitles(showTitles: false),
+                              sideTitles: SideTitles(showTitles: false),
                             ),
                             leftTitles: AxisTitles(
                               sideTitles: SideTitles(
@@ -1987,8 +2050,7 @@ class _AdminUsuarioDetalhesScreenState
                                   }
 
                                   return Padding(
-                                    padding:
-                                        const EdgeInsets.only(top: 9),
+                                    padding: const EdgeInsets.only(top: 9),
                                     child: Text(
                                       labels[index],
                                       style: const TextStyle(
@@ -2004,20 +2066,18 @@ class _AdminUsuarioDetalhesScreenState
                           ),
                           lineTouchData: LineTouchData(
                             enabled: true,
-                            touchTooltipData:
-                                LineTouchTooltipData(
+                            touchTooltipData: LineTouchTooltipData(
                               getTooltipItems: (spots) {
                                 return spots.map((spot) {
-                                  final serie =
-                                      ativos[spot.barIndex];
+                                  final serie = ativos[spot.barIndex];
 
                                   return LineTooltipItem(
                                     '${serie.label}: '
                                     '${spot.y.toStringAsFixed(0)}',
                                     TextStyle(
                                       color: serie.color,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   );
                                 }).toList();
@@ -2030,9 +2090,7 @@ class _AdminUsuarioDetalhesScreenState
                                 registros.length,
                                 (index) => FlSpot(
                                   index.toDouble(),
-                                  _numero(
-                                    registros[index][serie.key],
-                                  ),
+                                  _numero(registros[index][serie.key]),
                                 ),
                               ),
                               isCurved: registros.length > 2,
@@ -2041,11 +2099,8 @@ class _AdminUsuarioDetalhesScreenState
                               color: serie.color,
                               barWidth: 2.5,
                               isStrokeCapRound: true,
-                              dotData: FlDotData(
-                                show: registros.length <= 8,
-                              ),
-                              belowBarData:
-                                  BarAreaData(show: false),
+                              dotData: FlDotData(show: registros.length <= 8),
+                              belowBarData: BarAreaData(show: false),
                             );
                           }).toList(),
                         ),
@@ -2078,11 +2133,7 @@ class _AdminUsuarioDetalhesScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              color: _danger,
-              size: 42,
-            ),
+            const Icon(Icons.error_outline_rounded, color: _danger, size: 42),
             const SizedBox(height: 14),
             Text(
               _erro ?? 'Erro ao carregar informações.',
@@ -2112,12 +2163,7 @@ class _OverviewItem {
   final IconData icon;
   final Color color;
 
-  const _OverviewItem(
-    this.label,
-    this.value,
-    this.icon,
-    this.color,
-  );
+  const _OverviewItem(this.label, this.value, this.icon, this.color);
 }
 
 class _SymptomSeries {
@@ -2125,9 +2171,5 @@ class _SymptomSeries {
   final String key;
   final Color color;
 
-  const _SymptomSeries(
-    this.label,
-    this.key,
-    this.color,
-  );
+  const _SymptomSeries(this.label, this.key, this.color);
 }

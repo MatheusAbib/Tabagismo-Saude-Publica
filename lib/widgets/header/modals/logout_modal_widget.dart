@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/loader_service.dart';
@@ -13,16 +14,16 @@ class LogoutModal {
     const Color danger = Color(0xFFC65D47);
     const Color dangerSoft = Color(0xFFF9EBE7);
 
-    showDialog<void>(
+    showBlurDialog<void>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (dialogContext) {
         final size = MediaQuery.sizeOf(dialogContext);
         final isMobile = size.width < 600;
         final isSmallMobile = size.width < 400;
 
         return Dialog(
-          backgroundColor: background,
+          backgroundColor: const Color(0xFFFFFDF9),
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           insetPadding: EdgeInsets.symmetric(
@@ -65,7 +66,7 @@ class LogoutModal {
                       fontSize: isMobile ? 21 : 24,
                       fontWeight: FontWeight.w600,
                       color: foreground,
-                      fontFamily: 'DMSerifDisplay',
+                      fontFamily: 'Inter',
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -153,10 +154,7 @@ class LogoutModal {
                             );
                           }
                         },
-                        icon: const Icon(
-                          Icons.logout_rounded,
-                          size: 17,
-                        ),
+                        icon: const Icon(Icons.logout_rounded, size: 17),
                         label: const Text('Sair'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: danger,

@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -17,7 +16,7 @@ class ToastService {
     BuildContext context,
     String message, {
     Color backgroundColor = _error,
-    IconData icon = Icons.error_outline,
+    IconData icon = Icons.error_outline_rounded,
   }) {
     _removeToast();
 
@@ -34,22 +33,22 @@ class ToastService {
       accentColor = _success;
       title = 'Sucesso';
       toastIcon = Icons.check_circle_outline_rounded;
-      duration = const Duration(seconds: 3);
+      duration = const Duration(milliseconds: 2500);
     } else if (isWarning) {
       accentColor = _warning;
       title = 'Atenção';
       toastIcon = Icons.warning_amber_rounded;
-      duration = const Duration(seconds: 3);
+      duration = const Duration(milliseconds: 2500);
     } else if (isError) {
       accentColor = _error;
       title = 'Erro';
       toastIcon = Icons.error_outline_rounded;
-      duration = const Duration(seconds: 4);
+      duration = const Duration(seconds: 3);
     } else {
       accentColor = backgroundColor;
       title = 'Informação';
       toastIcon = icon;
-      duration = const Duration(seconds: 3);
+      duration = const Duration(milliseconds: 2500);
     }
 
     final key = GlobalKey<_ToastContentState>();
@@ -59,23 +58,23 @@ class ToastService {
       builder: (overlayContext) {
         final screenWidth = MediaQuery.sizeOf(overlayContext).width;
         final isMobile = screenWidth < 768;
-        final horizontalPadding = isMobile ? 12.0 : 24.0;
+        final bottomPadding = MediaQuery.paddingOf(overlayContext).bottom;
 
         return Positioned(
-          top: MediaQuery.paddingOf(overlayContext).top +
-              (isMobile ? 12 : 20),
-          left: isMobile ? horizontalPadding : null,
-          right: horizontalPadding,
+          bottom: bottomPadding + (isMobile ? 16 : 24),
+          left: isMobile ? 12 : null,
+          right: isMobile ? 12 : 24,
           child: Material(
             color: Colors.transparent,
             child: SizedBox(
-              width: isMobile ? null : 360,
+              width: isMobile ? null : 400,
               child: _ToastContent(
                 key: key,
                 title: title,
                 message: message,
                 color: accentColor,
                 icon: toastIcon,
+                duration: duration,
                 onClose: _hideToast,
               ),
             ),
@@ -85,21 +84,22 @@ class ToastService {
     );
 
     Overlay.of(context).insert(_overlayEntry!);
-
     _timer = Timer(duration, _hideToast);
   }
-static void _hideToast() {
-  _timer?.cancel();
-  _timer = null;
 
-  final key = _toastKey;
+  static void _hideToast() {
+    _timer?.cancel();
+    _timer = null;
 
-  if (key?.currentState != null) {
-    key!.currentState!._dismiss();
-  } else {
-    _removeToast();
+    final key = _toastKey;
+
+    if (key?.currentState != null) {
+      key!.currentState!._dismiss();
+    } else {
+      _removeToast();
+    }
   }
-}
+
   static void _removeToast() {
     _timer?.cancel();
     _timer = null;
@@ -111,27 +111,15 @@ static void _hideToast() {
   }
 
   static void showSuccess(BuildContext context, String message) {
-    showToast(
-      context,
-      message,
-      backgroundColor: _success,
-    );
+    showToast(context, message, backgroundColor: _success);
   }
 
   static void showError(BuildContext context, String message) {
-    showToast(
-      context,
-      message,
-      backgroundColor: _error,
-    );
+    showToast(context, message, backgroundColor: _error);
   }
 
   static void showWarning(BuildContext context, String message) {
-    showToast(
-      context,
-      message,
-      backgroundColor: _warning,
-    );
+    showToast(context, message, backgroundColor: _warning);
   }
 
   static void showInfo(BuildContext context, String message) {
@@ -149,6 +137,7 @@ class _ToastContent extends StatefulWidget {
   final String message;
   final Color color;
   final IconData icon;
+  final Duration duration;
   final VoidCallback onClose;
 
   const _ToastContent({
@@ -157,6 +146,7 @@ class _ToastContent extends StatefulWidget {
     required this.message,
     required this.color,
     required this.icon,
+    required this.duration,
     required this.onClose,
   });
 
@@ -178,8 +168,8 @@ class _ToastContentState extends State<_ToastContent>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 220),
-      reverseDuration: const Duration(milliseconds: 160),
+      duration: const Duration(milliseconds: 250),
+      reverseDuration: const Duration(milliseconds: 180),
     );
 
     _opacity = CurvedAnimation(
@@ -188,31 +178,30 @@ class _ToastContentState extends State<_ToastContent>
       reverseCurve: Curves.easeIn,
     );
 
-    _slide = Tween<Offset>(
-      begin: const Offset(0.12, -0.08),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeIn,
-      ),
-    );
+    _slide = Tween<Offset>(begin: const Offset(0.08, 0.12), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeIn,
+          ),
+        );
 
     _controller.forward();
   }
 
-Future<void> _dismiss() async {
-  if (_isDismissing) return;
+  Future<void> _dismiss() async {
+    if (_isDismissing) return;
 
-  _isDismissing = true;
+    _isDismissing = true;
 
-  await _controller.reverse();
+    await _controller.reverse();
 
-  if (mounted) {
-    ToastService._removeToast();
+    if (mounted) {
+      ToastService._removeToast();
+    }
   }
-}
+
   @override
   void dispose() {
     _controller.dispose();
@@ -228,77 +217,88 @@ Future<void> _dismiss() async {
         child: Container(
           decoration: BoxDecoration(
             color: Colors.white,
-            border: Border.all(
-              color: const Color(0xFFE6E5DF),
-            ),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE6E5DF)),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 13,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: widget.color.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    widget.icon,
-                    size: 20,
-                    color: widget.color,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.title,
-                        style: TextStyle(
-                          color: widget.color,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'Inter',
-                          height: 1.3,
-                        ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(17, 16, 12, 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: widget.color.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(11),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        widget.message,
-                        style: const TextStyle(
-                          color: Color(0xFF333333),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          fontFamily: 'Inter',
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: _dismiss,
-                  borderRadius: BorderRadius.circular(7),
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 17,
-                      color: Color(0xFF667078),
+                      child: Icon(widget.icon, size: 23, color: widget.color),
                     ),
-                  ),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title,
+                            style: TextStyle(
+                              color: widget.color,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Inter',
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            widget.message,
+                            style: const TextStyle(
+                              color: Color(0xFF4E4E4E),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w400,
+                              fontFamily: 'Inter',
+                              height: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      onTap: _dismiss,
+                      borderRadius: BorderRadius.circular(7),
+                      child: const Padding(
+                        padding: EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 19,
+                          color: Color(0xFF8A8A85),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 1, end: 0),
+                duration: widget.duration,
+                builder: (context, value, child) {
+                  return LinearProgressIndicator(
+                    value: value,
+                    minHeight: 3,
+                    backgroundColor: widget.color.withValues(alpha: 0.10),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      widget.color.withValues(alpha: 0.65),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ),
       ),

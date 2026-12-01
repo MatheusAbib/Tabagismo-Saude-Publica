@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
@@ -5,10 +6,7 @@ import 'package:tabagismo_app/services/toast_service.dart';
 class FagerstromTestModal extends StatefulWidget {
   final Function(int)? onScoreUpdated;
 
-  const FagerstromTestModal({
-    Key? key,
-    this.onScoreUpdated,
-  }) : super(key: key);
+  const FagerstromTestModal({Key? key, this.onScoreUpdated}) : super(key: key);
 
   @override
   State<FagerstromTestModal> createState() => _FagerstromTestModalState();
@@ -17,9 +15,9 @@ class FagerstromTestModal extends StatefulWidget {
     BuildContext context, {
     Function(int)? onScoreUpdated,
   }) {
-    return showDialog<void>(
+    return showBlurDialog<void>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (dialogContext) {
         final size = MediaQuery.sizeOf(dialogContext);
         final isMobile = size.width < 800;
@@ -40,9 +38,7 @@ class FagerstromTestModal extends StatefulWidget {
               maxWidth: 700,
               maxHeight: size.height * (isMobile ? 0.92 : 0.88),
             ),
-            child: FagerstromTestModal(
-              onScoreUpdated: onScoreUpdated,
-            ),
+            child: FagerstromTestModal(onScoreUpdated: onScoreUpdated),
           ),
         );
       },
@@ -54,7 +50,7 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
   final AuthService _authService = AuthService();
 
   static const Color _background = Color(0xFFFFFDF9);
-  static const Color _surface = Color(0xFFFFFFFF);
+  static const Color _surface = Color(0xFFFFFDF9);
   static const Color _foreground = Color(0xFF333333);
   static const Color _secondary = Color(0xFF667078);
   static const Color _primary = Color(0xFF426E8C);
@@ -78,7 +74,8 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
   final List<Map<String, dynamic>> _perguntas = [
     {
       'icon': Icons.alarm_outlined,
-      'texto': 'Em quanto tempo depois de acordar você fuma o primeiro cigarro?',
+      'texto':
+          'Em quanto tempo depois de acordar você fuma o primeiro cigarro?',
       'opcoes': [
         {'texto': 'Dentro de 5 minutos', 'valor': 3},
         {'texto': '6-30 minutos', 'valor': 2},
@@ -131,6 +128,21 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
     },
   ];
 
+  DateTime? _dataUltimoTeste;
+
+  String get _dataUltimoTesteFormatada {
+    final data = _dataUltimoTeste;
+
+    if (data == null) {
+      return 'Data do último registro indisponível';
+    }
+
+    final dia = data.day.toString().padLeft(2, '0');
+    final mes = data.month.toString().padLeft(2, '0');
+
+    return 'Último registro: $dia/$mes/${data.year}';
+  }
+
   bool get _mostrarResultado => _testeRealizado && !_isEditing;
 
   int get _quantidadeRespondida {
@@ -158,11 +170,16 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
 
       if (!mounted) return;
 
-      final scoreSalvo = userData['scoreFagestrom'];
+      final scoreSalvo = int.tryParse(
+        userData['scoreFagestrom']?.toString() ?? '',
+      );
 
-      if (scoreSalvo is num && scoreSalvo > 0) {
+      if (scoreSalvo != null && scoreSalvo >= 0 && scoreSalvo <= 10) {
         setState(() {
-          _score = scoreSalvo.toInt();
+          _score = scoreSalvo;
+          _dataUltimoTeste = DateTime.tryParse(
+            userData['dataFagerstrom']?.toString() ?? '',
+          )?.toLocal();
           _testeRealizado = true;
           _isEditing = false;
         });
@@ -186,13 +203,23 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
     });
 
     try {
-      await _authService.updateUserData({
-        'scoreFagestrom': _score,
-      });
+      await _authService.updateUserData({'scoreFagestrom': _score});
+
+      DateTime? dataRegistro;
+
+      try {
+        final response = await _authService.getUserData();
+        dataRegistro = DateTime.tryParse(
+          response['user']?['dataFagerstrom']?.toString() ?? '',
+        )?.toLocal();
+      } catch (e) {
+        debugPrint('Erro ao consultar data do teste: $e');
+      }
 
       if (!mounted) return;
 
       setState(() {
+        _dataUltimoTeste = dataRegistro;
         _testeRealizado = true;
         _isEditing = false;
         _isSaving = false;
@@ -202,10 +229,7 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
 
       if (!mounted) return;
 
-      ToastService.showSuccess(
-        context,
-        'Resultado salvo com sucesso!',
-      );
+      ToastService.showSuccess(context, 'Resultado salvo com sucesso!');
     } catch (e) {
       if (mounted) {
         ToastService.showError(
@@ -291,17 +315,11 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
   }
 
   Color _getSoftColor(Color color) {
-    return Color.alphaBlend(
-      color.withOpacity(0.09),
-      Colors.white,
-    );
+    return Color.alphaBlend(color.withOpacity(0.09), Colors.white);
   }
 
   Color _getBorderColor(Color color) {
-    return Color.alphaBlend(
-      color.withOpacity(0.23),
-      Colors.white,
-    );
+    return Color.alphaBlend(color.withOpacity(0.23), Colors.white);
   }
 
   @override
@@ -320,15 +338,12 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(19),
             child: Column(
-              mainAxisSize:
-                  _mostrarResultado ? MainAxisSize.min : MainAxisSize.max,
+              mainAxisSize: _mostrarResultado
+                  ? MainAxisSize.min
+                  : MainAxisSize.max,
               children: [
                 _buildHeader(isMobile),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: _border,
-                ),
+                const Divider(height: 1, thickness: 1, color: _border),
                 if (_isLoading)
                   const SizedBox(
                     height: 180,
@@ -447,11 +462,7 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: _border),
                 ),
-                child: const Icon(
-                  Icons.close,
-                  color: _secondary,
-                  size: 19,
-                ),
+                child: const Icon(Icons.close, color: _secondary, size: 19),
               ),
             ),
           ),
@@ -473,9 +484,7 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
       ),
       decoration: const BoxDecoration(
         color: _background,
-        border: Border(
-          bottom: BorderSide(color: _border),
-        ),
+        border: Border(bottom: BorderSide(color: _border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,11 +515,18 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
           const SizedBox(height: 11),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progresso,
-              minHeight: 6,
-              backgroundColor: _softBlue,
-              valueColor: const AlwaysStoppedAnimation<Color>(_primary),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0.0, end: progresso),
+              duration: const Duration(milliseconds: 650),
+              curve: Curves.easeInOutCubic,
+              builder: (context, animatedProgress, child) {
+                return LinearProgressIndicator(
+                  value: animatedProgress,
+                  minHeight: 6,
+                  backgroundColor: _softBlue,
+                  valueColor: const AlwaysStoppedAnimation<Color>(_primary),
+                );
+              },
             ),
           ),
         ],
@@ -546,13 +562,8 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
                         color: Colors.white,
                       ),
                     )
-                  : const Icon(
-                      Icons.save_outlined,
-                      size: 18,
-                    ),
-              label: Text(
-                _isSaving ? 'Salvando...' : 'Salvar resultado',
-              ),
+                  : const Icon(Icons.save_outlined, size: 18),
+              label: Text(_isSaving ? 'Salvando...' : 'Salvar resultado'),
               style: _primaryButtonStyle(),
             ),
           ),
@@ -567,9 +578,7 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
     required Map<String, dynamic> pergunta,
     required bool isMobile,
   }) {
-    final opcoes = List<Map<String, dynamic>>.from(
-      pergunta['opcoes'],
-    );
+    final opcoes = List<Map<String, dynamic>>.from(pergunta['opcoes']);
 
     final valorSelecionado = _respostas[index];
 
@@ -697,9 +706,7 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
       decoration: BoxDecoration(
         color: _getSoftColor(nivelColor),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: _getBorderColor(nivelColor),
-        ),
+        border: Border.all(color: _getBorderColor(nivelColor)),
       ),
       child: Row(
         children: [
@@ -711,11 +718,7 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
               color: nivelColor.withOpacity(0.12),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              nivelIcon,
-              color: nivelColor,
-              size: 29,
-            ),
+            child: Icon(nivelIcon, color: nivelColor, size: 29),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -774,9 +777,7 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
           decoration: BoxDecoration(
             color: _getSoftColor(nivelColor),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: _getBorderColor(nivelColor),
-            ),
+            border: Border.all(color: _getBorderColor(nivelColor)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -790,6 +791,30 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
                   fontFamily: 'Inter',
                   letterSpacing: 0.8,
                 ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 13,
+                    color: _secondary,
+                  ),
+                  Text(
+                    _dataUltimoTesteFormatada,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: _secondary,
+                      fontSize: 11,
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 18),
               Container(
@@ -813,7 +838,7 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
                   color: nivelColor,
                   fontSize: isMobile ? 32 : 38,
                   fontWeight: FontWeight.w700,
-                  fontFamily: 'Poppins',
+                  fontFamily: 'Inter',
                   height: 1.2,
                 ),
               ),
@@ -884,10 +909,7 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
             Expanded(
               child: ElevatedButton.icon(
                 onPressed: _reiniciarTeste,
-                icon: const Icon(
-                  Icons.refresh,
-                  size: 17,
-                ),
+                icon: const Icon(Icons.refresh, size: 17),
                 label: const Text('Refazer'),
                 style: _primaryButtonStyle(),
               ),
@@ -906,13 +928,8 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
       disabledForegroundColor: _secondary,
       elevation: 0,
       minimumSize: const Size(0, 46),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 13,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       textStyle: const TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,

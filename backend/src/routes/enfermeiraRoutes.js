@@ -1,4 +1,6 @@
+const protegerEAuditar = require('../middlewares/auditoriaMiddleware');
 const express = require('express');
+const prontuarioController = require('../controllers/prontuarioController');
 const enfermeiraController = require('../controllers/enfermeiraController');
 const turmaController = require('../controllers/turmaController');
 const authMiddleware = require('../middlewares/authMiddleware');
@@ -6,10 +8,13 @@ const authMiddleware = require('../middlewares/authMiddleware');
 const router = express.Router();
 
 router.use(authMiddleware);
+router.use(protegerEAuditar('enfermeira'));
 router.get('/me', enfermeiraController.getUserData);
 router.get('/usuarios-espera', enfermeiraController.getUsuariosEmEspera);
 router.put('/matricula-status', enfermeiraController.atualizarStatusMatricula);
 router.get('/usuarios', enfermeiraController.getUsuariosDaUPA);
+router.get('/usuarios/:id', enfermeiraController.getUsuarioDetalhes);
+router.get('/minha-upa', enfermeiraController.getMinhaUPA);
 router.get('/contadores-usuarios', enfermeiraController.getContadoresUsuarios);
 router.get('/dashboard-stats', enfermeiraController.getDashboardStats);
 
@@ -36,5 +41,10 @@ router.delete('/cronograma/:id', enfermeiraController.deletarAulaCronograma);
 router.get('/turmas-concluidas', enfermeiraController.getTurmasConcluidas);
 router.get('/turmas-concluidas/:id', enfermeiraController.getDetalhesTurmaConcluida);
 router.put('/change-password', enfermeiraController.changePassword);
+
+router.get('/prontuario/registro/:id', prontuarioController.detalhar);
+router.get('/prontuario/:usuarioId', prontuarioController.listar);
+router.post('/prontuario', prontuarioController.criar);
+router.post('/prontuario/:id/correcao', prontuarioController.corrigir);
 
 module.exports = router;

@@ -1,4 +1,4 @@
-﻿const pool = require('../config/database');
+const pool = require('../config/database');
 const User = require('../models/User');
 const notificacaoController = require('./notificacaoController');
 const bcrypt = require('bcryptjs');
@@ -67,7 +67,8 @@ exports.getUserData = async (req, res) => {
         email: user.email || '',
         cpf: user.cpf || '',
         telefone: user.telefone || '',
-        scoreFagestrom: user.score_fagestrom || null,
+        scoreFagestrom: user.score_fagestrom ?? null,
+        dataFagerstrom: user.data_fagerstrom ?? null,
         stop_date: stopDateFormatted,
         target_days: user.target_days || null,
         cigarros_por_dia: user.cigarros_por_dia || null,
@@ -87,7 +88,7 @@ exports.updateUser = async (req, res) => {
   try {
     const userId = req.userId;
     const userTable = req.userTable || 'usuarios';
-    const { nomeCompleto, sexo, email, telefone, scoreFagestrom } = req.body;
+    const { nomeCompleto, sexo, email, telefone, scoreFagestrom, dataNascimento } = req.body;
     
     let updated;
     
@@ -100,14 +101,94 @@ exports.updateUser = async (req, res) => {
     } else {
       if (scoreFagestrom !== undefined && scoreFagestrom !== null) {
         const [result] = await pool.execute(
-          'UPDATE usuarios SET score_fagestrom = ? WHERE id = ?',
+          'UPDATE usuarios SET score_fagestrom = ?, data_fagerstrom = NOW() WHERE id = ?',
           [scoreFagestrom, userId]
         );
         updated = result.affectedRows;
+      
+        if (updated > 0) {
+          await notificacaoController.criarNotificacao(
+            userId,
+            'Teste de Fagerström salvo',
+            'O resultado do seu teste foi salvo com sucesso.',
+            'fagerstrom',
+            null
+          );
+        }
       } else {
+        const [usuarios] = await pool.execute(
+          'SELECT data_nascimento, idade, is_admin FROM usuarios WHERE id = ?',
+          [userId]
+        );
+
+        if (usuarios.length === 0) {
+          return res.status(404).json({ message: 'Usuário não encontrado' });
+        }
+
+        const usuario = usuarios[0];
+        let nascimento = usuario.data_nascimento;
+        let idadeCalculada = usuario.idade;
+
+        if (dataNascimento !== undefined) {
+          if (
+            typeof dataNascimento !== 'string' ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(dataNascimento)
+          ) {
+            return res.status(400).json({
+              message: 'Informe uma data de nascimento válida'
+            });
+          }
+
+          const [ano, mes, dia] = dataNascimento.split('-').map(Number);
+          const data = new Date(ano, mes - 1, dia);
+          const hoje = new Date();
+
+          if (
+            ano < 1900 ||
+            data.getFullYear() !== ano ||
+            data.getMonth() !== mes - 1 ||
+            data.getDate() !== dia ||
+            data > hoje
+          ) {
+            return res.status(400).json({
+              message: 'Informe uma data de nascimento válida'
+            });
+          }
+
+          idadeCalculada = hoje.getFullYear() - ano;
+
+          if (
+            hoje.getMonth() < mes - 1 ||
+            (hoje.getMonth() === mes - 1 && hoje.getDate() < dia)
+          ) {
+            idadeCalculada--;
+          }
+
+          nascimento = dataNascimento;
+        }
+
+        const telefoneLimpo = String(telefone ?? '').replace(/\D/g, '');
+        const sexoInformado = String(sexo ?? '').trim();
+
+        if (!usuario.is_admin && dataNascimento !== undefined) {
+          if (!sexoInformado || telefoneLimpo.length !== 11) {
+            return res.status(400).json({
+              message: 'Preencha o sexo e um telefone válido'
+            });
+          }
+        }
+
         const [result] = await pool.execute(
-          'UPDATE usuarios SET nome_completo = ?, sexo = ?, email = ?, telefone = ? WHERE id = ?',
-          [nomeCompleto, sexo, email, telefone, userId]
+          'UPDATE usuarios SET nome_completo = ?, sexo = ?, email = ?, telefone = ?, data_nascimento = ?, idade = ? WHERE id = ?',
+          [
+            nomeCompleto,
+            sexoInformado || null,
+            email,
+            telefoneLimpo || null,
+            nascimento,
+            idadeCalculada,
+            userId
+          ]
         );
         updated = result.affectedRows;
       }
@@ -180,6 +261,14 @@ exports.updateGoal = async (req, res) => {
     
     const query = 'UPDATE usuarios SET stop_date = ?, target_days = ?, cigarros_por_dia = ?, valor_carteira = ? WHERE id = ?';
     await pool.execute(query, [stopDate, targetDays, cigarrosPorDia, valorCarteira, userId]);
+
+    await notificacaoController.criarNotificacao(
+      userId,
+      'Meta salva',
+      'Sua meta de acompanhamento foi salva com sucesso.',
+      'sucesso',
+      null
+    );
     res.json({ message: 'Meta atualizada com sucesso' });
   } catch (error) {
     console.error('Erro em updateGoal:', error);

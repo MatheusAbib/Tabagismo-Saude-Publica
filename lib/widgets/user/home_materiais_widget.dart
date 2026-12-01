@@ -1,4 +1,3 @@
-
 import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
@@ -7,10 +6,8 @@ import 'package:tabagismo_app/services/toast_service.dart';
 class HomeMateriaisWidget extends StatefulWidget {
   final bool isLoggedIn;
 
-  const HomeMateriaisWidget({
-    Key? key,
-    required this.isLoggedIn,
-  }) : super(key: key);
+  const HomeMateriaisWidget({Key? key, required this.isLoggedIn})
+    : super(key: key);
 
   @override
   State<HomeMateriaisWidget> createState() => _HomeMateriaisWidgetState();
@@ -190,18 +187,12 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
     if (material.containsKey('videoId')) {
       final videoId = material['videoId'] as String;
 
-      html.window.open(
-        'https://www.youtube.com/watch?v=$videoId',
-        '_blank',
-      );
+      html.window.open('https://www.youtube.com/watch?v=$videoId', '_blank');
       return;
     }
 
     if (material.containsKey('url')) {
-      html.window.open(
-        material['url'] as String,
-        '_blank',
-      );
+      html.window.open(material['url'] as String, '_blank');
       return;
     }
 
@@ -239,9 +230,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
       decoration: BoxDecoration(
         color: _lavenderLight,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: _lavenderDark.withOpacity(0.16),
-        ),
+        border: Border.all(color: _lavenderDark.withValues(alpha: 0.16)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,14 +265,13 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
                       Divider(
                         height: 1,
                         thickness: 1,
-                        color: _lavenderDark.withOpacity(0.15),
+                        color: _lavenderDark.withValues(alpha: 0.15),
                       ),
                       Padding(
                         padding: EdgeInsets.all(isMobile ? 18 : 28),
                         child: LayoutBuilder(
                           builder: (context, constraints) {
-                            final columns =
-                                constraints.maxWidth >= 760 ? 2 : 1;
+                            final columns = constraints.maxWidth >= 760 ? 2 : 1;
                             final spacing = 16.0;
                             final itemWidth =
                                 (constraints.maxWidth -
@@ -317,10 +305,10 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(17),
                           decoration: BoxDecoration(
-                            color: _surface.withOpacity(0.78),
+                            color: _surface.withValues(alpha: 0.78),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: _lavenderDark.withOpacity(0.12),
+                              color: _lavenderDark.withValues(alpha: 0.12),
                             ),
                           ),
                           child: const Row(
@@ -368,7 +356,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: _surface.withOpacity(0.75),
+                color: _surface.withValues(alpha: 0.75),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
@@ -396,8 +384,9 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
         Text(
           "Técnica dos 5 D's",
           style: TextStyle(
-            fontFamily: 'DMSerifDisplay',
-            fontSize: isMobile ? 30 : 37,
+            fontFamily: 'Inter',
+            fontSize: isMobile ? 21 : 25,
+            fontWeight: FontWeight.w600,
             height: 1.15,
             color: _primary,
           ),
@@ -407,7 +396,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
           'Cinco atitudes que você pode experimentar quando sentir vontade de fumar.',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 14,
+            fontSize: 13,
             height: 1.65,
             color: _secondary,
           ),
@@ -424,35 +413,21 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
         });
       },
       icon: Icon(
-        _showAllTips
-            ? Icons.keyboard_arrow_up
-            : Icons.keyboard_arrow_down,
+        _showAllTips ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
         size: 20,
       ),
-      label: Text(
-        _showAllTips ? 'Recolher orientações' : "Conhecer os 5 D's",
-      ),
+      label: Text(_showAllTips ? 'Recolher orientações' : "Conhecer os 5 D's"),
       style: OutlinedButton.styleFrom(
         foregroundColor: _lavenderDark,
         backgroundColor: _surface,
-        side: BorderSide(
-          color: _lavenderDark.withOpacity(0.2),
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 19,
-          vertical: 17,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(11),
-        ),
+        side: BorderSide(color: _lavenderDark.withValues(alpha: 0.2)),
+        padding: const EdgeInsets.symmetric(horizontal: 19, vertical: 17),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
       ),
     );
   }
 
-  Widget _buildTipItem(
-    int number,
-    Map<String, dynamic> tip,
-  ) {
+  Widget _buildTipItem(int number, Map<String, dynamic> tip) {
     final background = tip['background'] as Color;
     final foreground = tip['foreground'] as Color;
 
@@ -460,11 +435,9 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
       width: double.infinity,
       padding: const EdgeInsets.all(19),
       decoration: BoxDecoration(
-        color: _surface.withOpacity(0.88),
+        color: _surface.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: foreground.withOpacity(0.13),
-        ),
+        border: Border.all(color: foreground.withValues(alpha: 0.13)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -476,11 +449,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
               color: background,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              tip['icon'] as IconData,
-              size: 22,
-              color: foreground,
-            ),
+            child: Icon(tip['icon'] as IconData, size: 22, color: foreground),
           ),
           const SizedBox(width: 15),
           Expanded(
@@ -494,7 +463,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
                       child: Text(
                         tip['title'] as String,
                         style: const TextStyle(
-                          fontFamily: 'Poppins',
+                          fontFamily: 'Inter',
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: _primary,
@@ -505,9 +474,10 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
                     Text(
                       '$number'.padLeft(2, '0'),
                       style: TextStyle(
-                        fontFamily: 'DMSerifDisplay',
-                        fontSize: 20,
-                        color: foreground.withOpacity(0.7),
+                        fontFamily: 'Inter',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: foreground.withValues(alpha: 0.7),
                       ),
                     ),
                   ],
@@ -532,19 +502,13 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
 
   Widget _buildLibraryHeading(bool isMobile) {
     return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 4 : 0,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.auto_stories_outlined,
-                size: 19,
-                color: _blueDark,
-              ),
+              Icon(Icons.auto_stories_outlined, size: 19, color: _blueDark),
               SizedBox(width: 10),
               Text(
                 'BIBLIOTECA DE CONTEÚDOS',
@@ -562,8 +526,9 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
           Text(
             'Explore os materiais',
             style: TextStyle(
-              fontFamily: 'DMSerifDisplay',
-              fontSize: isMobile ? 29 : 35,
+              fontFamily: 'Inter',
+              fontSize: isMobile ? 21 : 25,
+              fontWeight: FontWeight.w600,
               height: 1.15,
               color: _primary,
             ),
@@ -573,7 +538,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
             'Selecione um formato para encontrar o conteúdo que procura.',
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 14,
+              fontSize: 13,
               height: 1.6,
               color: _secondary,
             ),
@@ -597,10 +562,10 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
           final label = category == 'Todos'
               ? 'Todos os materiais'
               : category == 'Website'
-                  ? 'Sites'
-                  : category == 'Guia'
-                      ? 'Guias'
-                      : 'Vídeos';
+              ? 'Sites'
+              : category == 'Guia'
+              ? 'Guias'
+              : 'Vídeos';
 
           return Padding(
             padding: const EdgeInsets.only(right: 9),
@@ -615,9 +580,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
               selectedColor: background,
               backgroundColor: _surface,
               side: BorderSide(
-                color: selected
-                    ? accent.withOpacity(0.3)
-                    : _border,
+                color: selected ? accent.withValues(alpha: 0.3) : _border,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -626,14 +589,10 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
               labelStyle: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13,
-                fontWeight:
-                    selected ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: selected ? accent : _secondary,
               ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 11,
-                vertical: 11,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
             ),
           );
         }).toList(),
@@ -670,8 +629,9 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
 
         for (var index = 0; index < materials.length; index += 2) {
           final first = materials[index];
-          final second =
-              index + 1 < materials.length ? materials[index + 1] : null;
+          final second = index + 1 < materials.length
+              ? materials[index + 1]
+              : null;
 
           rows.add(
             IntrinsicHeight(
@@ -699,8 +659,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
           children: [
             for (var index = 0; index < rows.length; index++) ...[
               rows[index],
-              if (index != rows.length - 1)
-                const SizedBox(height: spacing),
+              if (index != rows.length - 1) const SizedBox(height: spacing),
             ],
           ],
         );
@@ -708,10 +667,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
     );
   }
 
-  Widget _buildMaterialItem(
-    Map<String, dynamic> material,
-    bool isMobile,
-  ) {
+  Widget _buildMaterialItem(Map<String, dynamic> material, bool isMobile) {
     final category = material['tag'] as String;
     final accent = _categoryForeground(category);
     final accentBackground = _categoryBackground(category);
@@ -730,16 +686,8 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
             borderRadius: BorderRadius.circular(16),
           ),
           child: isMobile
-              ? _buildMobileMaterial(
-                  material,
-                  accent,
-                  accentBackground,
-                )
-              : _buildDesktopMaterial(
-                  material,
-                  accent,
-                  accentBackground,
-                ),
+              ? _buildMobileMaterial(material, accent, accentBackground)
+              : _buildDesktopMaterial(material, accent, accentBackground),
         ),
       ),
     );
@@ -765,9 +713,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
         ),
         const SizedBox(width: 10),
         Icon(
-          widget.isLoggedIn
-              ? Icons.arrow_outward
-              : Icons.lock_outline,
+          widget.isLoggedIn ? Icons.arrow_outward : Icons.lock_outline,
           size: 19,
           color: accent,
         ),
@@ -835,10 +781,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 9,
-            vertical: 5,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           decoration: BoxDecoration(
             color: accentBackground,
             borderRadius: BorderRadius.circular(7),
@@ -846,11 +789,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                material['tagIcon'] as IconData,
-                size: 13,
-                color: accent,
-              ),
+              Icon(material['tagIcon'] as IconData, size: 13, color: accent),
               const SizedBox(width: 5),
               Text(
                 material['tag'] as String,
@@ -870,7 +809,7 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
           maxLines: isMobile ? 3 : 2,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontFamily: 'Poppins',
+            fontFamily: 'Inter',
             fontSize: isMobile ? 13 : 15,
             fontWeight: FontWeight.w600,
             height: 1.35,
@@ -894,18 +833,14 @@ class _HomeMateriaisWidgetState extends State<HomeMateriaisWidget> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              widget.isLoggedIn
-                  ? Icons.open_in_new
-                  : Icons.lock_outline,
+              widget.isLoggedIn ? Icons.open_in_new : Icons.lock_outline,
               size: 14,
               color: accent,
             ),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                widget.isLoggedIn
-                    ? 'Acessar conteúdo'
-                    : 'Entrar para acessar',
+                widget.isLoggedIn ? 'Acessar conteúdo' : 'Entrar para acessar',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 11,

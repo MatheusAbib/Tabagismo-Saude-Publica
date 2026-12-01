@@ -1,4 +1,5 @@
-﻿// backend/src/controllers/authController.js
+const notificacaoController = require('./notificacaoController');
+// backend/src/controllers/authController.js
 const User = require('../models/User');
 const Enfermeiro = require('../models/Enfermeiro');
 const bcrypt = require('bcryptjs');
@@ -6,7 +7,7 @@ const jwt = require('jsonwebtoken');
 
 exports.register = async (req, res) => {
   try {
-    console.log('Dados recebidos:', req.body);
+    console.log('Solicitação de cadastro recebida.');
     const { email, cpf, telefone } = req.body;
     
     const existingUser = await User.findByEmail(email);
@@ -84,6 +85,7 @@ const token = jwt.sign(
         cpf: user.cpf,
         telefone: user.telefone,
         score_fagestrom: user.score_fagestrom,
+        dataFagerstrom: user.data_fagerstrom ?? null,
         stop_date: user.stop_date,
         target_days: user.target_days,
         cigarros_por_dia: user.cigarros_por_dia,
@@ -94,6 +96,16 @@ const token = jwt.sign(
         upa_nome: user.upa_nome,
       };
     }
+    if (tipo === 'comum') {
+      await notificacaoController.criarNotificacao(
+        user.id,
+        'Login realizado',
+        'Você acessou sua conta com sucesso.',
+        'sucesso',
+        null
+      );
+    }
+
     
     res.json({ 
       message: 'Login realizado com sucesso',

@@ -2,6 +2,96 @@ const pool = require('../config/database');
 const notificacaoController = require('./notificacaoController');
 
 
+
+exports.getMinhaUPA = async (req, res) => {
+  try {
+    if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
+      return res.status(403).json({ error: 'Acesso nao autorizado.' });
+    }
+
+    const [upas] = await pool.execute(
+      `SELECT u.id, u.nome
+       FROM upas u
+       INNER JOIN enfermeiros e ON e.upa_id = u.id
+       WHERE e.id = ?`,
+      [req.userId]
+    );
+
+    res.set('Cache-Control', 'no-store');
+    res.json({ upa: upas[0] || null });
+  } catch (error) {
+    console.error('Erro ao consultar UPA:', error.code);
+    res.status(500).json({ error: 'Erro ao consultar UPA.' });
+  }
+};
+
+exports.getUsuarioDetalhes = async (req, res) => {
+  try {
+    if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
+      return res.status(403).json({ error: 'Acesso nao autorizado.' });
+    }
+
+    const usuarioId = Number(req.params.id);
+
+    if (!Number.isSafeInteger(usuarioId) || usuarioId <= 0) {
+      return res.status(400).json({ error: 'Usuario invalido.' });
+    }
+
+    const [matriculas] = await pool.execute(
+      `SELECT m.id, m.upa_id, m.upa_nome, m.turma_horario,
+              m.segunda_opcao_turma, m.status, m.escolaridade,
+              m.score_fagestrom, m.medicamento, m.comorbidades,
+              m.created_at
+       FROM matriculas m
+       INNER JOIN enfermeiros e ON e.upa_id = m.upa_id
+       WHERE m.usuario_id = ? AND e.id = ?
+       ORDER BY m.created_at DESC, m.id DESC
+       LIMIT 1`,
+      [usuarioId, req.userId]
+    );
+
+    if (!matriculas.length) {
+      return res.status(404).json({ error: 'Paciente nao encontrado nesta UPA.' });
+    }
+
+    const [usuarios] = await pool.execute(
+      `SELECT id, nome_completo, sexo,
+              DATE_FORMAT(data_nascimento, '%Y-%m-%d') AS data_nascimento,
+              idade, email, cpf, telefone, score_fagestrom,
+              data_fagerstrom, stop_date, target_days,
+              cigarros_por_dia, valor_carteira, is_admin, created_at
+       FROM usuarios
+       WHERE id = ?`,
+      [usuarioId]
+    );
+
+    if (!usuarios.length) {
+      return res.status(404).json({ error: 'Paciente nao encontrado.' });
+    }
+
+    const [sintomas] = await pool.execute(
+      `SELECT data, ansiedade, irritabilidade, insonia, fome,
+              dificuldade_concentracao, vontade_fumar
+       FROM sintomas_diarios
+       WHERE usuario_id = ?
+       ORDER BY data DESC
+       LIMIT 30`,
+      [usuarioId]
+    );
+
+    res.set('Cache-Control', 'no-store');
+
+    res.json({
+      usuario: usuarios[0],
+      sintomas,
+      matricula: matriculas[0]
+    });
+  } catch (error) {
+    console.error('Erro ao consultar ficha:', error.code);
+    res.status(500).json({ error: 'Erro ao consultar ficha do paciente.' });
+  }
+};
+
 exports.getUsuariosEmEspera = async (req, res) => {
   try {
     const enfermeiraId = req.userId;
@@ -38,73 +128,125 @@ exports.getUsuariosEmEspera = async (req, res) => {
 };
 
 exports.atualizarStatusMatricula = async (req, res) => {
+  if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
+    return res.status(403).json({ error: 'Acesso não autorizado.' });
+  }
+
+  const { status, turmaEscolhida } = req.body;
+  const matriculaId = Number(req.body.matriculaId);
+
+  if (!Number.isSafeInteger(matriculaId) || matriculaId <= 0 ||
+      !['em_espera', 'matriculado', 'cancelada'].includes(status)) {
+    return res.status(400).json({ error: 'Dados inválidos.' });
+  }
+
+  let connection;
+  let matricula;
+  let turmaParaAlocar;
+
   try {
-    const { matriculaId, status, turmaEscolhida } = req.body;
-    
-    await pool.query('START TRANSACTION');
-    
-    const [matricula] = await pool.execute(
-      'SELECT usuario_id, upa_id, upa_nome, turma_horario, segunda_opcao_turma, status as status_atual FROM matriculas WHERE id = ?',
-      [matriculaId]
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    const [matriculas] = await connection.execute(
+      `SELECT m.*
+       FROM matriculas m
+       INNER JOIN enfermeiros e ON e.upa_id = m.upa_id
+       WHERE m.id = ? AND e.id = ?
+       FOR UPDATE`,
+      [matriculaId, req.userId]
     );
-    
-    if (matricula.length === 0) {
-      await pool.query('ROLLBACK');
-      return res.status(404).json({ error: 'Matrícula não encontrada' });
+
+    if (!matriculas.length) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Matrícula não encontrada nesta UPA.' });
     }
-    
-    let turmaParaAlocar = matricula[0].turma_horario;
-    
-    // Se veio o nome da turma diretamente (padrão do frontend)
-    if (turmaEscolhida && turmaEscolhida !== 'primeira' && turmaEscolhida !== 'segunda') {
+
+    matricula = matriculas[0];
+    turmaParaAlocar = matricula.turma_horario;
+
+    if (turmaEscolhida === 'segunda') {
+      turmaParaAlocar = matricula.segunda_opcao_turma;
+    } else if (turmaEscolhida && turmaEscolhida !== 'primeira') {
       turmaParaAlocar = turmaEscolhida;
     }
-    // Se turmaEscolhida é 'segunda' e existe segunda opção
-    else if (turmaEscolhida === 'segunda' && matricula[0].segunda_opcao_turma) {
-      turmaParaAlocar = matricula[0].segunda_opcao_turma;
+
+    if (!turmaParaAlocar ||
+        ![matricula.turma_horario, matricula.segunda_opcao_turma].includes(turmaParaAlocar)) {
+      await connection.rollback();
+      return res.status(400).json({ error: 'Turma inválida.' });
     }
-    
-    // SÓ atualiza vagas_ocupadas quando mudar de 'em_espera' para 'matriculado'
-    if (status === 'matriculado' && matricula[0].status_atual !== 'matriculado') {
-      const [turma] = await pool.execute(
-        `SELECT id FROM turmas 
+
+    const estavaMatriculado = matricula.status === 'matriculado';
+    const seraMatriculado = status === 'matriculado';
+    const mudouTurma = matricula.turma_horario !== turmaParaAlocar;
+
+    if (estavaMatriculado && (!seraMatriculado || mudouTurma)) {
+      await connection.execute(
+        `UPDATE turmas
+         SET vagas_ocupadas = GREATEST(vagas_ocupadas - 1, 0)
          WHERE upa_id = ? AND CONCAT(dia_semana, ' - ', horario) = ?`,
-        [matricula[0].upa_id, turmaParaAlocar]
+        [matricula.upa_id, matricula.turma_horario]
       );
-      
-      if (turma.length > 0) {
-        await pool.execute(
-          'UPDATE turmas SET vagas_ocupadas = vagas_ocupadas + 1 WHERE id = ?',
-          [turma[0].id]
-        );
-      }
     }
-    
-    await pool.execute(
+
+    if (seraMatriculado && (!estavaMatriculado || mudouTurma)) {
+      const [turmas] = await connection.execute(
+        `SELECT id, vagas_totais, vagas_ocupadas
+         FROM turmas
+         WHERE upa_id = ? AND CONCAT(dia_semana, ' - ', horario) = ?
+         FOR UPDATE`,
+        [matricula.upa_id, turmaParaAlocar]
+      );
+
+      if (turmas.length !== 1) {
+        await connection.rollback();
+        return res.status(404).json({ error: 'Turma não encontrada ou duplicada.' });
+      }
+
+      if (turmas[0].vagas_ocupadas >= turmas[0].vagas_totais) {
+        await connection.rollback();
+        return res.status(409).json({ error: 'Esta turma não possui vagas disponíveis.' });
+      }
+
+      await connection.execute(
+        'UPDATE turmas SET vagas_ocupadas = vagas_ocupadas + 1 WHERE id = ?',
+        [turmas[0].id]
+      );
+    }
+
+    await connection.execute(
       'UPDATE matriculas SET status = ?, turma_horario = ? WHERE id = ?',
       [status, turmaParaAlocar, matriculaId]
     );
-    
-    await pool.query('COMMIT');
-    
-    if (status === 'matriculado') {
+
+    await connection.commit();
+  } catch (error) {
+    if (connection) await connection.rollback();
+    console.error('Erro ao atualizar matrícula:', error.code);
+    return res.status(500).json({ error: 'Erro ao atualizar matrícula.' });
+  } finally {
+    if (connection) connection.release();
+  }
+
+  if (status === 'matriculado' &&
+      (matricula.status !== 'matriculado' || matricula.turma_horario !== turmaParaAlocar)) {
+    try {
       await notificacaoController.criarNotificacao(
-        matricula[0].usuario_id,
+        matricula.usuario_id,
         'Matrícula Confirmada',
-        'Parabéns! Sua matrícula foi confirmada.\n\nUPA: ' + matricula[0].upa_nome + '\n\nTurma: ' + turmaParaAlocar + '\n\nAcesse "Minhas Matrículas" para mais detalhes.',
+        'Sua matrícula foi confirmada.\n\nUPA: ' + matricula.upa_nome +
+        '\n\nTurma: ' + turmaParaAlocar,
         'matricula',
         '/my-enrollments'
       );
+    } catch (error) {
+      console.error('Erro ao enviar notificação:', error.code);
     }
-    
-    res.json({ message: 'Status atualizado com sucesso' });
-  } catch (error) {
-    await pool.query('ROLLBACK');
-    console.error('Erro ao atualizar status:', error);
-    res.status(500).json({ error: error.message });
   }
-};
 
+  res.json({ message: 'Status atualizado com sucesso' });
+};
 exports.getDashboardStats = async (req, res) => {
   try {
     const enfermeiraId = req.userId;
@@ -230,20 +372,57 @@ exports.registrarPresenca = async (req, res) => {
 
 exports.getPresencasPorMatricula = async (req, res) => {
   try {
-    const { matriculaId } = req.params;
-    
+    if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
+      return res.status(403).json({ error: 'Acesso não autorizado.' });
+    }
+
+    const matriculaId = Number(req.params.matriculaId);
+
+    if (!Number.isSafeInteger(matriculaId) || matriculaId <= 0) {
+      return res.status(400).json({ error: 'Matrícula inválida.' });
+    }
+
+    const [matriculas] = await pool.execute(
+      `SELECT m.id
+       FROM matriculas m
+       INNER JOIN enfermeiros e ON e.upa_id = m.upa_id
+       WHERE m.id = ? AND e.id = ?`,
+      [matriculaId, req.userId]
+    );
+
+    if (matriculas.length === 0) {
+      return res.status(404).json({ error: 'Matrícula não encontrada.' });
+    }
+
     const [presencas] = await pool.execute(
-      `SELECT p.* 
+      `SELECT DATE_FORMAT(p.data, '%Y-%m-%d') AS data,
+              p.status, p.observacoes
        FROM presencas p
-       WHERE p.matricula_id = ? 
+       WHERE p.matricula_id = ?
        ORDER BY p.data DESC`,
       [matriculaId]
     );
-    
-    res.json({ presencas });
+
+    const presentes = presencas.filter(p => p.status === 'presente').length;
+    const faltas = presencas.filter(p => p.status === 'falta').length;
+    const justificadas = presencas.filter(p => p.status === 'justificada').length;
+    const total = presencas.length;
+
+    res.json({
+      presencas,
+      estatisticas: {
+        presentes,
+        faltas,
+        justificadas,
+        total,
+        percentual: total > 0
+          ? (presentes / total * 100).toFixed(1)
+          : '0'
+      }
+    });
   } catch (error) {
-    console.error('Erro ao buscar presenças:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao buscar frequência:', error);
+    res.status(500).json({ error: 'Erro ao consultar frequência.' });
   }
 };
 
@@ -1214,7 +1393,7 @@ exports.getUsuariosDaUPA = async (req, res) => {
     query += ' ORDER BY u.id DESC LIMIT ? OFFSET ?';
     params.push(limit, offset);
     
-    const [usuarios] = await pool.execute(query, params);
+    const [usuarios] = await pool.query(query, params);
     const [totalResult] = await pool.execute(countQuery, countParams);
     
     res.json({
@@ -1398,14 +1577,54 @@ exports.getUserData = async (req, res) => {
 exports.adicionarAulaCronograma = async (req, res) => {
   try {
     const { turmaId, numeroAula, data, horario, mes } = req.body;
-    
+    const numero = Number(numeroAula);
+
+    if (!Number.isSafeInteger(numero) || numero <= 0) {
+      return res.status(400).json({
+        error: 'Informe um número de aula válido.'
+      });
+    }
+
+    const [turmas] = await pool.execute(
+      `SELECT t.id
+       FROM turmas t
+       INNER JOIN enfermeiros e ON e.upa_id = t.upa_id
+       WHERE t.id = ? AND e.id = ?`,
+      [turmaId, req.userId]
+    );
+
+    if (turmas.length === 0) {
+      return res.status(403).json({
+        error: 'Você não tem permissão para adicionar aulas nesta turma.'
+      });
+    }
+
+    const [existentes] = await pool.execute(
+      'SELECT id FROM cronograma WHERE turma_id = ? AND numero_aula = ? LIMIT 1',
+      [turmaId, numero]
+    );
+
+    if (existentes.length > 0) {
+      return res.status(409).json({
+        error: 'Já existe uma aula com esse número nesta turma.',
+        code: 'NUMERO_AULA_DUPLICADO'
+      });
+    }
+
     await pool.execute(
       'INSERT INTO cronograma (turma_id, numero_aula, data, horario, mes) VALUES (?, ?, ?, ?, ?)',
-      [turmaId, numeroAula, data, horario, mes]
+      [turmaId, numero, data, horario, mes]
     );
-    
+
     res.json({ message: 'Aula adicionada com sucesso' });
   } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        error: 'Já existe uma aula com esse número nesta turma.',
+        code: 'NUMERO_AULA_DUPLICADO'
+      });
+    }
+
     console.error('Erro ao adicionar aula:', error);
     res.status(500).json({ error: error.message });
   }

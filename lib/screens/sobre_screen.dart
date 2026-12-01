@@ -1,9 +1,8 @@
-
+import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/widgets/header/modals/login_cadastro_widget.dart';
 import 'package:tabagismo_app/widgets/footer_widget.dart';
-import 'package:tabagismo_app/main.dart';
-import 'package:tabagismo_app/services/loader_service.dart';
+import 'package:tabagismo_app/widgets/loading_overlay.dart';
 
 class SobreScreen extends StatefulWidget {
   const SobreScreen({super.key});
@@ -32,201 +31,230 @@ class _SobreScreenState extends State<SobreScreen> {
   static const Color _sage = Color(0xFFE5EEDC);
   static const Color _sageDark = Color(0xFF54734B);
 
+  bool _isLoading = true;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      LoaderService.show(context, message: 'Carregando...');
-      Future.delayed(const Duration(milliseconds: 600), () {
-        if (mounted) LoaderService.hide();
-      });
+      _carregarPagina();
     });
   }
 
+  Future<void> _carregarPagina() async {
+    if (!mounted) return;
+
+    try {
+      await Future.wait([
+        precacheImage(const AssetImage('assets/textures/grain.png'), context),
+        if (MediaQuery.sizeOf(context).width >= 768)
+          precacheImage(const AssetImage('assets/images/MEDICO.png'), context),
+      ]);
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
   double _paddingFor(double width) {
-    if (width < 600) return 20;
-    if (width < 900) return 32;
-    if (width < 1200) return 48;
-    return 64;
+    if (width < 600) return 16;
+    if (width < 900) return 24;
+    return 32;
   }
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final small = width < 768;
-    final padding = _paddingFor(width);
+    final horizontalPadding = small ? 12.0 : (width < 1200 ? 24.0 : 50.0);
 
-    return Scaffold(
-      backgroundColor: _paper,
-      resizeToAvoidBottomInset: false,
-      body: CustomScrollView(
-        slivers: [
-        
-
-SliverAppBar(
-  pinned: true,
-  elevation: 0,
-  scrolledUnderElevation: 0,
-  backgroundColor: const Color(0xFFFFFDF9),
-  surfaceTintColor: Colors.transparent,
-  toolbarHeight: small ? 68 : 88,
-  titleSpacing: 0,
-  automaticallyImplyLeading: false,
-  flexibleSpace: Container(
-    decoration: const BoxDecoration(
-      color: Color(0xFFFFFDF9),
-      border: Border(
-        bottom: BorderSide(
-          color: Color(0xFFDEDCD5),
-          width: 1,
-        ),
-      ),
-    ),
-  ),
-  title: Padding(
-    padding: EdgeInsets.symmetric(
-      horizontal: small ? 12 : width < 1200 ? 32 : 50,
-    ),
-    child: Row(
-      children: [
-        Container(
-          padding: EdgeInsets.all(small ? 7 : 10),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE1EDF6),
-            borderRadius: BorderRadius.circular(35),
-          ),
-          child: Icon(
-            Icons.smoke_free_outlined,
-            color: const Color(0xFF426E8C),
-            size: small ? 23 : 32,
-          ),
-        ),
-        SizedBox(width: small ? 9 : 12),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'DESFUMO',
-              style: TextStyle(
-                fontFamily: 'BebasNeue',
-                fontSize: small ? 23 : 28,
-                fontWeight: FontWeight.w400,
-                letterSpacing: small ? 0.7 : 1,
-                color: const Color(0xFF333333),
-                height: 0.95,
+    return LoadingOverlay(
+      isLoading: _isLoading,
+      message: 'Carregando...',
+      child: Scaffold(
+        backgroundColor: _paper,
+        resizeToAvoidBottomInset: false,
+        body: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              pinned: true,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              backgroundColor: const Color(0xFFFFFDF9),
+              surfaceTintColor: Colors.transparent,
+              toolbarHeight: small ? 57 : 76,
+              titleSpacing: 0,
+              automaticallyImplyLeading: false,
+              flexibleSpace: Container(
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFFDF9),
+                  border: Border(bottom: BorderSide(color: Color(0xFFDEDCD5))),
+                ),
+              ),
+              title: Padding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                child: Row(
+                  children: [
+                    Expanded(child: _buildHeaderLogo(small)),
+                    const SizedBox(width: 12),
+                    if (small)
+                      _buildMobileAuthButton()
+                    else ...[
+                      TextButton.icon(
+                        onPressed: () => _showAuthModal(context, initialTab: 0),
+                        icon: const Icon(Icons.login_outlined, size: 19),
+                        label: const Text('Entrar'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: _blueDark,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          textStyle: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Container(
+                        width: 1,
+                        height: 36,
+                        color: const Color(0xFFE6E5DF),
+                      ),
+                      const SizedBox(width: 14),
+                      ElevatedButton.icon(
+                        onPressed: () => _showAuthModal(context, initialTab: 1),
+                        icon: const Icon(
+                          Icons.person_add_alt_1_outlined,
+                          size: 19,
+                        ),
+                        label: const Text('Criar minha conta'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _blueDark,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          textStyle: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
-            Text(
-              'Apoio ao Tabagismo',
-              style: TextStyle(
-                color: const Color(0xFF667078),
-                fontSize: small ? 10 : 12,
-                fontWeight: FontWeight.w400,
-                height: 1,
-                letterSpacing: small ? 0.7 : 2,
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  _buildHeroSection(context),
+                  _buildSobreSection(context),
+                  _buildBeneficiosSection(context),
+                  _buildProgramaInfoSection(context),
+                  _buildFinalSection(context),
+                  const FooterWidget(),
+                ],
               ),
             ),
           ],
         ),
-        const Spacer(),
-        if (small)
-          TextButton(
-            onPressed: () =>
-                _showAuthModal(context, initialTab: 0),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF426E8C),
-              backgroundColor: const Color(0xFFE1EDF6),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 11,
-              ),
-              minimumSize: const Size(0, 38),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: const BorderSide(
-                  color: Color(0xFFCADDEB),
+      ),
+    );
+  }
+
+  Widget _buildHeaderLogo(bool small) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: small ? 37 : 48,
+          height: small ? 37 : 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _blueDark,
+            borderRadius: BorderRadius.circular(small ? 10 : 13),
+          ),
+          child: Icon(
+            Icons.smoke_free_outlined,
+            color: Colors.white,
+            size: small ? 22 : 28,
+          ),
+        ),
+        SizedBox(width: small ? 8 : 12),
+        Flexible(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'DESFUMO',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'BebasNeue',
+                  fontSize: small ? 23 : 31,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: 0.7,
+                  color: _ink,
+                  height: 1,
                 ),
               ),
-              textStyle: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+              const SizedBox(height: 3),
+              Text(
+                'Apoio ao Tabagismo',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: const Color(0xFF667078),
+                  fontSize: small ? 9 : 11,
+                  fontFamily: 'Inter',
+                  letterSpacing: 0.1,
+                ),
               ),
-            ),
-            child: const Text('Entrar / Cadastrar'),
-          )
-        else ...[
-          TextButton.icon(
-            onPressed: () =>
-                _showAuthModal(context, initialTab: 0),
-            icon: const Icon(
-              Icons.login_outlined,
-              size: 18,
-            ),
-            label: const Text('Entrar'),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF426E8C),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              textStyle: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            ],
           ),
-          const SizedBox(width: 10),
-          ElevatedButton.icon(
-            onPressed: () =>
-                _showAuthModal(context, initialTab: 1),
-            icon: const Icon(
-              Icons.person_add_alt_1_outlined,
-              size: 18,
-            ),
-            label: const Text('Criar minha conta'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF426E8C),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 15,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              textStyle: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+        ),
       ],
-    ),
-  ),
-),
+    );
+  }
 
+  Widget _buildMobileAuthButton() {
+    final compact = MediaQuery.sizeOf(context).width < 380;
 
-          SliverToBoxAdapter(
-            child: Column(
-              children: [
-                _buildHeroSection(context),
-                _buildSobreSection(context),
-                _buildBeneficiosSection(context),
-                _buildProgramaInfoSection(context),
-                _buildFinalSection(context),
-                const FooterWidget(),
-              ],
-            ),
-          ),
-        ],
+    return ElevatedButton.icon(
+      onPressed: () => _showAuthModal(context, initialTab: 0),
+      icon: const Icon(Icons.login_outlined, size: 16),
+      label: Text(compact ? 'Entrar' : 'Entrar / Cadastrar'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: _blueDark,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 10 : 12,
+          vertical: 10,
+        ),
+        minimumSize: const Size(0, 36),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -238,65 +266,53 @@ SliverAppBar(
 
     authModal.tabIndexNotifier.value = initialTab;
 
-    showGeneralDialog(
+    showBlurGeneralDialog(
       context: context,
       barrierDismissible: true,
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (context, animation, secondaryAnimation) {
-        return Material(
-          color: Colors.transparent,
-          child: Container(
-            width: double.infinity,
-            height: double.infinity,
-            alignment: Alignment.center,
-            child: ValueListenableBuilder(
-              valueListenable: authModal.tabIndexNotifier,
-              builder: (context, tabIndex, child) {
-                final isCadastro = tabIndex == 1;
+        return Center(
+          child: ValueListenableBuilder(
+            valueListenable: authModal.tabIndexNotifier,
+            builder: (context, tabIndex, child) {
+              final isCadastro = tabIndex == 1;
 
-                return Container(
-                  width: isMobile ? double.infinity : 500,
-                  height: isMobile && isCadastro ? double.infinity : null,
-                  margin: isMobile
-                      ? (isCadastro
+              return Container(
+                width: isMobile ? double.infinity : 500,
+                height: isMobile && isCadastro ? double.infinity : null,
+                margin: isMobile
+                    ? (isCadastro
                           ? EdgeInsets.zero
                           : EdgeInsets.all(isSmallMobile ? 8 : 12))
-                      : const EdgeInsets.all(20),
-                  constraints: BoxConstraints(
-                    maxHeight: isMobile && isCadastro
-                        ? double.infinity
-                        : (isMobile
+                    : const EdgeInsets.all(20),
+                constraints: BoxConstraints(
+                  maxHeight: isMobile && isCadastro
+                      ? double.infinity
+                      : (isMobile
                             ? MediaQuery.of(context).size.height * 0.95
                             : 880),
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: isMobile && isCadastro
-                        ? BorderRadius.zero
-                        : BorderRadius.circular(28),
-                  ),
-                  child: Padding(
-                    padding: isMobile
-                        ? (isCadastro
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFDF9),
+                  borderRadius: isMobile && isCadastro
+                      ? BorderRadius.zero
+                      : BorderRadius.circular(28),
+                ),
+                child: Padding(
+                  padding: isMobile
+                      ? (isCadastro
                             ? EdgeInsets.zero
                             : EdgeInsets.all(isSmallMobile ? 8 : 12))
-                        : const EdgeInsets.all(20),
-                    child: authModal,
-                  ),
-                );
-              },
-            ),
+                      : const EdgeInsets.all(20),
+                  child: Material(color: Colors.transparent, child: authModal),
+                ),
+              );
+            },
           ),
         );
       },
-    ).then((_) {
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const MyApp()),
-      );
-    });
+    );
   }
 
   Widget _buildHeroSection(BuildContext context) {
@@ -306,12 +322,12 @@ SliverAppBar(
     final padding = _paddingFor(width);
 
     final titleSize = small
-        ? 42.0
+        ? 30.0
         : mobile
-            ? 54.0
-            : width < 1200
-                ? 58.0
-                : 72.0;
+        ? 36.0
+        : width < 1200
+        ? 40.0
+        : 46.0;
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -326,12 +342,13 @@ SliverAppBar(
         ),
         const SizedBox(height: 30),
         Text(
-          'Parar de fumar\npode ser mais fácil\ncom apoio.',
+          'Tratamento e acompanhamento do tabagismo.',
           style: TextStyle(
-            fontFamily: 'DMSerifDisplay',
+            fontFamily: 'Inter',
             fontSize: titleSize,
-            height: 1.06,
-            letterSpacing: -1.3,
+            fontWeight: FontWeight.w600,
+            height: 1.18,
+            letterSpacing: -0.9,
             color: _ink,
           ),
         ),
@@ -345,14 +362,14 @@ SliverAppBar(
           ),
         ),
         const SizedBox(height: 23),
-         ConstrainedBox(
+        ConstrainedBox(
           constraints: BoxConstraints(maxWidth: 490),
           child: Text(
-            'O Desfumo conecta pessoas que querem parar de fumar a grupos de apoio e acompanhamento profissional. Conheça o programa e saiba como participar.',
+            'Consulte turmas de apoio, realize sua matrícula e acompanhe suas metas, sintomas e nível de dependência da nicotina.',
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 15,
-              height: 1.8,
+              fontSize: 13,
+              height: 1.65,
               color: _body,
             ),
           ),
@@ -363,7 +380,7 @@ SliverAppBar(
           runSpacing: 12,
           children: [
             _actionButton(
-              'Quero participar',
+              'Criar minha conta',
               Icons.arrow_forward,
               () => _showAuthModal(context, initialTab: 1),
               primary: true,
@@ -405,8 +422,26 @@ SliverAppBar(
         children: [
           Positioned.fill(
             child: IgnorePointer(
-              child: CustomPaint(
-                painter: const _SobrePatternPainter(),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: const _SobrePatternPainter(),
+                  isComplex: true,
+                  willChange: false,
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.12,
+                child: Image.asset(
+                  'assets/textures/grain.png',
+                  repeat: ImageRepeat.repeat,
+                  alignment: Alignment.topLeft,
+                  filterQuality: FilterQuality.none,
+                  excludeFromSemantics: true,
+                ),
               ),
             ),
           ),
@@ -419,7 +454,7 @@ SliverAppBar(
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1320),
+                constraints: const BoxConstraints(maxWidth: 1600),
                 child: mobile
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -434,10 +469,7 @@ SliverAppBar(
                         children: [
                           Expanded(flex: 6, child: content),
                           const SizedBox(width: 32),
-                          Expanded(
-                            flex: 5,
-                            child: _buildDoctorVisual(false),
-                          ),
+                          Expanded(flex: 5, child: _buildDoctorVisual(false)),
                         ],
                       ),
               ),
@@ -448,15 +480,15 @@ SliverAppBar(
     );
   }
 
-Widget _buildDoctorVisual(bool mobile) {
-  return LayoutBuilder(
-    builder: (context, constraints) {
-      if (MediaQuery.sizeOf(context).width < 768) {
-        return const SizedBox.shrink();
-      }
+  Widget _buildDoctorVisual(bool mobile) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (MediaQuery.sizeOf(context).width < 768) {
+          return const SizedBox.shrink();
+        }
 
-      final width = constraints.maxWidth;
-      final height = 570.0;
+        final width = constraints.maxWidth;
+        final height = 570.0;
 
         return SizedBox(
           width: width,
@@ -473,16 +505,33 @@ Widget _buildDoctorVisual(bool mobile) {
                   decoration: BoxDecoration(
                     color: _mint,
                     borderRadius: BorderRadius.circular(38),
-                    border: Border.all(
-                      color: _mintBorder,
-                      width: 1.5,
-                    ),
+                    border: Border.all(color: _mintBorder, width: 1.5),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(37),
-                    child: CustomPaint(
-                      painter: const _DoctorBackgroundPainter(),
-                      child: const SizedBox.expand(),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _DoctorBackgroundPainter(),
+                            isComplex: true,
+                            willChange: false,
+                          ),
+                        ),
+                        IgnorePointer(
+                          child: Opacity(
+                            opacity: 0.12,
+                            child: Image.asset(
+                              'assets/textures/grain.png',
+                              repeat: ImageRepeat.repeat,
+                              alignment: Alignment.topLeft,
+                              filterQuality: FilterQuality.none,
+                              excludeFromSemantics: true,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -498,9 +547,7 @@ Widget _buildDoctorVisual(bool mobile) {
                     decoration: BoxDecoration(
                       color: _terra,
                       borderRadius: BorderRadius.circular(17),
-                      border: Border.all(
-                        color: const Color(0xFFE8C4B3),
-                      ),
+                      border: Border.all(color: const Color(0xFFE8C4B3)),
                     ),
                   ),
                 ),
@@ -516,9 +563,7 @@ Widget _buildDoctorVisual(bool mobile) {
                     decoration: BoxDecoration(
                       color: _lavender,
                       borderRadius: BorderRadius.circular(19),
-                      border: Border.all(
-                        color: const Color(0xFFD8D2EB),
-                      ),
+                      border: Border.all(color: const Color(0xFFD8D2EB)),
                     ),
                   ),
                 ),
@@ -540,7 +585,7 @@ Widget _buildDoctorVisual(bool mobile) {
                 child: _doctorInfoCard(
                   Icons.groups_2_outlined,
                   'Grupos de apoio',
-                  'Encontros com outras pessoas',
+                  'Encontros em grupo',
                   _green,
                   _white,
                   mobile,
@@ -552,7 +597,7 @@ Widget _buildDoctorVisual(bool mobile) {
                 child: _doctorInfoCard(
                   Icons.medical_services_outlined,
                   'Orientação profissional',
-                  'Apoio durante o tratamento',
+                  'Acompanhamento em saúde',
                   _lavenderDark,
                   _lavender,
                   mobile,
@@ -574,17 +619,13 @@ Widget _buildDoctorVisual(bool mobile) {
     bool mobile,
   ) {
     return Container(
-      constraints: BoxConstraints(
-        maxWidth: mobile ? 190 : 230,
-      ),
+      constraints: BoxConstraints(maxWidth: mobile ? 190 : 230),
       padding: EdgeInsets.all(mobile ? 11 : 14),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(
-          color: background == _white
-              ? _border
-              : const Color(0xFFD8D2EB),
+          color: background == _white ? _border : const Color(0xFFD8D2EB),
         ),
       ),
       child: Row(
@@ -597,11 +638,7 @@ Widget _buildDoctorVisual(bool mobile) {
               color: accent.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(
-              icon,
-              color: accent,
-              size: mobile ? 17 : 20,
-            ),
+            child: Icon(icon, color: accent, size: mobile ? 17 : 20),
           ),
           const SizedBox(width: 9),
           Flexible(
@@ -679,11 +716,12 @@ Widget _buildDoctorVisual(bool mobile) {
         _sectionLabel('01', 'CONHEÇA O PROGRAMA', _lavenderDark),
         const SizedBox(height: 19),
         Text(
-          'O que é o\nDesfumo?',
+          'O que é o Desfumo?',
           style: TextStyle(
-            fontFamily: 'DMSerifDisplay',
-            fontSize: mobile ? 43 : 55,
-            height: 1.08,
+            fontFamily: 'Inter',
+            fontSize: mobile ? 25 : 32,
+            fontWeight: FontWeight.w600,
+            height: 1.2,
             color: _ink,
           ),
         ),
@@ -692,8 +730,8 @@ Widget _buildDoctorVisual(bool mobile) {
           'O Desfumo é um programa de apoio para pessoas que desejam parar de fumar. Ele reúne orientação profissional, atividades em grupo e materiais educativos em um mesmo ambiente.',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 15,
-            height: 1.8,
+            fontSize: 13,
+            height: 1.65,
             color: _body,
           ),
         ),
@@ -702,8 +740,8 @@ Widget _buildDoctorVisual(bool mobile) {
           'Pela plataforma, você pode conhecer as turmas disponíveis, realizar sua matrícula e utilizar recursos para acompanhar seu progresso.',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 15,
-            height: 1.8,
+            fontSize: 13,
+            height: 1.65,
             color: _body,
           ),
         ),
@@ -750,15 +788,11 @@ Widget _buildDoctorVisual(bool mobile) {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1320),
+          constraints: const BoxConstraints(maxWidth: 1600),
           child: mobile
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    intro,
-                    const SizedBox(height: 36),
-                    details,
-                  ],
+                  children: [intro, const SizedBox(height: 36), details],
                 )
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -787,9 +821,7 @@ Widget _buildDoctorVisual(bool mobile) {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(
-          color: accent.withValues(alpha: 0.13),
-        ),
+        border: Border.all(color: accent.withValues(alpha: 0.13)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -822,8 +854,8 @@ Widget _buildDoctorVisual(bool mobile) {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 16,
+                    fontFamily: 'Inter',
+                    fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: _ink,
                   ),
@@ -851,51 +883,50 @@ Widget _buildDoctorVisual(bool mobile) {
     final mobile = width < 900;
     final padding = _paddingFor(width);
 
-
-final benefits = [
-  _BenefitData(
-    'Apoio em grupo',
-    'Converse com pessoas que também estão tentando parar de fumar, compartilhe dificuldades e conheça outras estratégias.',
-    Icons.groups_outlined,
-    _mint,
-    _green,
-  ),
-  _BenefitData(
-    'Acompanhamento profissional',
-    'Receba orientações de profissionais de saúde durante as etapas do tratamento.',
-    Icons.medical_services_outlined,
-    _lavender,
-    _lavenderDark,
-  ),
-  _BenefitData(
-    'Suporte psicológico',
-    'Conheça formas de lidar com a vontade de fumar e com as mudanças de comportamento.',
-    Icons.psychology_outlined,
-    _blue,
-    _blueDark,
-  ),
-  _BenefitData(
-    'Economia financeira',
-    'Reduzir ou interromper o consumo de cigarros também pode diminuir seus gastos mensais.',
-    Icons.account_balance_wallet_outlined,
-    _terra,
-    _terraDark,
-  ),
-  _BenefitData(
-    'Saúde e qualidade de vida',
-    'Parar de fumar reduz riscos à saúde e traz benefícios que começam após a interrupção do consumo.',
-    Icons.favorite_border,
-    _sage,
-    _sageDark,
-  ),
-  _BenefitData(
-    'Acompanhamento de metas',
-    'Registre seus objetivos, acompanhe seu progresso e consulte suas conquistas ao longo do processo.',
-    Icons.flag_outlined,
-    const Color(0xFFF3E8D9),
-    const Color(0xFF956B3E),
-  ),
-];
+    final benefits = [
+      _BenefitData(
+        'Apoio em grupo',
+        'Converse com pessoas que também estão tentando parar de fumar, compartilhe dificuldades e conheça outras estratégias.',
+        Icons.groups_outlined,
+        _mint,
+        _green,
+      ),
+      _BenefitData(
+        'Acompanhamento profissional',
+        'Receba orientações de profissionais de saúde durante as etapas do tratamento.',
+        Icons.medical_services_outlined,
+        _lavender,
+        _lavenderDark,
+      ),
+      _BenefitData(
+        'Suporte psicológico',
+        'Conheça formas de lidar com a vontade de fumar e com as mudanças de comportamento.',
+        Icons.psychology_outlined,
+        _blue,
+        _blueDark,
+      ),
+      _BenefitData(
+        'Economia financeira',
+        'Reduzir ou interromper o consumo de cigarros também pode diminuir seus gastos mensais.',
+        Icons.account_balance_wallet_outlined,
+        _terra,
+        _terraDark,
+      ),
+      _BenefitData(
+        'Saúde e qualidade de vida',
+        'Parar de fumar reduz riscos à saúde e traz benefícios que começam após a interrupção do consumo.',
+        Icons.favorite_border,
+        _sage,
+        _sageDark,
+      ),
+      _BenefitData(
+        'Acompanhamento de metas',
+        'Registre seus objetivos, acompanhe seu progresso e consulte suas conquistas ao longo do processo.',
+        Icons.flag_outlined,
+        const Color(0xFFF3E8D9),
+        const Color(0xFF956B3E),
+      ),
+    ];
 
     return Container(
       width: double.infinity,
@@ -906,29 +937,30 @@ final benefits = [
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1320),
+          constraints: const BoxConstraints(maxWidth: 1600),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _sectionLabel('02', 'POR QUE PARTICIPAR', _terraDark),
               const SizedBox(height: 18),
               Text(
-                'O apoio vai além\ndos encontros.',
+                'Recursos e benefícios do programa',
                 style: TextStyle(
-                  fontFamily: 'DMSerifDisplay',
-                  fontSize: mobile ? 42 : 54,
-                  height: 1.12,
+                  fontFamily: 'Inter',
+                  fontSize: mobile ? 25 : 32,
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
                   color: _ink,
                 ),
               ),
               const SizedBox(height: 15),
-               ConstrainedBox(
+              ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 650),
                 child: Text(
-                  'O programa combina diferentes formas de acompanhamento para ajudar você a lidar com os desafios de parar de fumar.',
+                  'Conheça os recursos oferecidos durante o tratamento e as atividades de acompanhamento.',
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 15,
+                    fontSize: 13,
                     height: 1.7,
                     color: _body,
                   ),
@@ -941,11 +973,10 @@ final benefits = [
                   final columns = available >= 1080
                       ? 3
                       : available >= 650
-                          ? 2
-                          : 1;
+                      ? 2
+                      : 1;
                   final gap = 16.0;
-                  final cardWidth =
-                      (available - gap * (columns - 1)) / columns;
+                  final cardWidth = (available - gap * (columns - 1)) / columns;
 
                   return Wrap(
                     spacing: gap,
@@ -971,20 +1002,14 @@ final benefits = [
     );
   }
 
-  Widget _benefitCard(
-    _BenefitData benefit,
-    int index,
-    double? minHeight,
-  ) {
+  Widget _benefitCard(_BenefitData benefit, int index, double? minHeight) {
     return Container(
       constraints: BoxConstraints(minHeight: minHeight ?? 0),
       padding: const EdgeInsets.all(26),
       decoration: BoxDecoration(
         color: benefit.background,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: benefit.accent.withValues(alpha: 0.14),
-        ),
+        border: Border.all(color: benefit.accent.withValues(alpha: 0.14)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -999,17 +1024,14 @@ final benefits = [
                   color: _white.withValues(alpha: 0.66),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(
-                  benefit.icon,
-                  color: benefit.accent,
-                  size: 25,
-                ),
+                child: Icon(benefit.icon, color: benefit.accent, size: 25),
               ),
               Text(
                 '0${index + 1}',
                 style: TextStyle(
-                  fontFamily: 'DMSerifDisplay',
-                  fontSize: 28,
+                  fontFamily: 'Inter',
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
                   color: benefit.accent.withValues(alpha: 0.5),
                 ),
               ),
@@ -1019,8 +1041,8 @@ final benefits = [
           Text(
             benefit.title,
             style: const TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 17,
+              fontFamily: 'Inter',
+              fontSize: 18,
               fontWeight: FontWeight.w600,
               color: _ink,
             ),
@@ -1089,29 +1111,30 @@ final benefits = [
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1320),
+          constraints: const BoxConstraints(maxWidth: 1600),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _sectionLabel('03', 'COMO FUNCIONA', _blueDark),
               const SizedBox(height: 19),
               Text(
-                'Do cadastro ao\nacompanhamento.',
+                'Etapas de participação',
                 style: TextStyle(
-                  fontFamily: 'DMSerifDisplay',
-                  fontSize: mobile ? 42 : 54,
-                  height: 1.12,
+                  fontFamily: 'Inter',
+                  fontSize: mobile ? 25 : 32,
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
                   color: _ink,
                 ),
               ),
               const SizedBox(height: 16),
-               ConstrainedBox(
+              ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 650),
                 child: Text(
-                  'Veja as etapas para começar a participar do programa e utilizar os recursos da plataforma.',
+                  'O processo inclui cadastro, matrícula em uma turma, participação nos encontros e acompanhamento de metas.',
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 15,
+                    fontSize: 13,
                     height: 1.7,
                     color: _body,
                   ),
@@ -1124,21 +1147,17 @@ final benefits = [
                   final columns = available >= 1050
                       ? 4
                       : available >= 620
-                          ? 2
-                          : 1;
+                      ? 2
+                      : 1;
                   final gap = 16.0;
-                  final cardWidth =
-                      (available - gap * (columns - 1)) / columns;
+                  final cardWidth = (available - gap * (columns - 1)) / columns;
 
                   return Wrap(
                     spacing: gap,
                     runSpacing: gap,
                     children: [
                       for (int i = 0; i < steps.length; i++)
-                        SizedBox(
-                          width: cardWidth,
-                          child: _stepCard(steps[i]),
-                        ),
+                        SizedBox(width: cardWidth, child: _stepCard(steps[i])),
                     ],
                   );
                 },
@@ -1168,8 +1187,9 @@ final benefits = [
               Text(
                 step.number,
                 style: TextStyle(
-                  fontFamily: 'DMSerifDisplay',
-                  fontSize: 39,
+                  fontFamily: 'Inter',
+                  fontSize: 30,
+                  fontWeight: FontWeight.w600,
                   color: step.accent,
                 ),
               ),
@@ -1180,11 +1200,7 @@ final benefits = [
                   color: step.background,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(
-                  step.icon,
-                  size: 23,
-                  color: step.accent,
-                ),
+                child: Icon(step.icon, size: 23, color: step.accent),
               ),
             ],
           ),
@@ -1198,8 +1214,8 @@ final benefits = [
           Text(
             step.title,
             style: const TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 17,
+              fontFamily: 'Inter',
+              fontSize: 18,
               fontWeight: FontWeight.w600,
               color: _ink,
             ),
@@ -1227,24 +1243,17 @@ final benefits = [
     return Container(
       width: double.infinity,
       color: _white,
-      padding: EdgeInsets.fromLTRB(
-        padding,
-        0,
-        padding,
-        mobile ? 72 : 110,
-      ),
+      padding: EdgeInsets.fromLTRB(padding, 0, padding, mobile ? 72 : 110),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1320),
+          constraints: const BoxConstraints(maxWidth: 1600),
           child: Container(
             width: double.infinity,
             padding: EdgeInsets.all(mobile ? 28 : 58),
             decoration: BoxDecoration(
               color: _blue,
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: const Color(0xFFC8DFEE),
-              ),
+              border: Border.all(color: const Color(0xFFC8DFEE)),
             ),
             child: mobile
                 ? Column(
@@ -1292,11 +1301,7 @@ final benefits = [
         color: _white.withValues(alpha: 0.65),
         borderRadius: BorderRadius.circular(22),
       ),
-      child: const Icon(
-        Icons.how_to_reg_outlined,
-        size: 35,
-        color: _blueDark,
-      ),
+      child: const Icon(Icons.how_to_reg_outlined, size: 35, color: _blueDark),
     );
   }
 
@@ -1304,28 +1309,21 @@ final benefits = [
     return const _FinalText();
   }
 
-  Widget _sectionLabel(
-    String number,
-    String label,
-    Color accent,
-  ) {
+  Widget _sectionLabel(String number, String label, Color accent) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           number,
           style: TextStyle(
-            fontFamily: 'DMSerifDisplay',
-            fontSize: 22,
+            fontFamily: 'Inter',
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
             color: accent,
           ),
         ),
         const SizedBox(width: 12),
-        Container(
-          width: 25,
-          height: 1,
-          color: accent.withValues(alpha: 0.45),
-        ),
+        Container(width: 25, height: 1, color: accent.withValues(alpha: 0.45)),
         const SizedBox(width: 12),
         Flexible(
           child: Text(
@@ -1351,10 +1349,7 @@ final benefits = [
     Color border,
   ) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(30),
@@ -1404,10 +1399,7 @@ final benefits = [
           backgroundColor: background,
           foregroundColor: _white,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 20,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -1423,13 +1415,8 @@ final benefits = [
       style: OutlinedButton.styleFrom(
         foregroundColor: _ink,
         side: const BorderSide(color: _mintBorder),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 24,
-          vertical: 20,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: style,
       ),
     );
@@ -1446,10 +1433,11 @@ class _FinalText extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Quer participar do Desfumo?',
+          'Cadastro no programa',
           style: TextStyle(
-            fontFamily: 'DMSerifDisplay',
-            fontSize: 34,
+            fontFamily: 'Inter',
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
             height: 1.15,
             color: Color(0xFF333333),
           ),
@@ -1509,77 +1497,95 @@ class _StepData {
 class _SobrePatternPainter extends CustomPainter {
   const _SobrePatternPainter();
 
+  void _drawGroup(
+    Canvas canvas,
+    Offset center,
+    double side,
+    double rotation,
+    Color color,
+    int layers,
+  ) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(rotation);
+
+    final fill = Paint()
+      ..color = color.withValues(alpha: 0.045)
+      ..style = PaintingStyle.fill;
+
+    final stroke = Paint()
+      ..color = color.withValues(alpha: 0.19)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+
+    for (var i = 0; i < layers; i++) {
+      final dimension = side * (1 - i * 0.19);
+
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: dimension,
+          height: dimension,
+        ),
+        Radius.circular(dimension * 0.12),
+      );
+
+      if (i == 0) {
+        canvas.drawRRect(rect, fill);
+      }
+
+      canvas.drawRRect(rect, stroke);
+    }
+
+    canvas.restore();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final shapes = [
-      _PatternSquare(
-        0.025,
-        0.10,
-        95,
-        -0.12,
-        const Color(0xFFD9F0E6),
-      ),
-      _PatternSquare(
-        0.18,
-        0.80,
-        68,
-        0.17,
-        const Color(0xFFF2D9CC),
-      ),
-      _PatternSquare(
-        0.48,
-        0.08,
-        45,
-        -0.08,
-        const Color(0xFFE8E5F4),
-      ),
-      _PatternSquare(
-        0.85,
-        0.04,
-        110,
-        0.15,
-        const Color(0xFFE1EDF6),
-      ),
-      _PatternSquare(
-        0.94,
-        0.72,
-        85,
-        -0.19,
-        const Color(0xFFD9F0E6),
-      ),
-      _PatternSquare(
-        0.57,
-        0.90,
-        58,
-        0.12,
-        const Color(0xFFE8E5F4),
-      ),
-    ];
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
 
-    for (final shape in shapes) {
-      canvas.save();
-      canvas.translate(
-        size.width * shape.x,
-        size.height * shape.y,
+    final mobile = size.width < 768;
+
+    _drawGroup(
+      canvas,
+      Offset(size.width * 0.02, size.height * 0.08),
+      mobile ? 210 : 340,
+      -0.24,
+      const Color(0xFF8E7FBF),
+      3,
+    );
+
+    _drawGroup(
+      canvas,
+      Offset(size.width * 0.94, size.height * 0.13),
+      mobile ? 260 : 440,
+      0.28,
+      const Color(0xFF7AA5D8),
+      4,
+    );
+
+    _drawGroup(
+      canvas,
+      Offset(size.width * 0.24, size.height * 1.02),
+      mobile ? 230 : 360,
+      0.35,
+      const Color(0xFFC97B63),
+      3,
+    );
+
+    if (!mobile) {
+      _drawGroup(
+        canvas,
+        Offset(size.width * 0.99, size.height * 0.94),
+        390,
+        -0.32,
+        const Color(0xFF4A9C82),
+        4,
       );
-      canvas.rotate(shape.rotation);
-
-      final rect = Rect.fromCenter(
-        center: Offset.zero,
-        width: shape.side,
-        height: shape.side,
-      );
-
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          rect,
-          Radius.circular(shape.side * 0.18),
-        ),
-        Paint()..color = shape.color.withValues(alpha: 0.52),
-      );
-
-      canvas.restore();
     }
+
+    canvas.restore();
   }
 
   @override
@@ -1591,71 +1597,67 @@ class _SobrePatternPainter extends CustomPainter {
 class _DoctorBackgroundPainter extends CustomPainter {
   const _DoctorBackgroundPainter();
 
+  void _drawSquares(
+    Canvas canvas,
+    Offset center,
+    double side,
+    double rotation,
+    Color color,
+  ) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(rotation);
+
+    final stroke = Paint()
+      ..color = color.withValues(alpha: 0.38)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    for (var i = 0; i < 3; i++) {
+      final dimension = side * (1 - i * 0.23);
+
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: dimension,
+            height: dimension,
+          ),
+          Radius.circular(dimension * 0.13),
+        ),
+        stroke,
+      );
+    }
+
+    canvas.restore();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final whitePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.23);
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
 
-    final mintPaint = Paint()
-      ..color = const Color(0xFF8CD4B9).withValues(alpha: 0.25);
-
-    canvas.drawCircle(
-      Offset(size.width * 0.57, size.height * 0.42),
-      size.width * 0.36,
-      whitePaint,
+    _drawSquares(
+      canvas,
+      Offset(size.width * 0.68, size.height * 0.35),
+      size.width * 0.95,
+      0.25,
+      Colors.white,
     );
 
-    canvas.drawCircle(
-      Offset(size.width * 0.90, size.height * 0.10),
-      size.width * 0.23,
-      mintPaint,
+    _drawSquares(
+      canvas,
+      Offset(size.width * 0.12, size.height * 0.90),
+      size.width * 0.60,
+      -0.24,
+      const Color(0xFF8CD4B9),
     );
 
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * 0.08,
-          size.height * 0.17,
-          size.width * 0.18,
-          size.width * 0.18,
-        ),
-        const Radius.circular(20),
-      ),
-      whitePaint,
-    );
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * 0.69,
-          size.height * 0.72,
-          size.width * 0.20,
-          size.width * 0.20,
-        ),
-        const Radius.circular(23),
-      ),
-      mintPaint,
-    );
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _DoctorBackgroundPainter oldDelegate) {
     return false;
   }
-}
-
-class _PatternSquare {
-  final double x;
-  final double y;
-  final double side;
-  final double rotation;
-  final Color color;
-
-  const _PatternSquare(
-    this.x,
-    this.y,
-    this.side,
-    this.rotation,
-    this.color,
-  );
 }

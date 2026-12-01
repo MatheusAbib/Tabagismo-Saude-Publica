@@ -1,4 +1,4 @@
-
+import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
@@ -8,19 +8,18 @@ class AdminEnfermeirasWidget extends StatefulWidget {
   const AdminEnfermeirasWidget({super.key});
 
   @override
-  State<AdminEnfermeirasWidget> createState() =>
-      _AdminEnfermeirasWidgetState();
+  State<AdminEnfermeirasWidget> createState() => _AdminEnfermeirasWidgetState();
 }
 
 class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
-  static const Color _background = Color(0xFFFFFDF9);
+  static const Color _background = Color(0xFFF7F8FA);
   static const Color _surface = Colors.white;
-  static const Color _border = Color(0xFFE6E5DF);
-  static const Color _primary = Color(0xFF30383E);
-  static const Color _secondary = Color(0xFF758087);
+  static const Color _border = Color(0xFFE4E0D6);
+  static const Color _primary = Color(0xFF333333);
+  static const Color _secondary = Color(0xFF667078);
   static const Color _accent = Color(0xFF426E8C);
   static const Color _accentSoft = Color(0xFFEAF2F7);
-  static const Color _success = Color(0xFF397C69);
+  static const Color _success = Color(0xFF2F7A63);
   static const Color _danger = Color(0xFFC65D47);
 
   final TextEditingController _searchController = TextEditingController();
@@ -77,10 +76,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
         _atualizando = false;
       });
 
-      ToastService.showError(
-        context,
-        'Erro ao carregar dados: $e',
-      );
+      ToastService.showError(context, 'Erro ao carregar dados: $e');
     }
   }
 
@@ -136,19 +132,16 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
       grupo.sort(
         (a, b) => (a['nome_completo']?.toString() ?? '')
             .toLowerCase()
-            .compareTo(
-              (b['nome_completo']?.toString() ?? '').toLowerCase(),
-            ),
+            .compareTo((b['nome_completo']?.toString() ?? '').toLowerCase()),
       );
     }
 
     return Map.fromEntries(
-      grupos.entries.toList()
-        ..sort(
-          (a, b) => _getUpaNome(a.key)
-              .toLowerCase()
-              .compareTo(_getUpaNome(b.key).toLowerCase()),
-        ),
+      grupos.entries.toList()..sort(
+        (a, b) => _getUpaNome(
+          a.key,
+        ).toLowerCase().compareTo(_getUpaNome(b.key).toLowerCase()),
+      ),
     );
   }
 
@@ -176,17 +169,10 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
         color: _accent,
         fontWeight: FontWeight.w600,
       ),
-      prefixIcon: Icon(
-        icon,
-        color: _secondary,
-        size: 19,
-      ),
+      prefixIcon: Icon(icon, color: _secondary, size: 19),
       filled: true,
-      fillColor: _surface,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 16,
-      ),
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: _border),
@@ -197,10 +183,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(
-          color: _accent,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: _accent, width: 1.5),
       ),
     );
   }
@@ -212,7 +195,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
         const Text(
           'Enfermeiras',
           style: TextStyle(
-            fontFamily: 'Poppins',
+            fontFamily: 'Inter',
             fontSize: 25,
             fontWeight: FontWeight.w600,
             color: _primary,
@@ -232,22 +215,14 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
 
     final button = ElevatedButton.icon(
       onPressed: () => _abrirModalEnfermeira(),
-      icon: const Icon(
-        Icons.add_rounded,
-        size: 18,
-      ),
+      icon: const Icon(Icons.add_rounded, size: 18),
       label: const Text('Nova enfermeira'),
       style: ElevatedButton.styleFrom(
         backgroundColor: _accent,
         foregroundColor: Colors.white,
         elevation: 0,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 15,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
           fontSize: 12,
@@ -259,11 +234,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
     if (isMobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          heading,
-          const SizedBox(height: 17),
-          button,
-        ],
+        children: [heading, const SizedBox(height: 17), button],
       );
     }
 
@@ -276,10 +247,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
     );
   }
 
-  Widget _buildSummary(
-    int totalFiltrado,
-    int unidadesComEnfermeiras,
-  ) {
+  Widget _buildSummary(int totalFiltrado, int unidadesComEnfermeiras) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 520;
@@ -351,11 +319,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
               color: color.withOpacity(0.09),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(
-              icon,
-              color: color,
-              size: 20,
-            ),
+            child: Icon(icon, color: color, size: 20),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -365,8 +329,8 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                 Text(
                   value,
                   style: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 22,
+                    fontFamily: 'Inter',
+                    fontSize: 24,
                     fontWeight: FontWeight.w600,
                     color: _primary,
                   ),
@@ -423,7 +387,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
               )
             : null,
         filled: true,
-        fillColor: _surface,
+        fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
@@ -479,7 +443,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                   child: Text(
                     nomeUnidade,
                     style: const TextStyle(
-                      fontFamily: 'Poppins',
+                      fontFamily: 'Inter',
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: _primary,
@@ -528,9 +492,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
   Widget _buildEnfermeiraCard(Map<String, dynamic> enfermeira) {
     final nome = enfermeira['nome_completo']?.toString() ?? '-';
     final email = enfermeira['email']?.toString() ?? '-';
-    final cpf = _formatarCpf(
-      enfermeira['cpf']?.toString() ?? '',
-    );
+    final cpf = _formatarCpf(enfermeira['cpf']?.toString() ?? '');
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -594,14 +556,9 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              onPressed: () => _abrirModalEnfermeira(
-                enfermeira: enfermeira,
-              ),
+              onPressed: () => _abrirModalEnfermeira(enfermeira: enfermeira),
               tooltip: 'Editar enfermeira',
-              icon: const Icon(
-                Icons.edit_outlined,
-                size: 19,
-              ),
+              icon: const Icon(Icons.edit_outlined, size: 19),
               color: _accent,
               style: IconButton.styleFrom(
                 backgroundColor: _accentSoft,
@@ -612,14 +569,9 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
             ),
             const SizedBox(width: 5),
             IconButton(
-              onPressed: () => _confirmarDeletarEnfermeira(
-                enfermeira,
-              ),
+              onPressed: () => _confirmarDeletarEnfermeira(enfermeira),
               tooltip: 'Excluir enfermeira',
-              icon: const Icon(
-                Icons.delete_outline_rounded,
-                size: 19,
-              ),
+              icon: const Icon(Icons.delete_outline_rounded, size: 19),
               color: _danger,
               style: IconButton.styleFrom(
                 backgroundColor: const Color(0xFFFBEDE9),
@@ -644,10 +596,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                   children: [
                     info,
                     const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: actions,
-                    ),
+                    Align(alignment: Alignment.centerRight, child: actions),
                   ],
                 )
               : Row(
@@ -665,10 +614,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 45,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 45),
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(15),
@@ -693,7 +639,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
           const Text(
             'Nenhuma enfermeira encontrada',
             style: TextStyle(
-              fontFamily: 'Poppins',
+              fontFamily: 'Inter',
               fontSize: 15,
               fontWeight: FontWeight.w600,
               color: _primary,
@@ -718,19 +664,17 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
     required String title,
     required String message,
   }) {
-    return showDialog<bool>(
+    return showBlurDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return Dialog(
-          backgroundColor: _surface,
+          backgroundColor: const Color(0xFFFFFDF9),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(17),
             side: const BorderSide(color: _border),
           ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 420,
-            ),
+            constraints: const BoxConstraints(maxWidth: 420),
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -754,7 +698,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                     title,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontFamily: 'Poppins',
+                      fontFamily: 'Inter',
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
                       color: _primary,
@@ -776,14 +720,11 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () =>
-                              Navigator.pop(dialogContext, false),
+                          onPressed: () => Navigator.pop(dialogContext, false),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: _secondary,
                             side: const BorderSide(color: _border),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 13,
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -794,15 +735,12 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: () =>
-                              Navigator.pop(dialogContext, true),
+                          onPressed: () => Navigator.pop(dialogContext, true),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _danger,
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 13,
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -848,16 +786,11 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
     } catch (e) {
       if (!mounted) return;
 
-      ToastService.showError(
-        context,
-        'Erro ao excluir enfermeira: $e',
-      );
+      ToastService.showError(context, 'Erro ao excluir enfermeira: $e');
     }
   }
 
-  Future<void> _abrirModalEnfermeira({
-    Map<String, dynamic>? enfermeira,
-  }) async {
+  Future<void> _abrirModalEnfermeira({Map<String, dynamic>? enfermeira}) async {
     final isEditing = enfermeira != null;
 
     final nomeController = TextEditingController(
@@ -941,23 +874,20 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
         .toList();
 
     if (upaIdSelecionado != null &&
-        !upasDisponiveis.any(
-          (upa) => _toInt(upa['id']) == upaIdSelecionado,
-        )) {
+        !upasDisponiveis.any((upa) => _toInt(upa['id']) == upaIdSelecionado)) {
       upaIdSelecionado = null;
     }
 
-    await showDialog<void>(
+    await showBlurDialog<void>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) {
-            final canSave =
-                isFormValid() && (!isEditing || hasChanges());
+            final canSave = isFormValid() && (!isEditing || hasChanges());
 
             return Dialog(
-              backgroundColor: _surface,
+              backgroundColor: const Color(0xFFFFFDF9),
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
                 vertical: 20,
@@ -969,19 +899,13 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: 510,
-                  maxHeight:
-                      MediaQuery.of(dialogContext).size.height * 0.9,
+                  maxHeight: MediaQuery.of(dialogContext).size.height * 0.9,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        22,
-                        20,
-                        16,
-                        17,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(22, 20, 16, 17),
                       child: Row(
                         children: [
                           Container(
@@ -1002,15 +926,14 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   isEditing
                                       ? 'Editar enfermeira'
                                       : 'Nova enfermeira',
                                   style: const TextStyle(
-                                    fontFamily: 'Poppins',
+                                    fontFamily: 'Inter',
                                     fontSize: 17,
                                     fontWeight: FontWeight.w600,
                                     color: _primary,
@@ -1034,25 +957,18 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                             onPressed: isLoading
                                 ? null
                                 : () => Navigator.pop(dialogContext),
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              size: 20,
-                            ),
+                            icon: const Icon(Icons.close_rounded, size: 20),
                             color: _secondary,
                           ),
                         ],
                       ),
                     ),
-                    const Divider(
-                      height: 1,
-                      color: _border,
-                    ),
+                    const Divider(height: 1, color: _border),
                     Flexible(
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(22),
                         child: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
                               'DADOS PESSOAIS',
@@ -1068,10 +984,8 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                             TextField(
                               controller: nomeController,
                               enabled: !isLoading,
-                              textCapitalization:
-                                  TextCapitalization.words,
-                              onChanged: (_) =>
-                                  setDialogState(() {}),
+                              textCapitalization: TextCapitalization.words,
+                              onChanged: (_) => setDialogState(() {}),
                               decoration: _inputDecoration(
                                 label: 'Nome completo',
                                 icon: Icons.person_outline_rounded,
@@ -1082,8 +996,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                               controller: cpfController,
                               enabled: !isLoading,
                               keyboardType: TextInputType.number,
-                              onChanged: (_) =>
-                                  setDialogState(() {}),
+                              onChanged: (_) => setDialogState(() {}),
                               decoration: _inputDecoration(
                                 label: 'CPF',
                                 icon: Icons.badge_outlined,
@@ -1093,10 +1006,8 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                             TextField(
                               controller: emailController,
                               enabled: !isLoading,
-                              keyboardType:
-                                  TextInputType.emailAddress,
-                              onChanged: (_) =>
-                                  setDialogState(() {}),
+                              keyboardType: TextInputType.emailAddress,
+                              onChanged: (_) => setDialogState(() {}),
                               decoration: _inputDecoration(
                                 label: 'E-mail',
                                 icon: Icons.mail_outline_rounded,
@@ -1107,8 +1018,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                               controller: telefoneController,
                               enabled: !isLoading,
                               keyboardType: TextInputType.phone,
-                              onChanged: (_) =>
-                                  setDialogState(() {}),
+                              onChanged: (_) => setDialogState(() {}),
                               decoration: _inputDecoration(
                                 label: 'Telefone',
                                 icon: Icons.phone_outlined,
@@ -1160,29 +1070,29 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                               controller: senhaController,
                               enabled: !isLoading,
                               obscureText: !mostrarSenha,
-                              onChanged: (_) =>
-                                  setDialogState(() {}),
-                              decoration: _inputDecoration(
-                                label: isEditing
-                                    ? 'Nova senha (opcional)'
-                                    : 'Senha',
-                                icon: Icons.lock_outline_rounded,
-                              ).copyWith(
-                                suffixIcon: IconButton(
-                                  onPressed: () {
-                                    setDialogState(() {
-                                      mostrarSenha = !mostrarSenha;
-                                    });
-                                  },
-                                  icon: Icon(
-                                    mostrarSenha
-                                        ? Icons.visibility_off_outlined
-                                        : Icons.visibility_outlined,
-                                    size: 19,
-                                    color: _secondary,
+                              onChanged: (_) => setDialogState(() {}),
+                              decoration:
+                                  _inputDecoration(
+                                    label: isEditing
+                                        ? 'Nova senha (opcional)'
+                                        : 'Senha',
+                                    icon: Icons.lock_outline_rounded,
+                                  ).copyWith(
+                                    suffixIcon: IconButton(
+                                      onPressed: () {
+                                        setDialogState(() {
+                                          mostrarSenha = !mostrarSenha;
+                                        });
+                                      },
+                                      icon: Icon(
+                                        mostrarSenha
+                                            ? Icons.visibility_off_outlined
+                                            : Icons.visibility_outlined,
+                                        size: 19,
+                                        color: _secondary,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
                             ),
                             if (isEditing) ...[
                               const SizedBox(height: 9),
@@ -1199,10 +1109,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                         ),
                       ),
                     ),
-                    const Divider(
-                      height: 1,
-                      color: _border,
-                    ),
+                    const Divider(height: 1, color: _border),
                     Padding(
                       padding: const EdgeInsets.all(18),
                       child: Row(
@@ -1211,8 +1118,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                             child: OutlinedButton(
                               onPressed: isLoading
                                   ? null
-                                  : () =>
-                                      Navigator.pop(dialogContext),
+                                  : () => Navigator.pop(dialogContext),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: _secondary,
                                 side: const BorderSide(color: _border),
@@ -1220,8 +1126,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                                   vertical: 14,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
                               child: const Text('Cancelar'),
@@ -1239,10 +1144,9 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
 
                                       try {
                                         final dados = <String, dynamic>{
-                                          'nomeCompleto':
-                                              nomeController.text.trim(),
-                                          'email':
-                                              emailController.text.trim(),
+                                          'nomeCompleto': nomeController.text
+                                              .trim(),
+                                          'email': emailController.text.trim(),
                                           'telefone': _somenteNumeros(
                                             telefoneController.text,
                                           ),
@@ -1253,23 +1157,22 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                                         };
 
                                         if (isEditing) {
-                                          if (senhaController
-                                              .text.isNotEmpty) {
+                                          if (senhaController.text.isNotEmpty) {
                                             dados['senha'] =
                                                 senhaController.text;
                                           }
 
                                           await AuthService()
                                               .atualizarEnfermeira(
-                                            enfermeira['id'],
+                                                enfermeira['id'],
+                                                dados,
+                                              );
+                                        } else {
+                                          dados['senha'] = senhaController.text;
+
+                                          await AuthService().criarEnfermeira(
                                             dados,
                                           );
-                                        } else {
-                                          dados['senha'] =
-                                              senhaController.text;
-
-                                          await AuthService()
-                                              .criarEnfermeira(dados);
                                         }
 
                                         if (!dialogContext.mounted) {
@@ -1329,16 +1232,16 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: _accent,
                                 foregroundColor: Colors.white,
-                                disabledBackgroundColor:
-                                    _accent.withOpacity(0.35),
+                                disabledBackgroundColor: _accent.withOpacity(
+                                  0.35,
+                                ),
                                 disabledForegroundColor: Colors.white,
                                 elevation: 0,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 14,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
                               child: isLoading
@@ -1386,10 +1289,10 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
     final search = _searchQuery.trim().toLowerCase();
 
     final enfermeirasFiltradas = _enfermeiras.where((enfermeira) {
-      final nome =
-          enfermeira['nome_completo']?.toString().toLowerCase() ?? '';
+      final nome = enfermeira['nome_completo']?.toString().toLowerCase() ?? '';
 
-      final unidade = enfermeira['upa_nome']?.toString().toLowerCase() ??
+      final unidade =
+          enfermeira['upa_nome']?.toString().toLowerCase() ??
           _getUpaNome(_toInt(enfermeira['upa_id'])).toLowerCase();
 
       return nome.contains(search) || unidade.contains(search);
@@ -1405,10 +1308,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
 
     if (_carregando) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: _accent,
-          strokeWidth: 2.5,
-        ),
+        child: CircularProgressIndicator(color: _accent, strokeWidth: 2.5),
       );
     }
 
@@ -1418,9 +1318,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
 
         return RefreshIndicator(
           color: _accent,
-          onRefresh: () => _carregarDados(
-            mostrarLoading: false,
-          ),
+          onRefresh: () => _carregarDados(mostrarLoading: false),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.symmetric(
@@ -1429,9 +1327,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 1360,
-                ),
+                constraints: const BoxConstraints(maxWidth: 1360),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1452,7 +1348,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                                 ? 'Enfermeiras cadastradas'
                                 : 'Resultados da pesquisa',
                             style: const TextStyle(
-                              fontFamily: 'Poppins',
+                              fontFamily: 'Inter',
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: _primary,
@@ -1487,9 +1383,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                     else
                       for (final entry in grupos.entries)
                         _buildGroup(
-                          _getUpaNome(
-                            entry.key == 0 ? null : entry.key,
-                          ),
+                          _getUpaNome(entry.key == 0 ? null : entry.key),
                           entry.value,
                         ),
                     const SizedBox(height: 20),

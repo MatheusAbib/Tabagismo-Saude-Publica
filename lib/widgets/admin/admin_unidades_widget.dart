@@ -1,4 +1,4 @@
-
+import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
@@ -14,14 +14,14 @@ class AdminUPAsWidget extends StatefulWidget {
 }
 
 class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
-  static const Color _background = Color(0xFFFFFDF9);
+  static const Color _background = Color(0xFFF7F8FA);
   static const Color _surface = Colors.white;
-  static const Color _border = Color(0xFFE6E5DF);
-  static const Color _primary = Color(0xFF30383E);
-  static const Color _secondary = Color(0xFF758087);
+  static const Color _border = Color(0xFFE4E0D6);
+  static const Color _primary = Color(0xFF333333);
+  static const Color _secondary = Color(0xFF667078);
   static const Color _accent = Color(0xFF426E8C);
   static const Color _accentSoft = Color(0xFFEAF2F7);
-  static const Color _success = Color(0xFF397C69);
+  static const Color _success = Color(0xFF2F7A63);
   static const Color _danger = Color(0xFFC65D47);
 
   final TextEditingController _searchController = TextEditingController();
@@ -140,9 +140,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
       if (!mounted || request != _requestVersion) return;
 
       setState(() {
-        _upas = List<Map<String, dynamic>>.from(
-          response['upas'] ?? [],
-        );
+        _upas = List<Map<String, dynamic>>.from(response['upas'] ?? []);
         _enfermeiras = List<Map<String, dynamic>>.from(enfermeiras);
         _totalPages = _toInt(response['totalPages']);
         _totalUPAs = _toInt(response['total']);
@@ -213,18 +211,11 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     }
 
     if (funcionamento.contains('Segunda, Quarta e Sexta')) {
-      return [
-        'Segunda-feira',
-        'Quarta-feira',
-        'Sexta-feira',
-      ];
+      return ['Segunda-feira', 'Quarta-feira', 'Sexta-feira'];
     }
 
     if (funcionamento.contains('Terça e Quinta')) {
-      return [
-        'Terça-feira',
-        'Quinta-feira',
-      ];
+      return ['Terça-feira', 'Quinta-feira'];
     }
 
     return _diasSemana.take(6).toList();
@@ -255,11 +246,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     }).toList();
   }
 
-  InputDecoration _decoration(
-    String label,
-    IconData icon, {
-    String? hint,
-  }) {
+  InputDecoration _decoration(String label, IconData icon, {String? hint}) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
@@ -280,11 +267,8 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
       ),
       prefixIcon: Icon(icon, color: _secondary, size: 19),
       filled: true,
-      fillColor: _surface,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 16,
-      ),
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: _border),
@@ -328,7 +312,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
         Text(
           titulo,
           style: const TextStyle(
-            fontFamily: 'Poppins',
+            fontFamily: 'Inter',
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: _primary,
@@ -374,13 +358,8 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
         disabledBackgroundColor: _accent.withOpacity(0.35),
         disabledForegroundColor: Colors.white,
         elevation: 0,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 15,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
           fontSize: 12,
@@ -405,11 +384,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
       ),
       child: Row(
         children: [
-          _icone(
-            icon,
-            color: color,
-            background: color.withOpacity(0.09),
-          ),
+          _icone(icon, color: color, background: color.withOpacity(0.09)),
           const SizedBox(width: 13),
           Expanded(
             child: Column(
@@ -418,8 +393,8 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                 Text(
                   valor,
                   style: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 22,
+                    fontFamily: 'Inter',
+                    fontSize: 24,
                     fontWeight: FontWeight.w600,
                     color: _primary,
                   ),
@@ -492,7 +467,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
         const Text(
           'Unidades de Saúde',
           style: TextStyle(
-            fontFamily: 'Poppins',
+            fontFamily: 'Inter',
             fontSize: 25,
             fontWeight: FontWeight.w600,
             color: _primary,
@@ -519,11 +494,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     if (mobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          titulo,
-          const SizedBox(height: 17),
-          botao,
-        ],
+        children: [titulo, const SizedBox(height: 17), botao],
       );
     }
 
@@ -539,23 +510,24 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
   Widget _buildPesquisa() {
     return TextField(
       controller: _searchController,
-      decoration: _decoration(
-        'Pesquisar unidades',
-        Icons.search_rounded,
-        hint: 'Buscar por nome, endereço ou cidade...',
-      ).copyWith(
-        suffixIcon: _searchQuery.isNotEmpty
-            ? IconButton(
-                tooltip: 'Limpar pesquisa',
-                onPressed: _searchController.clear,
-                icon: const Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: _secondary,
-                ),
-              )
-            : null,
-      ),
+      decoration:
+          _decoration(
+            'Pesquisar unidades',
+            Icons.search_rounded,
+            hint: 'Buscar por nome, endereço ou cidade...',
+          ).copyWith(
+            suffixIcon: _searchQuery.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Limpar pesquisa',
+                    onPressed: _searchController.clear,
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: _secondary,
+                    ),
+                  )
+                : null,
+          ),
     );
   }
 
@@ -581,10 +553,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
           final conteudo = Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _icone(
-                Icons.local_hospital_outlined,
-                size: mobile ? 40 : 46,
-              ),
+              _icone(Icons.local_hospital_outlined, size: mobile ? 40 : 46),
               const SizedBox(width: 13),
               Expanded(
                 child: Column(
@@ -593,32 +562,20 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                     Text(
                       nome,
                       style: const TextStyle(
-                        fontFamily: 'Poppins',
+                        fontFamily: 'Inter',
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: _primary,
                       ),
                     ),
                     const SizedBox(height: 9),
-                    _linhaInformacao(
-                      Icons.location_on_outlined,
-                      endereco,
-                    ),
+                    _linhaInformacao(Icons.location_on_outlined, endereco),
                     const SizedBox(height: 6),
-                    _linhaInformacao(
-                      Icons.location_city_outlined,
-                      cidade,
-                    ),
+                    _linhaInformacao(Icons.location_city_outlined, cidade),
                     const SizedBox(height: 6),
-                    _linhaInformacao(
-                      Icons.phone_outlined,
-                      telefone,
-                    ),
+                    _linhaInformacao(Icons.phone_outlined, telefone),
                     const SizedBox(height: 6),
-                    _linhaInformacao(
-                      Icons.schedule_outlined,
-                      horario,
-                    ),
+                    _linhaInformacao(Icons.schedule_outlined, horario),
                   ],
                 ),
               ),
@@ -662,10 +619,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                 const SizedBox(height: 15),
                 const Divider(height: 1, color: _border),
                 const SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: acoes,
-                ),
+                Align(alignment: Alignment.centerRight, child: acoes),
               ],
             );
           }
@@ -717,9 +671,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
       color: color,
       style: IconButton.styleFrom(
         backgroundColor: background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(9),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
       ),
     );
   }
@@ -747,10 +699,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
           ),
           const SizedBox(width: 13),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 10,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: _accentSoft,
               borderRadius: BorderRadius.circular(9),
@@ -787,10 +736,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
   Widget _buildVazio() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 45,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 45),
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(14),
@@ -803,7 +749,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
           const Text(
             'Nenhuma unidade encontrada',
             style: TextStyle(
-              fontFamily: 'Poppins',
+              fontFamily: 'Inter',
               fontSize: 15,
               fontWeight: FontWeight.w600,
               color: _primary,
@@ -825,11 +771,11 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
   }
 
   Future<bool> _confirmarExclusao(String nome) async {
-    final resultado = await showDialog<bool>(
+    final resultado = await showBlurDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return Dialog(
-          backgroundColor: _surface,
+          backgroundColor: const Color(0xFFFFFDF9),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: const BorderSide(color: _border),
@@ -851,7 +797,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                   const Text(
                     'Excluir unidade',
                     style: TextStyle(
-                      fontFamily: 'Poppins',
+                      fontFamily: 'Inter',
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
                       color: _primary,
@@ -873,14 +819,11 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () =>
-                              Navigator.pop(dialogContext, false),
+                          onPressed: () => Navigator.pop(dialogContext, false),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: _secondary,
                             side: const BorderSide(color: _border),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 13,
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
                           ),
                           child: const Text('Cancelar'),
                         ),
@@ -888,15 +831,12 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: () =>
-                              Navigator.pop(dialogContext, true),
+                          onPressed: () => Navigator.pop(dialogContext, true),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _danger,
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 13,
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
                           ),
                           child: const Text('Excluir'),
                         ),
@@ -914,12 +854,8 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     return resultado == true;
   }
 
-  Future<void> _confirmarDeletarUPA(
-    Map<String, dynamic> upa,
-  ) async {
-    final confirmado = await _confirmarExclusao(
-      _texto(upa['nome']),
-    );
+  Future<void> _confirmarDeletarUPA(Map<String, dynamic> upa) async {
+    final confirmado = await _confirmarExclusao(_texto(upa['nome']));
 
     if (!confirmado || !mounted) return;
 
@@ -928,38 +864,30 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
 
       if (!mounted) return;
 
-      ToastService.showSuccess(
-        context,
-        'Unidade excluída com sucesso!',
-      );
+      ToastService.showSuccess(context, 'Unidade excluída com sucesso!');
 
       await _carregarDados();
     } catch (e) {
       if (!mounted) return;
 
-      ToastService.showError(
-        context,
-        'Erro ao excluir unidade: $e',
-      );
+      ToastService.showError(context, 'Erro ao excluir unidade: $e');
     }
   }
 
-  Future<void> _abrirModalVisualizarUPA(
-    Map<String, dynamic> upa,
-  ) async {
+  Future<void> _abrirModalVisualizarUPA(Map<String, dynamic> upa) async {
     final upaId = _toInt(upa['id']);
 
-    final enfermeiras = _enfermeiras.where(
-      (e) => _toInt(e['upa_id']) == upaId,
-    ).toList();
+    final enfermeiras = _enfermeiras
+        .where((e) => _toInt(e['upa_id']) == upaId)
+        .toList();
 
     final turmasFuture = AuthService().getTurmasPorUPA(upa['id']);
 
-    await showDialog<void>(
+    await showBlurDialog<void>(
       context: context,
       builder: (dialogContext) {
         return Dialog(
-          backgroundColor: _surface,
+          backgroundColor: const Color(0xFFFFFDF9),
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 20,
@@ -986,7 +914,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                         child: Text(
                           _texto(upa['nome']),
                           style: const TextStyle(
-                            fontFamily: 'Poppins',
+                            fontFamily: 'Inter',
                             fontSize: 17,
                             fontWeight: FontWeight.w600,
                             color: _primary,
@@ -1023,14 +951,8 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                 'Endereço',
                                 _texto(upa['endereco']),
                               ),
-                              _detalheLinha(
-                                'CEP',
-                                _formatarCep(upa['cep']),
-                              ),
-                              _detalheLinha(
-                                'Cidade',
-                                _texto(upa['cidade']),
-                              ),
+                              _detalheLinha('CEP', _formatarCep(upa['cep'])),
+                              _detalheLinha('Cidade', _texto(upa['cidade'])),
                               _detalheLinha(
                                 'Telefone',
                                 _formatarTelefone(upa['telefone']),
@@ -1046,8 +968,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                         const SizedBox(height: 23),
                         _tituloSecao(
                           'Turmas disponíveis',
-                          descricao:
-                              'Dias e horários oferecidos pela unidade.',
+                          descricao: 'Dias e horários oferecidos pela unidade.',
                         ),
                         const SizedBox(height: 12),
                         FutureBuilder<dynamic>(
@@ -1077,8 +998,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                               );
                             }
 
-                            final turmas =
-                                List<Map<String, dynamic>>.from(
+                            final turmas = List<Map<String, dynamic>>.from(
                               snapshot.data ?? [],
                             );
 
@@ -1096,14 +1016,8 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                             final agrupadas = <String, List<String>>{};
 
                             for (final turma in turmas) {
-                              final dia = _texto(
-                                turma['dia_semana'],
-                                '',
-                              );
-                              final horario = _texto(
-                                turma['horario'],
-                                '',
-                              );
+                              final dia = _texto(turma['dia_semana'], '');
+                              final horario = _texto(turma['horario'], '');
 
                               agrupadas.putIfAbsent(dia, () => []);
 
@@ -1185,8 +1099,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                 border: Border.all(color: _border),
                               ),
                               child: Row(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   _icone(
                                     Icons.medical_services_outlined,
@@ -1269,11 +1182,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     );
   }
 
-  Widget _detalheLinha(
-    String titulo,
-    String valor, {
-    bool ultimo = false,
-  }) {
+  Widget _detalheLinha(String titulo, String valor, {bool ultimo = false}) {
     return Padding(
       padding: EdgeInsets.only(bottom: ultimo ? 0 : 13),
       child: Row(
@@ -1317,23 +1226,20 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     final cor = !permitido
         ? _secondary
         : selecionado
-            ? _accent
-            : _primary;
+        ? _accent
+        : _primary;
 
     return InkWell(
       onTap: permitido ? onTap : null,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 8,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: !permitido
               ? const Color(0xFFF2F2EF)
               : selecionado
-                  ? _accentSoft
-                  : _surface,
+              ? _accentSoft
+              : _surface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: selecionado && permitido ? _accent : _border,
@@ -1343,11 +1249,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (selecionado && permitido) ...[
-              const Icon(
-                Icons.check_rounded,
-                size: 13,
-                color: _accent,
-              ),
+              const Icon(Icons.check_rounded, size: 13, color: _accent),
               const SizedBox(width: 5),
             ],
             Text(
@@ -1355,8 +1257,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 10,
-                fontWeight:
-                    selecionado ? FontWeight.w600 : FontWeight.w400,
+                fontWeight: selecionado ? FontWeight.w600 : FontWeight.w400,
                 color: cor,
               ),
             ),
@@ -1366,9 +1267,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     );
   }
 
-  Future<void> _abrirModalUPA({
-    Map<String, dynamic>? upa,
-  }) async {
+  Future<void> _abrirModalUPA({Map<String, dynamic>? upa}) async {
     final editando = upa != null;
 
     final nomeController = TextEditingController(
@@ -1406,8 +1305,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
 
       if (separador >= 0) {
         ruaController.text = ruaNumero.substring(0, separador).trim();
-        numeroController.text =
-            ruaNumero.substring(separador + 1).trim();
+        numeroController.text = ruaNumero.substring(separador + 1).trim();
       } else {
         ruaController.text = ruaNumero.trim();
       }
@@ -1451,9 +1349,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     final horarioOriginal = horarioSelecionado;
 
     final turmasOriginais = turmasSelecionadas
-        .map(
-          (t) => '${t['dia_semana']}|${t['horario']}|${t['vagas_totais']}',
-        )
+        .map((t) => '${t['dia_semana']}|${t['horario']}|${t['vagas_totais']}')
         .toSet();
 
     bool carregando = false;
@@ -1475,9 +1371,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
 
     bool houveAlteracoes() {
       final turmasAtuais = turmasSelecionadas
-          .map(
-            (t) => '${t['dia_semana']}|${t['horario']}|${t['vagas_totais']}',
-          )
+          .map((t) => '${t['dia_semana']}|${t['horario']}|${t['vagas_totais']}')
           .toSet();
 
       return nomeController.text.trim() != nomeOriginal ||
@@ -1491,9 +1385,9 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
           !turmasAtuais.containsAll(turmasOriginais);
     }
 
-    await showDialog<void>(
+    await showBlurDialog<void>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (dialogContext, atualizarModal) {
@@ -1516,12 +1410,9 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                 }
 
                 atualizarModal(() {
-                  ruaController.text =
-                      endereco['logradouro']?.toString() ?? '';
-                  bairroController.text =
-                      endereco['bairro']?.toString() ?? '';
-                  cidadeController.text =
-                      endereco['cidade']?.toString() ?? '';
+                  ruaController.text = endereco['logradouro']?.toString() ?? '';
+                  bairroController.text = endereco['bairro']?.toString() ?? '';
+                  cidadeController.text = endereco['cidade']?.toString() ?? '';
                   buscandoCep = false;
                 });
 
@@ -1538,10 +1429,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                   buscandoCep = false;
                 });
 
-                ToastService.showError(
-                  dialogContext,
-                  'Erro ao buscar CEP: $e',
-                );
+                ToastService.showError(dialogContext, 'Erro ao buscar CEP: $e');
               }
             }
 
@@ -1573,10 +1461,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                 };
 
                 if (editando) {
-                  await AuthService().atualizarUPAComTurmas(
-                    upa['id'],
-                    dados,
-                  );
+                  await AuthService().atualizarUPAComTurmas(upa['id'], dados);
                 } else {
                   await AuthService().criarUPAComTurmas(dados);
                 }
@@ -1611,21 +1496,20 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
               }
             }
 
-            final diasPermitidos = _getDiasPermitidos(
-              horarioSelecionado ?? '',
-            );
+            final diasPermitidos = _getDiasPermitidos(horarioSelecionado ?? '');
 
             final horariosPermitidos = _getHorariosPermitidos(
               horarioSelecionado ?? '',
             );
 
-            final podeSalvar = formularioValido() &&
+            final podeSalvar =
+                formularioValido() &&
                 (!editando || houveAlteracoes()) &&
                 !carregando &&
                 !buscandoCep;
 
             return Dialog(
-              backgroundColor: _surface,
+              backgroundColor: const Color(0xFFFFFDF9),
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 16,
@@ -1637,8 +1521,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: 740,
-                  maxHeight:
-                      MediaQuery.of(dialogContext).size.height * 0.94,
+                  maxHeight: MediaQuery.of(dialogContext).size.height * 0.94,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1655,15 +1538,12 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  editando
-                                      ? 'Editar unidade'
-                                      : 'Nova unidade',
+                                  editando ? 'Editar unidade' : 'Nova unidade',
                                   style: const TextStyle(
-                                    fontFamily: 'Poppins',
+                                    fontFamily: 'Inter',
                                     fontSize: 17,
                                     fontWeight: FontWeight.w600,
                                     color: _primary,
@@ -1698,8 +1578,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(20),
                         child: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _tituloSecao('Identificação da unidade'),
                             const SizedBox(height: 15),
@@ -1728,25 +1607,26 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                 atualizarModal(() {});
                                 buscarCep(valor);
                               },
-                              decoration: _decoration(
-                                'CEP',
-                                Icons.pin_drop_outlined,
-                              ).copyWith(
-                                counterText: '',
-                                suffixIcon: buscandoCep
-                                    ? const Padding(
-                                        padding: EdgeInsets.all(14),
-                                        child: SizedBox(
-                                          width: 18,
-                                          height: 18,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: _accent,
-                                          ),
-                                        ),
-                                      )
-                                    : null,
-                              ),
+                              decoration:
+                                  _decoration(
+                                    'CEP',
+                                    Icons.pin_drop_outlined,
+                                  ).copyWith(
+                                    counterText: '',
+                                    suffixIcon: buscandoCep
+                                        ? const Padding(
+                                            padding: EdgeInsets.all(14),
+                                            child: SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: _accent,
+                                              ),
+                                            ),
+                                          )
+                                        : null,
+                                  ),
                             ),
                             const SizedBox(height: 12),
                             LayoutBuilder(
@@ -1754,8 +1634,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                 final rua = TextField(
                                   controller: ruaController,
                                   enabled: !carregando,
-                                  onChanged: (_) =>
-                                      atualizarModal(() {}),
+                                  onChanged: (_) => atualizarModal(() {}),
                                   decoration: _decoration(
                                     'Rua',
                                     Icons.location_on_outlined,
@@ -1766,8 +1645,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                   controller: numeroController,
                                   enabled: !carregando,
                                   keyboardType: TextInputType.number,
-                                  onChanged: (_) =>
-                                      atualizarModal(() {}),
+                                  onChanged: (_) => atualizarModal(() {}),
                                   decoration: _decoration(
                                     'Número',
                                     Icons.numbers_rounded,
@@ -1810,9 +1688,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                               decoration: _decoration(
                                 'Cidade',
                                 Icons.location_city_outlined,
-                              ).copyWith(
-                                fillColor: const Color(0xFFF4F4F1),
-                              ),
+                              ).copyWith(fillColor: const Color(0xFFF4F4F1)),
                             ),
                             const SizedBox(height: 12),
                             TextField(
@@ -1876,23 +1752,22 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                 border: Border.all(color: _border),
                               ),
                               child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   for (final dia in _diasSemana) ...[
                                     Builder(
                                       builder: (context) {
-                                        final permitido =
-                                            diasPermitidos.contains(dia);
+                                        final permitido = diasPermitidos
+                                            .contains(dia);
 
-                                        final quantidade =
-                                            turmasSelecionadas.where(
-                                          (t) => t['dia_semana'] == dia,
-                                        ).length;
+                                        final quantidade = turmasSelecionadas
+                                            .where(
+                                              (t) => t['dia_semana'] == dia,
+                                            )
+                                            .length;
 
                                         return Padding(
-                                          padding:
-                                              const EdgeInsets.symmetric(
+                                          padding: const EdgeInsets.symmetric(
                                             vertical: 10,
                                           ),
                                           child: Column(
@@ -1904,9 +1779,8 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                                   Icon(
                                                     permitido
                                                         ? Icons
-                                                            .calendar_today_outlined
-                                                        : Icons
-                                                            .block_outlined,
+                                                              .calendar_today_outlined
+                                                        : Icons.block_outlined,
                                                     size: 15,
                                                     color: permitido
                                                         ? _accent
@@ -1930,24 +1804,21 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                                   if (quantidade > 0)
                                                     Container(
                                                       padding:
-                                                          const EdgeInsets
-                                                              .symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 4,
-                                                      ),
-                                                      decoration:
-                                                          BoxDecoration(
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 8,
+                                                            vertical: 4,
+                                                          ),
+                                                      decoration: BoxDecoration(
                                                         color: _accentSoft,
                                                         borderRadius:
-                                                            BorderRadius
-                                                                .circular(7),
+                                                            BorderRadius.circular(
+                                                              7,
+                                                            ),
                                                       ),
                                                       child: Text(
                                                         '$quantidade',
-                                                        style:
-                                                            const TextStyle(
-                                                          fontFamily:
-                                                              'Inter',
+                                                        style: const TextStyle(
+                                                          fontFamily: 'Inter',
                                                           fontSize: 10,
                                                           fontWeight:
                                                               FontWeight.w600,
@@ -1961,64 +1832,57 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                               Wrap(
                                                 spacing: 7,
                                                 runSpacing: 7,
-                                                children: _horariosTurmas.map(
-                                                  (horario) {
-                                                    final habilitado =
-                                                        permitido &&
-                                                            horariosPermitidos
-                                                                .contains(
-                                                              horario,
-                                                            );
+                                                children: _horariosTurmas.map((
+                                                  horario,
+                                                ) {
+                                                  final habilitado =
+                                                      permitido &&
+                                                      horariosPermitidos
+                                                          .contains(horario);
 
-                                                    final selecionado =
-                                                        turmasSelecionadas
-                                                            .any(
-                                                      (t) =>
-                                                          t['dia_semana'] ==
-                                                              dia &&
-                                                          t['horario'] ==
-                                                              horario,
-                                                    );
+                                                  final selecionado =
+                                                      turmasSelecionadas.any(
+                                                        (t) =>
+                                                            t['dia_semana'] ==
+                                                                dia &&
+                                                            t['horario'] ==
+                                                                horario,
+                                                      );
 
-                                                    return _horarioChip(
-                                                      horario,
-                                                      selecionado:
-                                                          selecionado,
-                                                      permitido: habilitado,
-                                                      onTap: carregando ||
-                                                              !habilitado
-                                                          ? null
-                                                          : () {
-                                                              atualizarModal(
-                                                                () {
-                                                                  if (selecionado) {
-                                                                    turmasSelecionadas
-                                                                        .removeWhere(
-                                                                      (t) =>
-                                                                          t['dia_semana'] ==
-                                                                              dia &&
-                                                                          t['horario'] ==
-                                                                              horario,
-                                                                    );
-                                                                  } else {
-                                                                    turmasSelecionadas
-                                                                        .add({
-                                                                      'dia_semana':
-                                                                          dia,
-                                                                      'horario':
+                                                  return _horarioChip(
+                                                    horario,
+                                                    selecionado: selecionado,
+                                                    permitido: habilitado,
+                                                    onTap:
+                                                        carregando ||
+                                                            !habilitado
+                                                        ? null
+                                                        : () {
+                                                            atualizarModal(() {
+                                                              if (selecionado) {
+                                                                turmasSelecionadas.removeWhere(
+                                                                  (t) =>
+                                                                      t['dia_semana'] ==
+                                                                          dia &&
+                                                                      t['horario'] ==
                                                                           horario,
-                                                                      'vagas_totais':
-                                                                          4,
-                                                                      'vagas_ocupadas':
-                                                                          0,
-                                                                    });
-                                                                  }
-                                                                },
-                                                              );
-                                                            },
-                                                    );
-                                                  },
-                                                ).toList(),
+                                                                );
+                                                              } else {
+                                                                turmasSelecionadas.add({
+                                                                  'dia_semana':
+                                                                      dia,
+                                                                  'horario':
+                                                                      horario,
+                                                                  'vagas_totais':
+                                                                      4,
+                                                                  'vagas_ocupadas':
+                                                                      0,
+                                                                });
+                                                              }
+                                                            });
+                                                          },
+                                                  );
+                                                }).toList(),
                                               ),
                                             ],
                                           ),
@@ -2026,10 +1890,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                       },
                                     ),
                                     if (dia != _diasSemana.last)
-                                      const Divider(
-                                        height: 1,
-                                        color: _border,
-                                      ),
+                                      const Divider(height: 1, color: _border),
                                   ],
                                 ],
                               ),
@@ -2056,8 +1917,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                             child: OutlinedButton(
                               onPressed: carregando
                                   ? null
-                                  : () =>
-                                      Navigator.pop(dialogContext),
+                                  : () => Navigator.pop(dialogContext),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: _secondary,
                                 side: const BorderSide(color: _border),
@@ -2109,10 +1969,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
   Widget build(BuildContext context) {
     if (_carregando) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: _accent,
-          strokeWidth: 2.5,
-        ),
+        child: CircularProgressIndicator(color: _accent, strokeWidth: 2.5),
       );
     }
 
@@ -2149,7 +2006,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                 ? 'Unidades cadastradas'
                                 : 'Resultados da pesquisa',
                             style: const TextStyle(
-                              fontFamily: 'Poppins',
+                              fontFamily: 'Inter',
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: _primary,

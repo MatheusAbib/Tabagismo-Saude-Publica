@@ -1,4 +1,4 @@
-﻿const pool = require('../config/database');
+const pool = require('../config/database');
 const bcrypt = require('bcryptjs');
 
 class User {
@@ -8,7 +8,7 @@ class User {
     
     const [result] = await pool.execute(
       'INSERT INTO usuarios (nome_completo, sexo, data_nascimento, idade, email, senha, cpf, telefone) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [nomeCompleto, sexo, dataNascimento, idade, email, hashedPassword, cpf, telefone]
+      [nomeCompleto, sexo || null, dataNascimento ? dataNascimento.split('T')[0] : null, idade ?? null, email, hashedPassword, cpf, telefone || null]
     );
     
     return result.insertId;
@@ -26,7 +26,7 @@ class User {
         u.senha,
         u.cpf,
         u.telefone,
-        u.score_fagestrom,
+        u.score_fagestrom, u.data_fagerstrom,
         u.stop_date,
         u.target_days,
         u.cigarros_por_dia,
@@ -42,7 +42,7 @@ class User {
 
   static async findById(id) {
     const [rows] = await pool.execute(
-      'SELECT id, nome_completo, sexo, data_nascimento, idade, email, cpf, telefone, score_fagestrom, stop_date, target_days, cigarros_por_dia, valor_carteira, is_admin, created_at FROM usuarios WHERE id = ?',
+      "SELECT id, nome_completo, sexo, DATE_FORMAT(data_nascimento, '%Y-%m-%d') AS data_nascimento, idade, email, cpf, telefone, score_fagestrom, data_fagerstrom, stop_date, target_days, cigarros_por_dia, valor_carteira, is_admin, created_at FROM usuarios WHERE id = ?",
       [id]
     );
     return rows[0];
