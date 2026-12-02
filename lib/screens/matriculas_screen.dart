@@ -1,4 +1,4 @@
-import 'package:tabagismo_app/widgets/shared/button_states.dart';
+﻿import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/frequencia_modal.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'dart:convert';
@@ -572,6 +572,10 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
                 _buildStatusBanner(enrollment),
                 const SizedBox(height: 12),
                 _buildSituacaoAssistencial(enrollment),
+                if (enrollment['status'] == 'cancelada') ...[
+                  const SizedBox(height: 16),
+                  _buildInformacoesCancelamento(enrollment),
+                ],
                 const SizedBox(height: 24),
                 _buildMatriculaInfoPanel(
                   titulo: 'Informações da unidade',
@@ -750,6 +754,52 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
     return !_registroLegado(enrollment) &&
         enrollment['data_encerramento'] == null &&
         enrollment['turma_concluida_id'] == null;
+  }
+
+  Widget _buildInformacoesCancelamento(
+    Map<String, dynamic> enrollment,
+  ) {
+    final motivo = enrollment['motivo_encerramento']?.toString().trim() ?? '';
+    final motivoNormalizado = motivo.toLowerCase();
+
+    final responsavel = motivoNormalizado.contains('próprio paciente')
+        ? 'Paciente'
+        : motivoNormalizado.contains('equipe responsável')
+        ? 'Equipe responsável'
+        : 'Não identificado';
+
+    final dataEncerramento = enrollment['data_encerramento'];
+
+    return _buildMatriculaInfoPanel(
+      titulo: 'Informações do cancelamento',
+      icon: Icons.event_busy_outlined,
+      accent: const Color(0xFFC65D47),
+      background: const Color(0xFFFBF1EE),
+      items: [
+        _buildMatriculaInfoItem(
+          Icons.person_outline,
+          'Responsável',
+          responsavel,
+          const Color(0xFFC65D47),
+        ),
+        _buildMatriculaInfoItem(
+          Icons.calendar_today_outlined,
+          'Data do cancelamento',
+          dataEncerramento == null
+              ? 'Não informada'
+              : _formatarData(dataEncerramento.toString()),
+          const Color(0xFFC65D47),
+        ),
+        _buildMatriculaInfoItem(
+          Icons.description_outlined,
+          'Justificativa',
+          motivo.isEmpty
+              ? 'Não há justificativa registrada para este cancelamento.'
+              : motivo,
+          const Color(0xFFC65D47),
+        ),
+      ],
+    );
   }
 
   Widget _buildSituacaoAssistencial(Map<String, dynamic> enrollment) {

@@ -1,4 +1,4 @@
-const pool = require('../config/database');
+﻿const pool = require('../config/database');
 const notificacaoController = require('./notificacaoController');
 
 exports.createEnrollment = async (req, res) => {
@@ -390,7 +390,9 @@ exports.getUserEnrollments = async (req, res) => {
          a.id AS acompanhamento_id,
          a.status AS status_acompanhamento,
          a.data_inicio_pos_tratamento,
-         a.data_encerramento AS data_encerramento_acompanhamento
+         a.data_encerramento AS data_encerramento_acompanhamento,
+         a.motivo_encerramento,
+         a.enfermeiro_encerramento_id
        FROM matriculas m
        INNER JOIN upas u ON u.id = m.upa_id
        LEFT JOIN alunos_concluidos ac ON ac.matricula_id = m.id
@@ -426,6 +428,8 @@ exports.getUserEnrollments = async (req, res) => {
          tc.id AS turma_concluida_id,
          NULL AS acompanhamento_id,
          NULL AS status_acompanhamento,
+         NULL AS motivo_encerramento,
+         NULL AS enfermeiro_encerramento_id,
          1 AS registro_legado
        FROM alunos_concluidos ac
        INNER JOIN turmas_concluidas tc

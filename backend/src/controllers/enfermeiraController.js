@@ -33,7 +33,7 @@ exports.getUsuarioDetalhes = async (req, res) => {
     if (req.userTipo !== 'enfermeira' ||
         req.userTable !== 'enfermeiros') {
       return res.status(403).json({
-        error: 'Acesso não autorizado.'
+        error: 'Acesso nÃ£o autorizado.'
       });
     }
 
@@ -41,7 +41,7 @@ exports.getUsuarioDetalhes = async (req, res) => {
 
     if (!Number.isSafeInteger(usuarioId) || usuarioId <= 0) {
       return res.status(400).json({
-        error: 'Usuário inválido.'
+        error: 'UsuÃ¡rio invÃ¡lido.'
       });
     }
 
@@ -150,7 +150,7 @@ exports.getUsuarioDetalhes = async (req, res) => {
 
       if (!historico.length) {
         return res.status(404).json({
-          error: 'Paciente não encontrado nesta unidade.'
+          error: 'Paciente nÃ£o encontrado nesta unidade.'
         });
       }
     }
@@ -172,7 +172,7 @@ exports.getUsuarioDetalhes = async (req, res) => {
 
     if (!usuarios.length) {
       return res.status(404).json({
-        error: 'Paciente não encontrado.'
+        error: 'Paciente nÃ£o encontrado.'
       });
     }
 
@@ -281,8 +281,8 @@ exports.getUsuariosEmEspera = async (req, res) => {
 
     res.json({ usuarios, upa_nome: upaNome });
   } catch (error) {
-    console.error('Erro ao buscar usuários em espera:', error.code || error.name);
-    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
+    console.error('Erro ao buscar usuÃ¡rios em espera:', error.code || error.name);
+    res.status(500).json({ error: 'NÃ£o foi possÃ­vel processar a solicitaÃ§Ã£o.' });
   }
 };
 
@@ -291,7 +291,7 @@ exports.atualizarStatusMatricula = require('./matriculaController').atualizarSta
 exports.getDashboardStats = async (req, res) => {
   try {
     if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
-      return res.status(403).json({ error: 'Acesso não autorizado.' });
+      return res.status(403).json({ error: 'Acesso nÃ£o autorizado.' });
     }
 
     const enfermeiraId = req.userId;
@@ -389,8 +389,8 @@ exports.getDashboardStats = async (req, res) => {
       usuariosPorMes: usuariosPorMes,
     });
   } catch (error) {
-    console.error('Erro ao buscar estatísticas:', error.code || error.name);
-    res.status(500).json({ error: 'Não foi possível consultar os indicadores.' });
+    console.error('Erro ao buscar estatÃ­sticas:', error.code || error.name);
+    res.status(500).json({ error: 'NÃ£o foi possÃ­vel consultar os indicadores.' });
   }
 };
 
@@ -399,19 +399,19 @@ exports.registrarPresenca = async (req, res) => {
 
   return salvarPresencasProtegidas(req, res, data, [
     { matriculaId, status, observacao: observacoes }
-  ], 'Presença registrada com sucesso.');
+  ], 'PresenÃ§a registrada com sucesso.');
 };
 
 exports.getPresencasPorMatricula = async (req, res) => {
   try {
     if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
-      return res.status(403).json({ error: 'Acesso não autorizado.' });
+      return res.status(403).json({ error: 'Acesso nÃ£o autorizado.' });
     }
 
     const matriculaId = Number(req.params.matriculaId);
 
     if (!Number.isSafeInteger(matriculaId) || matriculaId <= 0) {
-      return res.status(400).json({ error: 'Matrícula inválida.' });
+      return res.status(400).json({ error: 'MatrÃ­cula invÃ¡lida.' });
     }
 
     const [matriculas] = await pool.execute(
@@ -423,7 +423,7 @@ exports.getPresencasPorMatricula = async (req, res) => {
     );
 
     if (matriculas.length === 0) {
-      return res.status(404).json({ error: 'Matrícula não encontrada.' });
+      return res.status(404).json({ error: 'MatrÃ­cula nÃ£o encontrada.' });
     }
 
     const [presencas] = await pool.execute(
@@ -453,14 +453,14 @@ exports.getPresencasPorMatricula = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Erro ao buscar frequência:', error.code || error.name);
-    res.status(500).json({ error: 'Erro ao consultar frequência.' });
+    console.error('Erro ao buscar frequÃªncia:', error.code || error.name);
+    res.status(500).json({ error: 'Erro ao consultar frequÃªncia.' });
   }
 };
 
 exports.encerrarTurma = async (req, res) => {
   if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
-    return res.status(403).json({ error: 'Acesso não autorizado.' });
+    return res.status(403).json({ error: 'Acesso nÃ£o autorizado.' });
   }
 
   const upaId = Number(req.body.upaId);
@@ -471,7 +471,7 @@ exports.encerrarTurma = async (req, res) => {
   if (!Number.isSafeInteger(upaId) || upaId <= 0 ||
       typeof turmaHorario !== 'string' || !turmaHorario.trim() ||
       !['concluida', 'cancelada'].includes(tipoEncerramento)) {
-    return res.status(400).json({ error: 'Dados inválidos.' });
+    return res.status(400).json({ error: 'Dados invÃ¡lidos.' });
   }
 
   if (tipoEncerramento === 'cancelada' && !motivo) {
@@ -498,7 +498,7 @@ exports.encerrarTurma = async (req, res) => {
         Number(enfermeiras[0].upa_id) !== upaId) {
       await connection.rollback();
       return res.status(403).json({
-        error: 'Você não possui permissão para encerrar esta turma.'
+        error: 'VocÃª nÃ£o possui permissÃ£o para encerrar esta turma.'
       });
     }
 
@@ -509,7 +509,7 @@ exports.encerrarTurma = async (req, res) => {
 
     if (!upas.length) {
       await connection.rollback();
-      return res.status(404).json({ error: 'UPA não encontrada.' });
+      return res.status(404).json({ error: 'UPA nÃ£o encontrada.' });
     }
 
     upaNome = upas[0].nome;
@@ -546,7 +546,7 @@ exports.encerrarTurma = async (req, res) => {
     if (turmas.length !== 1) {
       await connection.rollback();
       return res.status(409).json({
-        error: 'Não foi possível identificar a turma.'
+        error: 'NÃ£o foi possÃ­vel identificar a turma.'
       });
     }
 
@@ -711,7 +711,7 @@ exports.encerrarTurma = async (req, res) => {
     console.error('Erro ao encerrar turma:', error.code || error.name);
 
     return res.status(500).json({
-      error: 'Não foi possível encerrar a turma.'
+      error: 'NÃ£o foi possÃ­vel encerrar a turma.'
     });
   } finally {
     if (connection) connection.release();
@@ -723,10 +723,10 @@ exports.encerrarTurma = async (req, res) => {
 
       await notificacaoController.criarNotificacao(
         aluno.usuario_id,
-        concluida ? 'Início do pós-tratamento' : 'Turma cancelada',
+        concluida ? 'InÃ­cio do pÃ³s-tratamento' : 'Turma cancelada',
         concluida
-          ? `Sua turma na ${upaNome} foi concluída. Você continuará recebendo acompanhamento da equipe de saúde durante o pós-tratamento.`
-          : `Sua turma na ${upaNome} foi cancelada. Entre em contato com a unidade para orientações sobre a continuidade do cuidado.`,
+          ? `Sua turma na ${upaNome} foi concluÃ­da. VocÃª continuarÃ¡ recebendo acompanhamento da equipe de saÃºde durante o pÃ³s-tratamento.`
+          : `Sua turma na ${upaNome} foi cancelada. Entre em contato com a unidade para orientaÃ§Ãµes sobre a continuidade do cuidado.`,
         concluida ? 'info' : 'alerta',
         '/my-enrollments'
       );
@@ -737,7 +737,7 @@ exports.encerrarTurma = async (req, res) => {
 
   return res.json({
     message: tipoEncerramento === 'concluida'
-      ? 'Turma concluída e pós-tratamento iniciado com sucesso.'
+      ? 'Turma concluÃ­da e pÃ³s-tratamento iniciado com sucesso.'
       : 'Turma cancelada com sucesso.',
     total_alunos: alunos.length,
     turma_concluida_id: turmaConcluidaId
@@ -746,7 +746,7 @@ exports.encerrarTurma = async (req, res) => {
 
 exports.getTurmasConcluidas = async (req, res) => {
   if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
-    return res.status(403).json({ error: 'Acesso não autorizado.' });
+    return res.status(403).json({ error: 'Acesso nÃ£o autorizado.' });
   }
 
   try {
@@ -764,20 +764,20 @@ exports.getTurmasConcluidas = async (req, res) => {
     console.error('Erro ao buscar turmas:', error.code || error.name);
 
     return res.status(500).json({
-      error: 'Não foi possível buscar o histórico de turmas.'
+      error: 'NÃ£o foi possÃ­vel buscar o histÃ³rico de turmas.'
     });
   }
 };
 
 exports.getDetalhesTurmaConcluida = async (req, res) => {
   if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
-    return res.status(403).json({ error: 'Acesso não autorizado.' });
+    return res.status(403).json({ error: 'Acesso nÃ£o autorizado.' });
   }
 
   const id = Number(req.params.id);
 
   if (!Number.isSafeInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Turma inválida.' });
+    return res.status(400).json({ error: 'Turma invÃ¡lida.' });
   }
 
   try {
@@ -791,7 +791,7 @@ exports.getDetalhesTurmaConcluida = async (req, res) => {
 
     if (!turmas.length) {
       return res.status(404).json({
-        error: 'Turma não encontrada nesta UPA.'
+        error: 'Turma nÃ£o encontrada nesta UPA.'
       });
     }
 
@@ -874,7 +874,7 @@ exports.getDetalhesTurmaConcluida = async (req, res) => {
     console.error('Erro ao buscar detalhes:', error.code || error.name);
 
     return res.status(500).json({
-      error: 'Não foi possível consultar os detalhes da turma.'
+      error: 'NÃ£o foi possÃ­vel consultar os detalhes da turma.'
     });
   }
 };
@@ -893,7 +893,7 @@ async function getEvolucaoAluno(matriculaId, connection = pool) {
   let semFumarCount = 0;
 
   for (let obs of observacoes) {
-    if (obs.observacao_semanal === '1- Está fumando') {
+    if (obs.observacao_semanal === '1- EstÃ¡ fumando') {
       fumandoCount++;
     } else if (obs.observacao_semanal === '2- Sem fumar') {
       semFumarCount++;
@@ -943,20 +943,20 @@ exports.getPresencasDaUPA = async (req, res) => {
 
     res.json({ presencas });
   } catch (error) {
-    console.error('Erro ao buscar presenças da UPA:', error.code || error.name);
-    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
+    console.error('Erro ao buscar presenÃ§as da UPA:', error.code || error.name);
+    res.status(500).json({ error: 'NÃ£o foi possÃ­vel processar a solicitaÃ§Ã£o.' });
   }
 };
 
 exports.getEstatisticasPresenca = async (req, res) => {
   if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
-    return res.status(403).json({ error: 'Acesso não autorizado.' });
+    return res.status(403).json({ error: 'Acesso nÃ£o autorizado.' });
   }
 
   const matriculaId = Number(req.params.matriculaId);
 
   if (!Number.isSafeInteger(matriculaId) || matriculaId <= 0) {
-    return res.status(400).json({ error: 'Matrícula inválida.' });
+    return res.status(400).json({ error: 'MatrÃ­cula invÃ¡lida.' });
   }
 
   try {
@@ -976,7 +976,7 @@ exports.getEstatisticasPresenca = async (req, res) => {
 
     if (!registros.length) {
       return res.status(404).json({
-        error: 'Matrícula não encontrada nesta unidade.'
+        error: 'MatrÃ­cula nÃ£o encontrada nesta unidade.'
       });
     }
 
@@ -987,10 +987,10 @@ exports.getEstatisticasPresenca = async (req, res) => {
       justificadas: Number(registros[0].justificadas)
     });
   } catch (error) {
-    console.error('Erro ao consultar frequência:', error.code || error.name);
+    console.error('Erro ao consultar frequÃªncia:', error.code || error.name);
 
     return res.status(500).json({
-      error: 'Não foi possível consultar a frequência.'
+      error: 'NÃ£o foi possÃ­vel consultar a frequÃªncia.'
     });
   }
 };
@@ -1013,7 +1013,7 @@ exports.changePassword = async (req, res) => {
       !/[^A-Za-z0-9\s]/.test(newPassword)
     ) {
       return res.status(400).json({
-        error: 'Informe uma senha válida com maiúscula, minúscula, número e caractere especial.'
+        error: 'Informe uma senha vÃ¡lida com maiÃºscula, minÃºscula, nÃºmero e caractere especial.'
       });
     }
 
@@ -1022,7 +1022,7 @@ exports.changePassword = async (req, res) => {
 
     const [users] = await pool.query('SELECT * FROM enfermeiros WHERE id = ?', [userId]);
     if (users.length === 0) {
-      return res.status(404).json({ error: 'Enfermeira não encontrada' });
+      return res.status(404).json({ error: 'Enfermeira nÃ£o encontrada' });
     }
 
     const user = users[0];
@@ -1042,26 +1042,29 @@ exports.changePassword = async (req, res) => {
     res.json({ message: 'Senha alterada com sucesso' });
   } catch (error) {
     console.error('Erro ao alterar senha:', error.code || error.name);
-    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
+    res.status(500).json({ error: 'NÃ£o foi possÃ­vel processar a solicitaÃ§Ã£o.' });
   }
 };
 
 exports.getContadoresUsuarios = async (req, res) => {
   try {
     if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
-      return res.status(403).json({ error: 'Acesso não autorizado.' });
+      return res.status(403).json({ error: 'Acesso nÃ£o autorizado.' });
     }
 
     const [registros] = await pool.execute(
-      `SELECT COUNT(m.id) AS total,
-              COUNT(CASE WHEN m.status = 'em_espera' THEN 1 END) AS em_espera,
-              COUNT(CASE WHEN m.status = 'matriculado' THEN 1 END) AS matriculado
+      `SELECT
+              COUNT(CASE WHEN m.status IN ('em_espera', 'matriculado')
+                         AND m.data_encerramento IS NULL THEN 1 END) AS total,
+              COUNT(CASE WHEN m.status = 'em_espera'
+                         AND m.data_encerramento IS NULL THEN 1 END) AS em_espera,
+              COUNT(CASE WHEN m.status = 'matriculado'
+                         AND m.data_encerramento IS NULL THEN 1 END) AS matriculado,
+              COUNT(CASE WHEN m.status = 'cancelada' THEN 1 END) AS cancelada
        FROM matriculas m
        INNER JOIN enfermeiros e ON e.upa_id = m.upa_id
        WHERE e.id = ?
-         AND e.tipo_usuario = 'enfermeira'
-         AND m.status IN ('em_espera', 'matriculado')
-         AND m.data_encerramento IS NULL`,
+         AND e.tipo_usuario = 'enfermeira'`,
       [req.userId]
     );
 
@@ -1070,12 +1073,13 @@ exports.getContadoresUsuarios = async (req, res) => {
     return res.json({
       total: Number(registros[0].total),
       em_espera: Number(registros[0].em_espera),
-      matriculado: Number(registros[0].matriculado)
+      matriculado: Number(registros[0].matriculado),
+      cancelada: Number(registros[0].cancelada)
     });
   } catch (error) {
     console.error('Erro ao consultar contadores:', error.code || error.name);
     return res.status(500).json({
-      error: 'Não foi possível consultar os contadores.'
+      error: 'NÃ£o foi possÃ­vel consultar os contadores.'
     });
   }
 };
@@ -1098,10 +1102,24 @@ exports.getUsuariosMatriculadosComPresencas = async (req, res) => {
     const upaId = enfermeira[0].upa_id;
 
     const [usuarios] = await pool.execute(
-      `SELECT u.id, u.nome_completo, u.email, u.cpf, m.id as matricula_id, m.turma_horario
+      `SELECT u.id, u.nome_completo, u.email, u.cpf,
+              m.id AS matricula_id, m.turma_horario,
+              m.status AS status_matricula,
+              a.motivo_encerramento
        FROM usuarios u
        INNER JOIN matriculas m ON u.id = m.usuario_id
-       WHERE m.upa_id = ? AND m.status = 'matriculado'
+       LEFT JOIN acompanhamentos a
+         ON a.matricula_id = m.id
+        AND a.usuario_id = u.id
+        AND a.upa_id = m.upa_id
+       WHERE m.upa_id = ?
+         AND (
+           m.status = 'matriculado'
+           OR (
+             m.status = 'cancelada'
+             AND a.motivo_encerramento = 'Matrícula cancelada pelo próprio paciente.'
+           )
+         )
        ORDER BY m.turma_horario ASC, u.nome_completo ASC`,
       [upaId]
     );
@@ -1187,8 +1205,8 @@ console.log('DEBUG - nome completo:', dataTurma.dia_semana + ' - ' + dataTurma.h
 
     res.json({ turmas, dataAtual });
   } catch (error) {
-    console.error('Erro ao buscar usuários matriculados:', error.code || error.name);
-    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
+    console.error('Erro ao buscar usuÃ¡rios matriculados:', error.code || error.name);
+    res.status(500).json({ error: 'NÃ£o foi possÃ­vel processar a solicitaÃ§Ã£o.' });
   }
 };
 
@@ -1200,13 +1218,13 @@ exports.salvarPresencasEmLote = async (req, res) => {
     res,
     data,
     presencas,
-    'Presenças salvas com sucesso.'
+    'PresenÃ§as salvas com sucesso.'
   );
 };
 
 async function salvarPresencasProtegidas(req, res, data, presencas, mensagem) {
   if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
-    return res.status(403).json({ error: 'Acesso não autorizado.' });
+    return res.status(403).json({ error: 'Acesso nÃ£o autorizado.' });
   }
 
   const dataValida = typeof data === 'string' &&
@@ -1216,7 +1234,7 @@ async function salvarPresencasProtegidas(req, res, data, presencas, mensagem) {
 
   if (!dataValida || !Array.isArray(presencas) ||
       !presencas.length || presencas.length > 500) {
-    return res.status(400).json({ error: 'Dados de presença inválidos.' });
+    return res.status(400).json({ error: 'Dados de presenÃ§a invÃ¡lidos.' });
   }
 
   const registros = [];
@@ -1224,7 +1242,7 @@ async function salvarPresencasProtegidas(req, res, data, presencas, mensagem) {
 
   for (const item of presencas) {
     if (!item || typeof item !== 'object') {
-      return res.status(400).json({ error: 'Registro inválido.' });
+      return res.status(400).json({ error: 'Registro invÃ¡lido.' });
     }
 
     const matriculaId = Number(item.matriculaId);
@@ -1234,9 +1252,9 @@ async function salvarPresencasProtegidas(req, res, data, presencas, mensagem) {
         matriculaId <= 0 ||
         ids.has(matriculaId) ||
         !['presente', 'falta', 'justificada'].includes(item.status) ||
-        ![null, '1- Está fumando', '2- Sem fumar'].includes(observacao)) {
+        ![null, '1- EstÃ¡ fumando', '2- Sem fumar'].includes(observacao)) {
       return res.status(400).json({
-        error: 'Registro de presença inválido ou duplicado.'
+        error: 'Registro de presenÃ§a invÃ¡lido ou duplicado.'
       });
     }
 
@@ -1285,7 +1303,7 @@ async function salvarPresencasProtegidas(req, res, data, presencas, mensagem) {
         await connection.rollback();
 
         return res.status(404).json({
-          error: 'Matrícula não encontrada nesta unidade.'
+          error: 'MatrÃ­cula nÃ£o encontrada nesta unidade.'
         });
       }
 
@@ -1294,7 +1312,7 @@ async function salvarPresencasProtegidas(req, res, data, presencas, mensagem) {
         await connection.rollback();
 
         return res.status(409).json({
-          error: 'Não é permitido alterar presenças de matrículas inativas.'
+          error: 'NÃ£o Ã© permitido alterar presenÃ§as de matrÃ­culas inativas.'
         });
       }
 
@@ -1320,10 +1338,10 @@ async function salvarPresencasProtegidas(req, res, data, presencas, mensagem) {
   } catch (error) {
     if (connection) await connection.rollback();
 
-    console.error('Erro ao salvar presenças:', error.code || error.name);
+    console.error('Erro ao salvar presenÃ§as:', error.code || error.name);
 
     return res.status(500).json({
-      error: 'Não foi possível salvar as presenças.'
+      error: 'NÃ£o foi possÃ­vel salvar as presenÃ§as.'
     });
   } finally {
     if (connection) connection.release();
@@ -1407,8 +1425,8 @@ exports.getHistoricoDetalhado = async (req, res) => {
 
     res.json({ turmas: resultado });
   } catch (error) {
-    console.error('Erro ao buscar histórico detalhado:', error.code || error.name);
-    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
+    console.error('Erro ao buscar histÃ³rico detalhado:', error.code || error.name);
+    res.status(500).json({ error: 'NÃ£o foi possÃ­vel processar a solicitaÃ§Ã£o.' });
   }
 };
 
@@ -1473,8 +1491,8 @@ exports.getHistoricoPorUsuario = async (req, res) => {
 
     res.json({ turmas });
   } catch (error) {
-    console.error('Erro ao buscar histórico por usuário:', error.code || error.name);
-    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
+    console.error('Erro ao buscar histÃ³rico por usuÃ¡rio:', error.code || error.name);
+    res.status(500).json({ error: 'NÃ£o foi possÃ­vel processar a solicitaÃ§Ã£o.' });
   }
 };
 
@@ -1509,15 +1527,15 @@ exports.getHistoricoPresencas = async (req, res) => {
 
     res.json({ historico });
   } catch (error) {
-    console.error('Erro ao buscar histórico:', error.code || error.name);
-    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
+    console.error('Erro ao buscar histÃ³rico:', error.code || error.name);
+    res.status(500).json({ error: 'NÃ£o foi possÃ­vel processar a solicitaÃ§Ã£o.' });
   }
 };
 
 exports.getUsuariosDaUPA = async (req, res) => {
   try {
     if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
-      return res.status(403).json({ error: 'Acesso não autorizado.' });
+      return res.status(403).json({ error: 'Acesso nÃ£o autorizado.' });
     }
 
     const page = Math.max(1, Math.min(100000, parseInt(req.query.page) || 1));
@@ -1528,7 +1546,7 @@ exports.getUsuariosDaUPA = async (req, res) => {
 
     res.set('Cache-Control', 'no-store, private');
 
-    if (status && !['em_espera', 'matriculado'].includes(status)) {
+    if (status && !['em_espera', 'matriculado', 'cancelada'].includes(status)) {
       return res.json({ usuarios: [], total: 0, page, totalPages: 0 });
     }
 
@@ -1546,20 +1564,24 @@ exports.getUsuariosDaUPA = async (req, res) => {
       FROM usuarios u
       INNER JOIN matriculas m ON u.id = m.usuario_id
       WHERE m.upa_id = ?
-        AND m.status IN ('em_espera', 'matriculado')
-        AND m.data_encerramento IS NULL
     `;
 
     const params = [enfermeiras[0].upa_id];
 
-    if (status) {
-      base += ' AND m.status = ?';
-      params.push(status);
+    if (status === 'cancelada') {
+      base += " AND m.status = 'cancelada'";
+    } else {
+      base += " AND m.status IN ('em_espera', 'matriculado') AND m.data_encerramento IS NULL";
+
+      if (status) {
+        base += ' AND m.status = ?';
+        params.push(status);
+      }
     }
 
     if (search) {
-      base += ' AND (u.nome_completo LIKE ? OR u.email LIKE ?)';
-      params.push(`%${search}%`, `%${search}%`);
+      base += ' AND (u.nome_completo LIKE ? OR u.email LIKE ? OR u.cpf LIKE ?)';
+      params.push(`%${search}%`, `%${search}%`, `%${search}%`);
     }
 
     const [usuarios] = await pool.query(
@@ -1567,7 +1589,15 @@ exports.getUsuariosDaUPA = async (req, res) => {
               u.cpf, u.idade, u.created_at,
               m.id AS matricula_id, m.turma_horario,
               m.segunda_opcao_turma, m.status, m.escolaridade,
-              m.score_fagestrom, m.medicamento, m.comorbidades
+              m.score_fagestrom, m.medicamento, m.comorbidades,
+              DATE_FORMAT(m.data_encerramento, '%d/%m/%Y') AS data_encerramento,
+              (SELECT a.motivo_encerramento
+               FROM acompanhamentos a
+               WHERE a.matricula_id = m.id
+                 AND a.usuario_id = u.id
+                 AND a.upa_id = m.upa_id
+               ORDER BY a.id DESC
+               LIMIT 1) AS motivo_encerramento
        ${base}
        ORDER BY CASE WHEN m.status = 'em_espera' THEN 0 ELSE 1 END,
                 m.created_at DESC, m.id DESC
@@ -1589,9 +1619,9 @@ exports.getUsuariosDaUPA = async (req, res) => {
       totalPages: Math.ceil(total / limit)
     });
   } catch (error) {
-    console.error('Erro ao consultar matrículas:', error.code || error.name);
+    console.error('Erro ao consultar matrÃ­culas:', error.code || error.name);
     return res.status(500).json({
-      error: 'Não foi possível consultar as matrículas.'
+      error: 'NÃ£o foi possÃ­vel consultar as matrÃ­culas.'
     });
   }
 };
@@ -1616,7 +1646,7 @@ exports.getTurmasComCronograma = async (req, res) => {
               CONCAT(t.dia_semana, ' - ', t.horario) as nome
        FROM turmas t
        WHERE t.upa_id = ?
-       ORDER BY FIELD(t.dia_semana, 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'),
+       ORDER BY FIELD(t.dia_semana, 'Segunda-feira', 'TerÃ§a-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'SÃ¡bado'),
                 t.horario`,
       [upaId]
     );
@@ -1635,7 +1665,7 @@ exports.getTurmasComCronograma = async (req, res) => {
     res.json({ turmas });
   } catch (error) {
     console.error('Erro ao buscar turmas com cronograma:', error.code || error.name);
-    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
+    res.status(500).json({ error: 'NÃ£o foi possÃ­vel processar a solicitaÃ§Ã£o.' });
   }
 };
 
@@ -1652,7 +1682,7 @@ exports.getCronograma = async (req, res) => {
     );
 
     if (matricula.length === 0) {
-      return res.status(404).json({ error: 'Matrícula não encontrada' });
+      return res.status(404).json({ error: 'MatrÃ­cula nÃ£o encontrada' });
     }
 
     const [turma] = await pool.execute(
@@ -1716,7 +1746,7 @@ exports.getCronograma = async (req, res) => {
 
   } catch (error) {
     console.error('Erro ao buscar cronograma:', error.code || error.name);
-    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
+    res.status(500).json({ error: 'NÃ£o foi possÃ­vel processar a solicitaÃ§Ã£o.' });
   }
 };
 
@@ -1732,7 +1762,7 @@ exports.getUserData = async (req, res) => {
     const user = rows[0];
 
     if (!user) {
-      return res.status(404).json({ message: 'Enfermeira não encontrada' });
+      return res.status(404).json({ message: 'Enfermeira nÃ£o encontrada' });
     }
 
     res.json({
@@ -1764,7 +1794,7 @@ exports.getUserData = async (req, res) => {
 
 exports.adicionarAulaCronograma = async (req, res) => {
   if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
-    return res.status(403).json({ error: 'Acesso não autorizado.' });
+    return res.status(403).json({ error: 'Acesso nÃ£o autorizado.' });
   }
 
   const { turmaId, numeroAula, data, horario, mes } = req.body;
@@ -1781,7 +1811,7 @@ exports.adicionarAulaCronograma = async (req, res) => {
       !dataValida ||
       typeof horario !== 'string' || !horario.trim() ||
       mes === undefined || mes === null || mes === '') {
-    return res.status(400).json({ error: 'Dados da aula inválidos.' });
+    return res.status(400).json({ error: 'Dados da aula invÃ¡lidos.' });
   }
 
   let connection;
@@ -1803,7 +1833,7 @@ exports.adicionarAulaCronograma = async (req, res) => {
       await connection.rollback();
 
       return res.status(403).json({
-        error: 'Turma não disponível nesta unidade.'
+        error: 'Turma nÃ£o disponÃ­vel nesta unidade.'
       });
     }
 
@@ -1820,7 +1850,7 @@ exports.adicionarAulaCronograma = async (req, res) => {
       await connection.rollback();
 
       return res.status(409).json({
-        error: 'Já existe uma aula com esse número nesta turma.',
+        error: 'JÃ¡ existe uma aula com esse nÃºmero nesta turma.',
         code: 'NUMERO_AULA_DUPLICADO'
       });
     }
@@ -1843,7 +1873,7 @@ exports.adicionarAulaCronograma = async (req, res) => {
 
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({
-        error: 'Já existe uma aula com esse número nesta turma.',
+        error: 'JÃ¡ existe uma aula com esse nÃºmero nesta turma.',
         code: 'NUMERO_AULA_DUPLICADO'
       });
     }
@@ -1851,7 +1881,7 @@ exports.adicionarAulaCronograma = async (req, res) => {
     console.error('Erro ao adicionar aula:', error.code || error.name);
 
     return res.status(500).json({
-      error: 'Não foi possível adicionar a aula.'
+      error: 'NÃ£o foi possÃ­vel adicionar a aula.'
     });
   } finally {
     if (connection) connection.release();
@@ -1860,13 +1890,13 @@ exports.adicionarAulaCronograma = async (req, res) => {
 
 exports.deletarAulaCronograma = async (req, res) => {
   if (req.userTipo !== 'enfermeira' || req.userTable !== 'enfermeiros') {
-    return res.status(403).json({ error: 'Acesso não autorizado.' });
+    return res.status(403).json({ error: 'Acesso nÃ£o autorizado.' });
   }
 
   const id = Number(req.params.id);
 
   if (!Number.isSafeInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Aula inválida.' });
+    return res.status(400).json({ error: 'Aula invÃ¡lida.' });
   }
 
   let connection;
@@ -1891,7 +1921,7 @@ exports.deletarAulaCronograma = async (req, res) => {
       await connection.rollback();
 
       return res.status(404).json({
-        error: 'Aula não encontrada nesta unidade.'
+        error: 'Aula nÃ£o encontrada nesta unidade.'
       });
     }
 
@@ -1901,7 +1931,7 @@ exports.deletarAulaCronograma = async (req, res) => {
       await connection.rollback();
 
       return res.status(409).json({
-        error: 'Aulas arquivadas não podem ser excluídas.'
+        error: 'Aulas arquivadas nÃ£o podem ser excluÃ­das.'
       });
     }
 
@@ -1928,7 +1958,7 @@ exports.deletarAulaCronograma = async (req, res) => {
       await connection.rollback();
 
       return res.status(409).json({
-        error: 'Esta aula possui registros de atendimento ou frequência.'
+        error: 'Esta aula possui registros de atendimento ou frequÃªncia.'
       });
     }
 
@@ -1940,14 +1970,14 @@ exports.deletarAulaCronograma = async (req, res) => {
 
     await connection.commit();
 
-    return res.json({ message: 'Aula excluída com sucesso.' });
+    return res.json({ message: 'Aula excluÃ­da com sucesso.' });
   } catch (error) {
     if (connection) await connection.rollback();
 
     console.error('Erro ao excluir aula:', error.code || error.name);
 
     return res.status(500).json({
-      error: 'Não foi possível excluir a aula.'
+      error: 'NÃ£o foi possÃ­vel excluir a aula.'
     });
   } finally {
     if (connection) connection.release();

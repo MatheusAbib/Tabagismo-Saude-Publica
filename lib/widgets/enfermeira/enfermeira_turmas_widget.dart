@@ -96,12 +96,12 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
 
     const ordem = [
       'segunda',
-      'terça',
+      'terÃ§a',
       'terca',
       'quarta',
       'quinta',
       'sexta',
-      'sábado',
+      'sÃ¡bado',
       'sabado',
       'domingo',
     ];
@@ -233,7 +233,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
         ),
         const SizedBox(height: 9),
         Text(
-          'Lista de presença',
+          'Lista de presenÃ§a',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: mobile ? 30 : 42,
@@ -244,7 +244,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
         ),
         const SizedBox(height: 7),
         const Text(
-          'Registre a participação dos alunos e acompanhe as atividades de cada turma.',
+          'Registre a participaÃ§Ã£o dos alunos e acompanhe as atividades de cada turma.',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 13,
@@ -311,7 +311,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
         _successSoft,
       ),
       _PresencaIndicador(
-        'Vagas disponíveis',
+        'Vagas disponÃ­veis',
         (vagas - alunos).clamp(0, vagas),
         Icons.person_add_alt_outlined,
         _warningColor,
@@ -409,7 +409,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Controle de frequência',
+                'Controle de frequÃªncia',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 22,
@@ -420,7 +420,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
               ),
               SizedBox(height: 4),
               Text(
-                'Selecione a presença e a observação de cada aluno',
+                'Selecione a presenÃ§a e a observaÃ§Ã£o de cada aluno',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 11,
@@ -459,7 +459,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
           ),
           const SizedBox(height: 14),
           const Text(
-            'Não foi possível carregar as presenças',
+            'NÃ£o foi possÃ­vel carregar as presenÃ§as',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',
@@ -504,7 +504,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
           Icon(Icons.people_outline_rounded, size: 48, color: _accentColor),
           SizedBox(height: 18),
           Text(
-            'Nenhum usuário matriculado',
+            'Nenhum usuÃ¡rio matriculado',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',
@@ -515,7 +515,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
           ),
           SizedBox(height: 8),
           Text(
-            'Aguardando matrículas na sua UPA.',
+            'Aguardando matrÃ­culas na sua UPA.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',
@@ -641,12 +641,12 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
 
       if (!mounted) return false;
 
-      ToastService.showSuccess(context, 'Presenças salvas com sucesso!');
+      ToastService.showSuccess(context, 'PresenÃ§as salvas com sucesso!');
 
       return true;
     } catch (e) {
       if (mounted) {
-        ToastService.showError(context, 'Erro ao salvar presenças: $e');
+        ToastService.showError(context, 'Erro ao salvar presenÃ§as: $e');
       }
 
       return false;
@@ -656,7 +656,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
   }
 
   String _formatarCpf(String cpf) {
-    if (cpf.isEmpty) return 'Não informado';
+    if (cpf.isEmpty) return 'NÃ£o informado';
 
     final numeros = cpf.replaceAll(RegExp(r'[^\d]'), '');
 
@@ -826,7 +826,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                                 ),
                                 SizedBox(height: 4),
                                 Text(
-                                  'Finalização das atividades',
+                                  'FinalizaÃ§Ã£o das atividades',
                                   style: TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 11,
@@ -890,7 +890,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                       ),
                       const SizedBox(height: 12),
                       _buildOpcaoEncerramento(
-                        titulo: 'Turma concluída',
+                        titulo: 'Turma concluÃ­da',
                         descricao: 'O programa foi finalizado com sucesso.',
                         valor: 'concluida',
                         selecionado: tipoSelecionado,
@@ -1235,7 +1235,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
   }
 
   String _formatarCpf(String cpf) {
-    if (cpf.isEmpty) return 'Não informado';
+    if (cpf.isEmpty) return 'NÃ£o informado';
 
     final numeros = cpf.replaceAll(RegExp(r'[^\d]'), '');
 
@@ -1247,8 +1247,12 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
   }
 
   bool get _podeSalvar {
-    return _usuarios.isNotEmpty &&
-        _usuarios.every((usuario) {
+    final ativos = _usuarios
+        .where((usuario) => usuario['status_matricula'] != 'cancelada')
+        .toList();
+
+    return ativos.isNotEmpty &&
+        ativos.every((usuario) {
           final status = usuario['presenca_status'];
           return status == 'presente' || status == 'falta';
         });
@@ -1256,6 +1260,8 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
 
   int get _marcados {
     return _usuarios.where((usuario) {
+      if (usuario['status_matricula'] == 'cancelada') return false;
+
       final status = usuario['presenca_status'];
       return status == 'presente' || status == 'falta';
     }).length;
@@ -1266,7 +1272,11 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
 
     setState(() => _salvando = true);
 
-    await widget.onSalvar(_usuarios);
+    await widget.onSalvar(
+      _usuarios
+          .where((usuario) => usuario['status_matricula'] != 'cancelada')
+          .toList(),
+    );
 
     if (!mounted) return;
 
@@ -1400,7 +1410,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
           children: [
             const Expanded(
               child: Text(
-                'Presenças preenchidas',
+                'PresenÃ§as preenchidas',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 10,
@@ -1582,7 +1592,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                 Expanded(
                   flex: 2,
                   child: Text(
-                    'PRESENÇA',
+                    'PRESENÃ‡A',
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 10,
@@ -1596,7 +1606,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                 Expanded(
                   flex: 2,
                   child: Text(
-                    'OBSERVAÇÃO',
+                    'OBSERVAÃ‡ÃƒO',
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 10,
@@ -1650,13 +1660,74 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    flex: 2,
-                    child: _buildCampoPresenca(usuario, mostrarLabel: false),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    flex: 2,
-                    child: _buildCampoObservacao(usuario, mostrarLabel: false),
+                    flex: 4,
+                    child: usuario['status_matricula'] == 'cancelada'
+                        ? Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8ECEA),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFEBD0CB),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.cancel_outlined,
+                                      size: 15,
+                                      color: _dangerColor,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Text(
+                                      'Cancelado',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: _dangerColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  _texto(
+                                    usuario['motivo_encerramento'],
+                                    fallback: 'Matrícula cancelada.',
+                                  ),
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 10,
+                                    color: _textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : Row(
+                            children: [
+                              Expanded(
+                                child: _buildCampoPresenca(
+                                  usuario,
+                                  mostrarLabel: false,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: _buildCampoObservacao(
+                                  usuario,
+                                  mostrarLabel: false,
+                                ),
+                              ),
+                            ],
+                          ),
                   ),
                 ],
               ),
@@ -1688,7 +1759,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
         : _textSecondary;
 
     return _buildDropdown(
-      label: mostrarLabel ? 'Presença' : null,
+      label: mostrarLabel ? 'PresenÃ§a' : null,
       value: valor,
       options: options,
       color: cor,
@@ -1710,20 +1781,20 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
 
     const options = {
       '': 'Selecionar',
-      '1- Está fumando': 'Fumando',
+      '1- EstÃ¡ fumando': 'Fumando',
       '2- Sem fumar': 'Sem fumar',
     };
 
     final valor = options.containsKey(observacao) ? observacao : '';
 
-    final cor = valor == '1- Está fumando'
+    final cor = valor == '1- EstÃ¡ fumando'
         ? _warningColor
         : valor == '2- Sem fumar'
         ? _accentColor
         : _textSecondary;
 
     return _buildDropdown(
-      label: mostrarLabel ? 'Observação' : null,
+      label: mostrarLabel ? 'ObservaÃ§Ã£o' : null,
       value: valor,
       options: options,
       color: cor,
@@ -1819,7 +1890,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
         final compact = constraints.maxWidth < 470;
 
         final opcoes = PopupMenuButton<String>(
-          tooltip: 'Opções da turma',
+          tooltip: 'OpÃ§Ãµes da turma',
           position: PopupMenuPosition.under,
           offset: const Offset(0, 6),
           color: Colors.white,
@@ -1862,7 +1933,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                 children: [
                   Icon(Icons.history_rounded, color: _accentColor, size: 19),
                   SizedBox(width: 12),
-                  Text('Histórico'),
+                  Text('HistÃ³rico'),
                 ],
               ),
             ),
@@ -1893,7 +1964,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                 Icon(Icons.more_horiz_rounded, color: _accentColor, size: 18),
                 SizedBox(width: 7),
                 Text(
-                  'Opções',
+                  'OpÃ§Ãµes',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 12,
@@ -1924,7 +1995,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                   ),
                 )
               : const Icon(Icons.save_outlined, size: 18),
-          label: Text(_salvando ? 'Salvando...' : 'Marcar presenças'),
+          label: Text(_salvando ? 'Salvando...' : 'Marcar presenÃ§as'),
           style: ElevatedButton.styleFrom(
             backgroundColor: _successColor,
             foregroundColor: Colors.white,

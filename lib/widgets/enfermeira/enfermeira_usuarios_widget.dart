@@ -137,6 +137,7 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
   int _totalUsuarios = 0;
   int _totalEmEspera = 0;
   int _totalMatriculados = 0;
+  int _totalCancelados = 0;
 
   int _selectedFiltroIndex = 0;
   int _requestId = 0;
@@ -190,6 +191,7 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
             _toInt(response['em_espera']) + _toInt(response['matriculado']);
         _totalEmEspera = _toInt(response['em_espera']);
         _totalMatriculados = _toInt(response['matriculado']);
+        _totalCancelados = _toInt(response['cancelada']);
       });
     } catch (_) {
       if (!mounted) return;
@@ -220,7 +222,11 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .where(
-            (item) => ['em_espera', 'matriculado'].contains(item['status']),
+            (item) => [
+              'em_espera',
+              'matriculado',
+              'cancelada',
+            ].contains(item['status']),
           )
           .toList();
 
@@ -290,7 +296,7 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
   void _selecionarFiltro(int index) {
     if (_selectedFiltroIndex == index) return;
 
-    const filtros = ['todos', 'em_espera', 'matriculado'];
+    const filtros = ['todos', 'em_espera', 'matriculado', 'cancelada'];
 
     setState(() {
       _selectedFiltroIndex = index;
@@ -628,7 +634,7 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
           ),
           const SizedBox(height: 5),
           const Text(
-            'Pesquise por nome ou e-mail e filtre pela situação da matrícula.',
+            'Pesquise por nome, e-mail ou CPF e filtre pela situação da matrícula.',
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 12,
@@ -645,7 +651,7 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
               color: _textPrimary,
             ),
             decoration: InputDecoration(
-              hintText: 'Buscar por nome ou e-mail...',
+              hintText: 'Buscar por nome, e-mail ou CPF...',
               hintStyle: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 12,
@@ -694,6 +700,7 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
       _UsuarioFiltro('Todos', _totalUsuarios, _accentColor),
       _UsuarioFiltro('Em espera', _totalEmEspera, _warningColor),
       _UsuarioFiltro('Matriculados', _totalMatriculados, _successColor),
+      _UsuarioFiltro('Cancelados', _totalCancelados, _dangerColor),
     ];
 
     return SingleChildScrollView(
@@ -1036,6 +1043,54 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
                     );
                   },
                 ),
+                if (status == 'cancelada') ...[
+                  const SizedBox(height: 18),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8ECEA),
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: const Color(0xFFEBD0CB)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.cancel_outlined,
+                              color: _dangerColor,
+                              size: 17,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Dados do cancelamento',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: _dangerColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        _buildInfoItem(
+                          Icons.event_outlined,
+                          'Data do cancelamento',
+                          _texto(usuario['data_encerramento']),
+                        ),
+                        const SizedBox(height: 12),
+                        _buildInfoItem(
+                          Icons.description_outlined,
+                          'Motivo',
+                          _texto(usuario['motivo_encerramento']),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (status != 'cancelada') ...[
                   const SizedBox(height: 18),
                   const Divider(color: _border, height: 1),
