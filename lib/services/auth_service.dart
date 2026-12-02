@@ -14,8 +14,8 @@ class AuthService {
       });
 
       if (response['token'] != null) {
-        _api.setToken(response['token']);
         await _saveUserData(response['token'], response['user']);
+        _api.setToken(response['token']);
       }
 
       return response;
@@ -58,7 +58,14 @@ class AuthService {
   Future<bool> isLoggedIn() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('token');
-    return token != null && token.isNotEmpty;
+    if (token == null) return false;
+
+    if (!ApiService.isTokenValid(token)) {
+      await _api.expireSession(token);
+      return false;
+    }
+
+    return true;
   }
 
   Future<Map<String, dynamic>> changeUserPassword(
@@ -144,6 +151,11 @@ class AuthService {
     final token = prefs.getString('token');
     final userDataString = prefs.getString('user_data');
 
+    if (token != null && !ApiService.isTokenValid(token)) {
+      await _api.expireSession(token);
+      return null;
+    }
+
     if (token != null && userDataString != null) {
       _api.setToken(token);
 
@@ -159,6 +171,10 @@ class AuthService {
         } catch (e) {
           print('Erro ao buscar nome da UPA: $e');
         }
+      }
+
+      if (_api.token != token || !ApiService.isTokenValid(token)) {
+        return null;
       }
 
       return {

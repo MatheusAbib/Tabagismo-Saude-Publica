@@ -1,3 +1,8 @@
+import 'package:tabagismo_app/services/toast_service.dart';
+import 'dart:async';
+import 'package:tabagismo_app/services/api_service.dart';
+import 'package:tabagismo_app/services/loader_service.dart';
+
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/header/modals/recuperar_senha_widget.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
@@ -20,8 +25,66 @@ void main() {
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  final _api = ApiService();
+  late final Future<Map<String, dynamic>?> _savedUser;
+  bool _redirecting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _api.onSessionExpired = _handleSessionExpired;
+    _savedUser = AuthService().getSavedUser();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_api.checkSession());
+    }
+  }
+
+  Future<void> _handleSessionExpired() async {
+    if (!mounted || _redirecting) return;
+
+    _redirecting = true;
+    context.read<PollingService>().stopPolling();
+    context.read<PollingService>().startPolling();
+    LoaderService.hide();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      _navigatorKey.currentState?.pushAndRemoveUntil(
+        PageRouteBuilder<void>(
+          pageBuilder: (_, _, _) => const _SessionExpiredScreen(),
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+        ),
+        (_) => false,
+      );
+
+      _redirecting = false;
+    });
+
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _api.onSessionExpired = null;
+    super.dispose();
+  }
 
   static const Color _primary = Color(0xFF426E8C);
   static const Color _primaryDark = Color(0xFF355C78);
@@ -405,6 +468,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'Desfumo - Apoio ao Tabagismo',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const MaterialScrollBehavior().copyWith(
@@ -421,7 +485,7 @@ class MyApp extends StatelessWidget {
               token: Uri.base.queryParameters['recuperarSenha']!,
             )
           : FutureBuilder(
-              future: AuthService().getSavedUser(),
+              future: _savedUser,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Scaffold(
@@ -441,7 +505,7 @@ class MyApp extends StatelessWidget {
 
                   final token = fullData['token']?.toString() ?? '';
 
-                  if (token.isNotEmpty) {
+                  if (ApiService.isTokenValid(token) && _api.token == token) {
                     userData['token'] = token;
 
                     final tipoUsuario =
@@ -463,5 +527,33 @@ class MyApp extends StatelessWidget {
               },
             ),
     );
+  }
+}
+
+class _SessionExpiredScreen extends StatefulWidget {
+  const _SessionExpiredScreen();
+
+  @override
+  State<_SessionExpiredScreen> createState() => _SessionExpiredScreenState();
+}
+
+class _SessionExpiredScreenState extends State<_SessionExpiredScreen> {
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      ToastService.showWarning(
+        context,
+        'Sua sessão expirou. Entre novamente para continuar.',
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SobreScreen();
   }
 }
