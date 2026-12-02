@@ -5,23 +5,25 @@ const sintomaController = require('../controllers/sintomaController');
 const authMiddleware = require('../middlewares/authMiddleware');
 const notificacaoController = require('../controllers/notificacaoController');
 
+const pacienteMiddleware = require('../middlewares/pacienteMiddleware');
+
 const router = express.Router();
 
 router.use(authMiddleware);
 
-router.get('/prontuario', prontuarioController.listarMeuProntuario);
+router.get('/prontuario', pacienteMiddleware, prontuarioController.listarMeuProntuario);
 
 router.get('/me', authMiddleware, userController.getUserData);
 router.put('/update', userController.updateUser);
 router.put('/change-password', userController.changePassword);
-router.put('/goal', userController.updateGoal);
-router.post('/sintomas', sintomaController.registrarSintoma);
-router.get('/sintomas', sintomaController.getSintomasUsuario);
-router.get('/sintomas/hoje', sintomaController.getSintomaHoje);
+router.put('/goal', pacienteMiddleware, userController.updateGoal);
+router.post('/sintomas', pacienteMiddleware, sintomaController.registrarSintoma);
+router.get('/sintomas', pacienteMiddleware, sintomaController.getSintomasUsuario);
+router.get('/sintomas/hoje', pacienteMiddleware, sintomaController.getSintomaHoje);
 
-router.get('/notificacoes', notificacaoController.getNotificacoes);
-router.put('/notificacoes/:id/lida', notificacaoController.marcarComoLida);
-router.put('/notificacoes/lidas/todas', notificacaoController.marcarTodasComoLidas);
-router.delete('/notificacoes/limpar', notificacaoController.limparTodasNotificacoes);
+router.get('/notificacoes', pacienteMiddleware, notificacaoController.getNotificacoes);
+router.put('/notificacoes/:id/lida', pacienteMiddleware, notificacaoController.marcarComoLida);
+router.put('/notificacoes/lidas/todas', pacienteMiddleware, notificacaoController.marcarTodasComoLidas);
+router.delete('/notificacoes/limpar', pacienteMiddleware, notificacaoController.limparTodasNotificacoes);
 
 module.exports = router;

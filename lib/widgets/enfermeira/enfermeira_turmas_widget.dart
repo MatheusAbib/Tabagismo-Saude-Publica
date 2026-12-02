@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
@@ -961,8 +962,10 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                                     ? _successColor
                                     : _dangerColor,
                                 foregroundColor: Colors.white,
-                                disabledBackgroundColor: _border,
-                                disabledForegroundColor: _textSecondary,
+                                disabledBackgroundColor:
+                                    ButtonStates.disabledBackground,
+                                disabledForegroundColor:
+                                    ButtonStates.disabledForeground,
                                 elevation: 0,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 14,
@@ -1854,8 +1857,8 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
           style: ElevatedButton.styleFrom(
             backgroundColor: _successColor,
             foregroundColor: Colors.white,
-            disabledBackgroundColor: _border,
-            disabledForegroundColor: _textSecondary,
+            disabledBackgroundColor: ButtonStates.disabledBackground,
+            disabledForegroundColor: ButtonStates.disabledForeground,
             elevation: 0,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             shape: RoundedRectangleBorder(

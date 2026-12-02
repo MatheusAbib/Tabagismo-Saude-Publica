@@ -127,7 +127,7 @@ async function processarSolicitacao(email) {
         [tokenHash]
       );
 
-      console.error('Falha no envio da recuperação:', error.message);
+      console.error('Falha no envio da recuperação:', error.code || error.name);
     }
   } catch (error) {
     if (db) await db.rollback().catch(() => {});

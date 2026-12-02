@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
@@ -375,6 +376,44 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
                       child: _buildQuestionsList(isMobile, isCompact),
                     ),
                   ),
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(isMobile ? 14 : 20),
+                    decoration: const BoxDecoration(
+                      color: _background,
+                      border: Border(top: BorderSide(color: _border)),
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _isSaving || !_todasPerguntasRespondidas
+                            ? null
+                            : _salvarScore,
+                        icon: _isSaving
+                            ? const SizedBox(
+                                width: 17,
+                                height: 17,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.save_outlined, size: 18),
+                        label: Text(
+                          _isSaving ? 'Salvando...' : 'Finalizar teste',
+                        ),
+                        style: _primaryButtonStyle().copyWith(
+                          backgroundColor:
+                              WidgetStateProperty.resolveWith<Color?>(
+                                (states) =>
+                                    states.contains(WidgetState.disabled)
+                                    ? ButtonStates.disabledBackground
+                                    : const Color(0xFF397C69),
+                              ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -548,25 +587,6 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
         if (_todasPerguntasRespondidas) ...[
           const SizedBox(height: 6),
           _buildScorePreview(),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _isSaving ? null : _salvarScore,
-              icon: _isSaving
-                  ? const SizedBox(
-                      width: 17,
-                      height: 17,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.save_outlined, size: 18),
-              label: Text(_isSaving ? 'Salvando...' : 'Salvar resultado'),
-              style: _primaryButtonStyle(),
-            ),
-          ),
         ],
         const SizedBox(height: 8),
       ],
@@ -924,8 +944,8 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
     return ElevatedButton.styleFrom(
       backgroundColor: _primary,
       foregroundColor: Colors.white,
-      disabledBackgroundColor: _softBlue,
-      disabledForegroundColor: _secondary,
+      disabledBackgroundColor: ButtonStates.disabledBackground,
+      disabledForegroundColor: ButtonStates.disabledForeground,
       elevation: 0,
       minimumSize: const Size(0, 46),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),

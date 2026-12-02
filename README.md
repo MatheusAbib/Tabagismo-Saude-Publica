@@ -1,11 +1,12 @@
+
 # 🚭 Desfumo
 
 > **O lugar onde o fumo deixa de existir**
 
-![Flutter](https://img.shields.io/badge/Flutter-3.19-02569B?logo=flutter&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-Web-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-20.x-339933?logo=node.js&logoColor=white)
-![Express.js](https://img.shields.io/badge/Express.js-4.x-000000?logo=express&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?logo=node.js&logoColor=white)
+![Express.js](https://img.shields.io/badge/Express.js-000000?logo=express&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?logo=javascript&logoColor=black)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
 ![DigitalOcean](https://img.shields.io/badge/DigitalOcean-VPS-0080FF?logo=digitalocean&logoColor=white)
@@ -16,21 +17,347 @@
 
 ## 📋 Sobre o Projeto
 
-O **Desfumo** é uma plataforma web desenvolvida para auxiliar pessoas que desejam parar de fumar, oferecendo acompanhamento estruturado, suporte profissional e recursos educacionais.
+O **Desfumo** é uma plataforma web desenvolvida para auxiliar pessoas que desejam parar de fumar, oferecendo acompanhamento assistencial, suporte profissional e recursos educativos.
 
-A plataforma conecta **usuários**, **enfermeiras** e **Unidades de Pronto Atendimento (UPAs)** em um ambiente digital que facilita o monitoramento da evolução dos pacientes durante programas de cessação do tabagismo.
+A plataforma conecta pacientes, profissionais de enfermagem e Unidades de Pronto Atendimento (UPAs), centralizando informações relacionadas ao tratamento do tabagismo.
 
-Além do acompanhamento clínico, o sistema oferece ferramentas para registro diário de sintomas, definição de metas, controle de frequência em grupos de apoio, relatórios gerenciais e indicadores estatísticos.
+O sistema contempla todo o ciclo assistencial, desde a matrícula em turmas de apoio até o pós-tratamento, permitindo a continuidade do cuidado, o monitoramento da evolução clínica e a preservação do histórico individual dos pacientes.
 
-A plataforma também disponibiliza prontuários clínicos individuais, histórico de atendimentos, acompanhamento das orientações profissionais, auditoria de operações administrativas e recuperação de senha por e-mail.
+> **Acesse o projeto:** (https://desfumo.vercel.app/)
 
-> Acesse o projeto online: (https://desfumo.vercel.app/)
+---
+
+## 🎯 Objetivo
+
+Promover o combate ao tabagismo por meio de uma solução digital capaz de:
+
+- Facilitar o acompanhamento dos pacientes durante e após o tratamento.
+- Auxiliar profissionais de saúde no monitoramento da evolução clínica.
+- Centralizar informações cadastrais, assistenciais e gerenciais.
+- Incentivar a adesão ao tratamento e a prevenção de recaídas.
+- Disponibilizar ferramentas de autocuidado e materiais educativos.
+- Preservar o histórico clínico e a rastreabilidade das operações.
+- Apoiar a tomada de decisões por meio de indicadores e relatórios.
+
+### 🌎 Alinhamento com os Objetivos de Desenvolvimento Sustentável
+
+O projeto está alinhado ao **ODS 3 – Saúde e Bem-Estar**, contribuindo para a promoção da saúde e a redução dos impactos causados pelo tabagismo por meio da tecnologia.
+
+---
+
+## 👥 Perfis de Usuário
+
+| Perfil | Responsabilidade |
+|---|---|
+| **Paciente** | Participar do programa, acompanhar sua trajetória assistencial e utilizar as ferramentas de autocuidado. |
+| **Enfermeira** | Gerenciar turmas, matrículas, atendimentos clínicos e acompanhamentos dos pacientes vinculados à sua UPA. |
+| **Administrador** | Gerenciar a plataforma, seus usuários, unidades, profissionais, indicadores e registros de auditoria. |
+
+---
+
+## 🛠️ Funcionalidades
+
+### Cadastro, Autenticação e Perfil
+
+- Cadastro simplificado com validação de CPF e e-mail.
+- Login automático após o cadastro.
+- Gerenciamento e complementação dos dados pessoais.
+- Indicador de preenchimento do perfil e avisos de informações pendentes.
+- Recuperação de senha por e-mail integrada ao Brevo.
+- Controle de acesso conforme o perfil do usuário.
+
+### Teste de Fagerström
+
+- Avaliação do nível de dependência à nicotina.
+- Classificação da dependência de muito baixa a muito elevada.
+- Armazenamento da pontuação e da data de realização.
+- Consulta do resultado durante o acompanhamento profissional.
+
+### Matrículas e Turmas de Apoio
+
+- Consulta das UPAs e turmas disponíveis.
+- Controle de vagas e lista de espera automática.
+- Validação obrigatória dos dados cadastrais antes da matrícula.
+- Preenchimento de informações sobre escolaridade, medicamentos e comorbidades.
+- Realização obrigatória do teste de Fagerström.
+- Seleção de primeira e segunda opção de turma, conforme disponibilidade.
+- Confirmação e cancelamento de matrículas.
+- Bloqueio de novas matrículas durante acompanhamentos assistenciais ativos.
+- Encerramento de turmas com preservação do histórico de participação.
+
+### Cronograma e Frequência
+
+- Cadastro e gerenciamento dos encontros das turmas.
+- Numeração automática das aulas com validação de duplicidade.
+- Identificação dos próximos encontros.
+- Registro individual e em lote de presenças, faltas e observações.
+- Consulta detalhada da frequência pelos pacientes e profissionais.
+- Preservação dos cronogramas e registros de frequência das turmas encerradas.
+
+### Acompanhamento Assistencial
+
+Organização da trajetória do paciente em ciclos individuais, vinculados à unidade responsável pelo atendimento.
+
+| Situação | Descrição |
+|---|---|
+| **Em tratamento** | Acompanhamento ativo iniciado a partir da confirmação da matrícula. |
+| **Pós-tratamento** | Continuidade do acompanhamento após a conclusão da turma de origem. |
+| **Encerrado** | Ciclo assistencial finalizado mediante registro profissional. |
+| **Interrompido** | Ciclo assistencial interrompido, com registro da justificativa e preservação do histórico. |
+
+O sistema permite:
+
+- Gerenciamento dos ciclos assistenciais.
+- Registro das datas de início, transição e encerramento.
+- Vinculação dos atendimentos clínicos ao ciclo correspondente.
+- Transição para o pós-tratamento após a conclusão da turma.
+- Encerramento ou interrupção mediante justificativa profissional.
+- Consulta da trajetória assistencial e dos ciclos anteriores.
+- Início de novos ciclos após a finalização do acompanhamento anterior, respeitando as regras de matrícula.
+
+### Pós-tratamento
+
+Área destinada à continuidade do cuidado após a conclusão da turma, com foco na manutenção dos resultados e na prevenção de recaídas.
+
+**Paciente:**
+
+- Acesso à área exclusiva de pós-tratamento.
+- Identificação da unidade responsável pelo acompanhamento.
+- Consulta dos atendimentos e da trajetória assistencial.
+- Continuidade do registro de sintomas e das metas pessoais.
+- Acesso aos materiais educativos e orientações profissionais.
+
+**Enfermeira:**
+
+- Identificação dos pacientes em pós-tratamento.
+- Registro de atendimentos sem necessidade de matrícula ativa.
+- Monitoramento da situação clínica do paciente.
+- Encerramento ou interrupção do acompanhamento.
+
+### Prontuário Clínico Individual
+
+Registro e consulta das informações clínicas dos pacientes durante todo o ciclo assistencial.
+
+**Tipos de atendimento:**
+
+- Avaliação inicial.
+- Acompanhamento.
+- Atendimento individual.
+- Encerramento.
+- Pós-tratamento.
+
+**Informações registradas:**
+
+- Data, profissional e unidade de atendimento.
+- Ciclo assistencial e vínculos com matrícula, turma e encontro, quando aplicáveis.
+- Situação atual em relação ao tabagismo.
+- Quantidade de cigarros consumidos por dia.
+- Sintomas e observações clínicas.
+- Orientações e encaminhamentos.
+
+Os registros podem ser corrigidos mediante justificativa, preservando o conteúdo original e o histórico das alterações.
+
+A área **Meus atendimentos** permite ao paciente consultar seus registros clínicos, orientações, encaminhamentos e histórico de correções.
+
+### Registro Diário de Sintomas
+
+Monitoramento diário dos sintomas relacionados à cessação do tabagismo:
+
+- Ansiedade.
+- Irritabilidade.
+- Insônia.
+- Fome.
+- Vontade de fumar.
+- Dificuldade de concentração.
+- Observações adicionais.
+
+Os registros são apresentados em gráficos que permitem acompanhar sua evolução ao longo do tempo.
+
+### Metas Personalizadas
+
+O paciente pode configurar sua data de parada, prazo da meta, quantidade de cigarros consumidos por dia e valor da carteira de cigarros.
+
+A plataforma calcula e apresenta:
+
+- Tempo sem fumar.
+- Progresso da meta.
+- Prazo restante.
+- Quantidade estimada de cigarros evitados.
+- Economia financeira estimada.
+
+### Biblioteca de Recursos
+
+Disponibilização de materiais educativos e de apoio ao tratamento:
+
+- Guias e documentos em PDF.
+- Vídeos informativos.
+- Sites especializados.
+- Conteúdos produzidos pelo Ministério da Saúde.
+- Orientações para prevenção de recaídas.
+
+### Gestão Administrativa
+
+- Gerenciamento de usuários e profissionais de enfermagem.
+- Cadastro e gerenciamento de UPAs.
+- Gestão de turmas, matrículas e cronogramas.
+- Consulta de informações cadastrais e indicadores.
+- Controle das operações administrativas.
+- Monitoramento global das unidades vinculadas à plataforma.
+
+### Gestão de Enfermagem
+
+- Consulta dos pacientes vinculados à unidade.
+- Filtros por situação assistencial.
+- Gerenciamento das matrículas e turmas.
+- Ficha individual do paciente organizada em seções.
+- Consulta dos históricos clínico, assistencial e de frequência.
+- Gerenciamento dos atendimentos e acompanhamentos.
+- Monitoramento dos indicadores da unidade.
+
+### Notificações
+
+Sistema interno de notificações relacionadas a:
+
+- Matrículas e atualizações das turmas.
+- Atendimentos clínicos e atualizações do prontuário.
+- Alterações na situação assistencial.
+- Registros diários de sintomas.
+- Realização do teste de Fagerström.
+- Definição e atualização de metas.
+- Confirmação de acesso à plataforma.
+
+O sistema também apresenta notificações visuais temporárias de sucesso, aviso e erro.
+
+---
+
+## 📈 Dashboards, Indicadores e Relatórios
+
+A plataforma disponibiliza painéis adaptados às responsabilidades de cada perfil de usuário.
+
+### Paciente
+
+- Situação assistencial atual.
+- Informações sobre matrículas e próximos encontros.
+- Frequência nas turmas.
+- Resultado e data do teste de Fagerström.
+- Evolução dos sintomas.
+- Progresso das metas e economia estimada.
+- Histórico de atendimentos clínicos.
+
+### Enfermeira e Administrador
+
+- Quantidade de pacientes e matrículas.
+- Indicadores demográficos e de dependência à nicotina.
+- Taxa de comparecimento aos encontros.
+- Total de ciclos assistenciais.
+- Quantidade de pacientes acompanhados.
+- Distribuição dos acompanhamentos por situação assistencial.
+- Quantidade de atendimentos clínicos válidos.
+- Distribuição mensal dos atendimentos.
+- Evolução clínica conforme o último registro válido de cada ciclo.
+- Identificação de acompanhamentos sem avaliação clínica registrada.
+
+A enfermeira possui acesso aos indicadores de sua unidade, enquanto o administrador possui uma visão consolidada da plataforma e acesso ao comparativo entre UPAs.
+
+### Relatórios em PDF
+
+Exportação de relatórios contendo indicadores assistenciais, estatísticas, informações de frequência e evolução clínica, respeitando as permissões de cada perfil.
+
+---
+
+## 🔐 Segurança e Auditoria
+
+### Segurança e Controle de Acesso
+
+- Autenticação baseada em JWT.
+- Armazenamento de senhas com hash BCrypt.
+- Validação de dados no frontend e backend.
+- Controle de permissões por perfil de usuário.
+- Restrição de acesso profissional aos dados da unidade vinculada.
+- Limitação de solicitações de autenticação e recuperação de senha.
+- Configuração de origens autorizadas por CORS.
+- Proteção das credenciais por variáveis de ambiente.
+- Recuperação de senha com tokens individuais, temporários e de utilização única.
+- Armazenamento do hash dos tokens de recuperação.
+- Preservação da integridade dos registros históricos.
+
+### Auditoria
+
+Rastreamento das operações auditadas realizadas por administradores e enfermeiras, registrando:
+
+- Identificação e perfil do responsável.
+- Unidade vinculada.
+- Ação realizada e entidade afetada.
+- Descrição da operação.
+- Data e horário.
+- Resultado da operação.
+
+O painel administrativo de auditoria disponibiliza pesquisa, filtros, paginação, indicadores e visualização detalhada dos registros.
+
+---
+
+## 📊 Banco de Dados
+
+O banco de dados relacional centraliza as informações cadastrais, operacionais, clínicas e assistenciais da plataforma.
+
+### Principais Tabelas
+
+| Tabela | Descrição |
+|---|---|
+| `usuarios` | Dados cadastrais, metas pessoais e resultados do teste de Fagerström. |
+| `enfermeiros` | Profissionais responsáveis pelo acompanhamento dos pacientes. |
+| `upas` | Unidades de atendimento vinculadas à plataforma. |
+| `turmas` | Grupos de apoio disponibilizados pelas unidades. |
+| `matriculas` | Inscrições dos pacientes nas turmas. |
+| `acompanhamentos` | Ciclos assistenciais, situações, datas e justificativas de encerramento. |
+| `cronograma` | Encontros planejados e históricos das turmas. |
+| `presencas` | Registros de frequência e observações dos encontros. |
+| `sintomas_diarios` | Registros diários dos sintomas relatados pelos pacientes. |
+| `notificacoes` | Mensagens, alertas e comunicados. |
+| `turmas_concluidas` | Histórico das turmas encerradas. |
+| `alunos_concluidos` | Histórico de participação dos pacientes nas turmas encerradas. |
+| `prontuario_registros` | Atendimentos clínicos, orientações, encaminhamentos e correções. |
+| `auditoria` | Histórico das operações auditadas. |
+| `recuperacao_senha` | Hashes dos tokens de recuperação, validade e controle de utilização. |
+
+### Principais Relacionamentos
+
+- Uma UPA pode possuir várias turmas, profissionais e acompanhamentos assistenciais.
+- Um usuário pode possuir diversas matrículas e ciclos assistenciais ao longo do tempo.
+- Uma matrícula pode originar um ciclo assistencial.
+- Uma matrícula pode possuir diversos registros de frequência.
+- Uma turma pode possuir diversos encontros em seu cronograma.
+- Um acompanhamento pode possuir diversos registros de prontuário.
+- Um acompanhamento pode permanecer ativo após o encerramento da turma de origem.
+- Um profissional pode realizar diversos atendimentos clínicos.
+- Um registro clínico pode referenciar um registro anterior para preservar o histórico de correções.
+- As turmas encerradas preservam os vínculos históricos com matrículas, cronogramas e acompanhamentos.
+
+---
+
+## 🚀 Tecnologias Utilizadas
+
+| Camada | Tecnologias |
+|---|---|
+| **Frontend** | Flutter Web, Dart, Material Design |
+| **Gerenciamento de estado** | Provider |
+| **Armazenamento local** | Shared Preferences |
+| **Gráficos** | fl_chart |
+| **Geração de relatórios** | pdf, printing |
+| **Backend** | Node.js, Express.js, JavaScript |
+| **Comunicação** | REST API |
+| **Autenticação e segurança** | JWT, Bcryptjs, Node.js Crypto |
+| **Banco de dados** | MySQL, MySQL2 |
+| **Configuração de ambiente** | Dotenv |
+| **E-mails transacionais** | Brevo API |
+| **Infraestrutura** | Ubuntu Server, DigitalOcean VPS, PM2 |
+| **Publicação do frontend** | Vercel |
 
 ---
 
 ## 📚 Documentação do Projeto
 
-Todos os artefatos utilizados durante o desenvolvimento estão disponíveis na pasta [`/documentos`](./documentos).
+Os artefatos utilizados durante o desenvolvimento estão disponíveis na pasta [`/documentos`](./documentos).
 
 | Documento | Descrição | Arquivo |
 |---|---|---|
@@ -42,422 +369,12 @@ Todos os artefatos utilizados durante o desenvolvimento estão disponíveis na p
 | **Performance Ágil** | Indicadores ágeis do projeto | [Abrir PDF](./documentos/PerformanceAgil.pdf) |
 | **Apresentação Canva** | Slides da apresentação final | [Abrir PDF](./documentos/Desfumo_Apresentacao.pdf) |
 
-## 🎯 Objetivo
-
-Promover o combate ao tabagismo através de uma solução digital capaz de:
-
-- ✅ Facilitar o acompanhamento dos pacientes
-- ✅ Auxiliar profissionais de saúde no monitoramento
-- ✅ Centralizar informações e históricos
-- ✅ Disponibilizar materiais educativos
-- ✅ Gerar relatórios e indicadores de desempenho
-- ✅ Incentivar a permanência do paciente no tratamento
-- ✅ Preservar o histórico clínico individual dos pacientes
-- ✅ Facilitar o acesso dos pacientes às orientações profissionais
-- ✅ Promover a rastreabilidade das operações administrativas e clínicas
-
-### 🌎 Alinhamento com os Objetivos de Desenvolvimento Sustentável
-
-Este projeto está alinhado ao **ODS 3 – Saúde e Bem-Estar**, contribuindo para a promoção da saúde e para a redução dos impactos causados pelo tabagismo por meio do uso da tecnologia.
-
 ---
 
-## 👥 Perfis de Usuário
-
-### 👤 Usuário Comum (Paciente)
-
-O usuário é a pessoa que deseja abandonar o tabagismo.
-
-**Funcionalidades:**
-- Cadastro simplificado com validação de CPF e e-mail
-- Login automático após a realização do cadastro
-- Login e recuperação de senha por e-mail
-- Gerenciamento e complementação dos dados cadastrais
-- Indicador de preenchimento do perfil
-- Teste de Fagerström com salvamento do resultado e data de realização
-- Matrícula em turmas de apoio com lista de espera automática
-- Registro diário de sintomas (ansiedade, irritabilidade, insônia, etc.)
-- Definição de metas personalizadas (data de parada, dias meta, valor da carteira)
-- Acompanhamento da evolução através de gráficos interativos
-- Biblioteca de materiais educativos (PDFs, vídeos e links)
-- Visualização do cronograma de aulas
-- Gerenciamento de matrículas com histórico completo
-- Consulta detalhada da frequência nos encontros
-- Acesso ao histórico de atendimentos clínicos
-- Visualização das orientações e encaminhamentos registrados pelas enfermeiras
-- Consulta de registros clínicos anteriores e suas correções
-- Recebimento de notificações sobre atividades e atualizações do tratamento
-- Dashboard com estatísticas pessoais e informações sobre o tratamento
-
----
-
-### 👩‍⚕️ Enfermeira
-
-Profissional responsável pelo acompanhamento dos pacientes vinculados à sua UPA.
-
-**Funcionalidades:**
-- Dashboard da unidade com indicadores de desempenho
-- Visualização dos pacientes cadastrados com filtros por status
-- Controle de frequência das turmas com registro de presenças em lote
-- Registro de observações semanais dos pacientes
-- Gestão de cronogramas de aulas
-- Numeração automática dos encontros com validação de duplicidade
-- Encerramento de turmas com geração de histórico
-- Emissão de relatórios em PDF
-- Acompanhamento da evolução dos pacientes com gráficos
-- Ficha individual do paciente organizada em seções
-- Consulta detalhada do histórico de frequência
-- Gerenciamento do prontuário clínico individual
-- Registro de avaliações iniciais, acompanhamentos e atendimentos individuais
-- Registro da situação atual do paciente em relação ao tabagismo
-- Registro de sintomas, observações, orientações e encaminhamentos
-- Correção de registros clínicos com preservação do histórico original
-- Consulta de atendimentos anteriores
-- Registro clínico de encerramento e pós-tratamento
-- Recuperação de senha por e-mail
-
----
-
-### 👨‍💼 Administrador
-
-Responsável pela gestão global da plataforma.
-
-**Funcionalidades:**
-- Dashboard geral do sistema com métricas e indicadores
-- Gestão de usuários (visualização, edição e detalhes)
-- Gestão de enfermeiras (criação, edição e exclusão)
-- Gestão de UPAs (criação, edição e exclusão com turmas)
-- Gestão de turmas e cronogramas
-- Controle de matrículas
-- Relatórios administrativos em PDF
-- Estatísticas gerais da plataforma
-- Indicadores demográficos e de saúde dos pacientes
-- Painel de auditoria das operações do sistema
-- Consulta do histórico de ações administrativas e profissionais
-- Filtros de auditoria por responsável, perfil, UPA, ação, resultado e período
-- Indicadores estatísticos dos registros de auditoria
-- Visualização detalhada das operações registradas
-- Recuperação de senha por e-mail
-
----
-
-## 🔐 Credenciais para Demonstração
-
-### Administrador
-
-O acesso administrativo é disponibilizado mediante credenciais autorizadas pelo responsável pela plataforma.
-
-### Enfermeira
-
-O acesso profissional é disponibilizado mediante cadastro e vinculação a uma Unidade de Pronto Atendimento (UPA).
-
-> ℹ️ Para testar o fluxo de paciente, basta realizar um novo cadastro pela tela inicial.
-
----
-
-## 🛠️ Principais Funcionalidades
-
-### Cadastro e Gerenciamento de Perfil
-
-O sistema oferece um fluxo simplificado de cadastro e gerenciamento das informações pessoais:
-
-- Cadastro com informações essenciais
-- Validação de CPF e e-mail
-- Login automático após o cadastro
-- Complementação posterior dos dados pessoais
-- Indicador de preenchimento do perfil
-- Avisos sobre informações cadastrais pendentes
-- Atualização dos dados pessoais
-
-### Recuperação de Senha
-
-Sistema de recuperação de acesso integrado ao serviço de e-mails transacionais Brevo:
-
-- Solicitação de recuperação através do e-mail cadastrado
-- Envio de link individual para redefinição de senha
-- Token de recuperação com validade de 30 minutos
-- Armazenamento do hash do token no banco de dados
-- Utilização única do token de recuperação
-- Invalidação de tokens anteriores após a redefinição
-- Validação dos requisitos da nova senha
-- Confirmação da nova senha
-- Limitação de solicitações de recuperação
-- Mensagens genéricas para evitar a exposição de contas cadastradas
-
-### Teste de Fagerström
-
-Avalia o nível de dependência à nicotina e classifica o paciente conforme sua pontuação (Muito Baixa a Muito Elevada).
-
-O sistema armazena o resultado e a data de realização do teste, permitindo a consulta dessas informações durante o acompanhamento do paciente.
-
-### Sistema de Matrículas
-
-- Controle de vagas disponíveis
-- Lista de espera automática
-- Cancelamento de matrícula
-- Histórico de participação
-- Confirmação de matrícula por enfermeira
-
-### Registro Diário de Sintomas
-
-Permite registrar diariamente:
-
-- Ansiedade
-- Irritabilidade
-- Insônia
-- Fome
-- Vontade de fumar
-- Dificuldade de concentração
-- Observações adicionais
-- Gráfico de evolução dos sintomas
-
-### Metas Personalizadas
-
-O usuário pode definir:
-
-- Data em que parou de fumar
-- Quantidade de dias de meta
-- Valor gasto mensalmente com cigarros
-
-O sistema calcula automaticamente:
-
-- Tempo sem fumar
-- Economia acumulada
-- Progresso da meta
-
-### Controle de Frequência
-
-Permite o acompanhamento da participação dos pacientes nos encontros das turmas de apoio:
-
-- Registro individual e em lote das presenças
-- Registro de faltas e observações
-- Consulta do histórico de participação
-- Indicadores de frequência
-- Visualização detalhada dos encontros
-- Consulta de frequência pelo próprio paciente
-- Acompanhamento da situação do paciente durante o tratamento
-
-### Gestão de Cronogramas
-
-Permite a organização dos encontros realizados pelas turmas:
-
-- Cadastro e gerenciamento dos encontros
-- Numeração automática das aulas
-- Validação de duplicidade na numeração dos encontros
-- Organização dos encontros por turma
-- Visualização do cronograma pelos pacientes
-- Identificação dos próximos encontros
-
-### Prontuário Clínico Individual
-
-Permite que as enfermeiras registrem e acompanhem o histórico clínico dos pacientes durante o tratamento.
-
-**Tipos de atendimento:**
-
-- Avaliação inicial
-- Acompanhamento
-- Atendimento individual
-- Encerramento
-- Pós-tratamento
-
-**Informações registradas:**
-
-- Data do atendimento
-- Profissional responsável
-- Unidade de atendimento
-- Turma e matrícula vinculadas
-- Situação atual em relação ao tabagismo
-- Quantidade de cigarros consumidos por dia
-- Sintomas apresentados
-- Observações clínicas
-- Orientações profissionais
-- Encaminhamentos
-
-O prontuário permite a correção de registros mediante justificativa, preservando o conteúdo original e o histórico das alterações realizadas.
-
-Os registros clínicos permanecem disponíveis mesmo após o encerramento das turmas, permitindo a continuidade do acompanhamento do paciente.
-
-### Meu Acompanhamento
-
-Área destinada à consulta do histórico clínico pelo próprio paciente:
-
-- Visualização dos atendimentos realizados
-- Identificação do profissional responsável
-- Identificação da unidade de atendimento
-- Consulta das observações clínicas
-- Visualização das orientações e encaminhamentos
-- Consulta da situação registrada em relação ao tabagismo
-- Histórico de registros anteriores e correções
-- Indicadores de quantidade de atendimentos
-- Identificação do último atendimento realizado
-
-### Biblioteca de Recursos
-
-Disponibiliza materiais de apoio como:
-
-- PDFs educativos (Guia Prático)
-- Vídeos informativos
-- Sites especializados
-- Conteúdos produzidos pelo Ministério da Saúde
-
-### Notificações
-
-Sistema interno de alertas para:
-
-- Confirmação de matrícula
-- Lembretes de registros diários
-- Atualizações importantes
-- Avisos sobre turmas
-- Registro de novos atendimentos clínicos
-- Atualizações no prontuário
-- Confirmação de acesso à plataforma
-- Realização do teste de Fagerström
-- Definição e atualização de metas
-- Marcação de todas como lidas
-
-A plataforma também disponibiliza notificações visuais temporárias para confirmação de operações, mensagens de sucesso, avisos e erros.
-
-### Auditoria
-
-Sistema de rastreamento de operações realizadas por administradores e enfermeiras.
-
-**Informações registradas:**
-
-- Identificação do responsável pela operação
-- Perfil de acesso do responsável
-- Unidade de atendimento vinculada
-- Tipo de ação realizada
-- Entidade afetada pela operação
-- Descrição da atividade
-- Data e horário da operação
-- Resultado da operação (sucesso, falha ou acesso negado)
-
-**Funcionalidades do painel de auditoria:**
-
-- Consulta dos registros de atividades
-- Pesquisa por informações da operação
-- Filtros por perfil e responsável
-- Filtros por UPA e tipo de ação
-- Filtros por resultado e período
-- Indicadores de atividades registradas
-- Paginação dos resultados
-- Visualização detalhada dos registros
-
-### Relatórios
-
-Exportação de relatórios em PDF contendo:
-
-- Frequência dos participantes
-- Evolução dos sintomas
-- Estatísticas das UPAs
-- Indicadores gerais do sistema
-- Dashboard completo da enfermeira
-- Dashboard administrativo
-
----
-
-## 📊 Estrutura Geral do Banco de Dados
-
-O banco de dados foi projetado para gerenciar o programa de combate ao tabagismo, permitindo o controle de pacientes, profissionais de saúde, turmas de acompanhamento, frequência, sintomas, notificações, prontuários clínicos, auditoria e recuperação de acesso.
-
-| Tabela | Descrição |
-|---------|------------|
-| **usuarios** | Armazena os dados cadastrais, informações dos pacientes participantes do programa e o resultado e a data de realização do teste de Fagerström. |
-| **enfermeiros** | Contém os dados dos profissionais responsáveis pelo acompanhamento dos pacientes. |
-| **upas** | Registra as Unidades de Pronto Atendimento (UPAs) vinculadas ao sistema. |
-| **turmas** | Representa os grupos de apoio e tratamento disponibilizados pelas UPAs. |
-| **matriculas** | Controla a inscrição dos usuários nas turmas disponíveis. |
-| **cronograma** | Armazena as datas e informações dos encontros planejados para cada turma. |
-| **presencas** | Registra a participação dos pacientes nos encontros e atividades das turmas. |
-| **sintomas_diarios** | Permite o acompanhamento diário dos sintomas relatados pelos usuários durante o tratamento. |
-| **notificacoes** | Gerencia mensagens, lembretes e comunicados enviados aos pacientes. |
-| **turmas_concluidas** | Mantém o histórico das turmas que finalizaram suas atividades. |
-| **alunos_concluidos** | Armazena o histórico dos pacientes que concluíram o programa em uma turma encerrada. |
-| **prontuario_registros** | Armazena os registros clínicos individuais, atendimentos, observações, orientações, encaminhamentos e histórico de correções. |
-| **auditoria** | Registra as operações auditadas realizadas por administradores e enfermeiras, incluindo responsável, ação, entidade, resultado e data. |
-| **recuperacao_senha** | Armazena os hashes dos tokens de recuperação de senha, identificação das contas, prazos de validade e informações de utilização. |
-
----
-
-## 🔗 Principais Relacionamentos
-
-- Uma **UPA** pode possuir várias **turmas** e **enfermeiros**.
-- Um **usuário** pode realizar uma ou mais **matrículas**.
-- Uma **turma** pode possuir diversos usuários matriculados.
-- Cada **matrícula** pode registrar várias **presenças**.
-- Cada **usuário** pode registrar diversos **sintomas diários**.
-- Cada **usuário** pode receber múltiplas **notificações**.
-- Cada **turma** possui um **cronograma** com seus encontros planejados.
-- As tabelas **turmas_concluidas** e **alunos_concluidos** preservam o histórico do programa após seu encerramento.
-- Cada **usuário** pode possuir múltiplos **registros de prontuário**.
-- Cada **enfermeiro** pode realizar diversos **registros de prontuário**.
-- Um **registro de prontuário** pode estar vinculado a uma UPA, matrícula, turma e encontro do cronograma.
-- Um **registro de prontuário** pode referenciar um registro anterior, preservando o histórico de correções.
-- Os registros de **auditoria** identificam os administradores ou enfermeiros responsáveis pelas operações registradas.
-- Cada conta de **usuário** ou **enfermeiro** pode possuir registros de recuperação de senha, com controle de validade e utilização.
-
----
-
-## 🚀 Tecnologias Utilizadas
-
-### Frontend
-
-- Flutter Web 3.19
-- Dart 3.x
-- Material Design
-- Widgets Personalizados
-- Provider (Gerenciamento de estado)
-- Shared Preferences (Armazenamento local)
-- fl_chart (Gráficos interativos)
-- pdf & printing (Geração de PDFs)
-
-### Backend
-
-- Node.js 20.x
-- Express.js 4.x
-- JWT Authentication
-- REST API
-- Bcryptjs (Hash de senhas)
-- MySQL2 (Driver MySQL)
-- Dotenv (Variáveis de ambiente)
-- Node.js Crypto (Geração e hash de tokens de recuperação)
-- Brevo API (Envio de e-mails transacionais)
-
-### Banco de Dados
-
-- MySQL 8.0
-
-### Infraestrutura
-
-- Ubuntu Server
-- DigitalOcean VPS
-- PM2 (Gerenciamento de processos)
-- Vercel (Deploy do Frontend)
-- Brevo (Serviço de e-mails transacionais)
-
----
-
-## 📈 Indicadores e Monitoramento
-
-A plataforma disponibiliza dashboards para acompanhamento e monitoramento dos principais indicadores do sistema:
-
-- Quantidade de usuários cadastrados
-- Quantidade de enfermeiras
-- Total de UPAs
-- Matrículas realizadas
-- Taxa de comparecimento
-- Evolução dos pacientes
-- Distribuição demográfica
-- Relatórios estatísticos
-- Indicadores de desempenho por UPA
-- Indicadores de dependência à nicotina
-- Indicadores individuais de frequência
-- Progresso das metas pessoais
-- Economia acumulada com a cessação do tabagismo
-- Quantidade de atendimentos clínicos por paciente
-- Histórico e data do último atendimento
-- Quantidade de operações registradas na auditoria
-- Quantidade de atividades registradas no dia
-- Distribuição das operações entre administradores e enfermeiras
+## 🔑 Acesso à Plataforma
+
+- **Paciente:** cadastro disponível diretamente na plataforma.
+- **Enfermeira:** acesso mediante cadastro profissional e vinculação a uma UPA.
+- **Administrador:** acesso mediante credenciais autorizadas pelo responsável pela plataforma.
 
 ---

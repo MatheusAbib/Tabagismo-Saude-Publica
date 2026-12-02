@@ -1,3 +1,5 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
+import 'package:tabagismo_app/widgets/shared/indicadores_assistenciais_widget.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -28,13 +30,9 @@ class _DashboardWidgetState extends State<DashboardWidget> {
   static const Color _dangerColor = Color(0xFFC65D47);
 
   Map<String, dynamic> _stats = {};
-  Map<String, dynamic> _evolucao = {};
 
   bool _carregando = true;
   bool _exportando = false;
-
-  int _alunosPage = 0;
-  final int _alunosPerPage = 5;
 
   @override
   void initState() {
@@ -49,14 +47,11 @@ class _DashboardWidgetState extends State<DashboardWidget> {
 
     try {
       final stats = await AuthService().getEnfermeiraDashboardStats();
-      final evolucao = await AuthService().getEvolucaoGeral();
 
       if (!mounted) return;
 
       setState(() {
         _stats = stats;
-        _evolucao = evolucao;
-        _alunosPage = 0;
         _carregando = false;
       });
     } catch (e) {
@@ -73,11 +68,39 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     setState(() => _exportando = true);
 
     try {
+      final auth = AuthService();
+      final response = await auth.getUserData();
+      final usuario = _asMap(response['user']);
+      final sessao = await auth.getSavedUser();
+      final usuarioSessao = _asMap(sessao?['user']);
+
+      final nome = usuario['nomeCompleto']?.toString().trim() ?? '';
+      final nomeUPA = usuarioSessao['upa_nome']?.toString().trim() ?? '';
+      final upaId = _parseToInt(usuario['upa_id']);
+
+      if (nome.isEmpty || nomeUPA.isEmpty) {
+        throw Exception(
+          'Não foi possível identificar a profissional ou a unidade.',
+        );
+      }
+
+      if (upaId <= 0 ||
+          upaId != widget.upaId ||
+          upaId != _parseToInt(usuarioSessao['upa_id']) ||
+          _parseToInt(usuario['id']) != _parseToInt(usuarioSessao['id'])) {
+        throw Exception(
+          'Os dados da sessão precisam ser atualizados. Entre novamente.',
+        );
+      }
+
+      if (!mounted) return;
+
       await PdfService.gerarRelatorioDashboardCompleto(
         _stats,
-        _evolucao,
-        'Enfermeira',
-        '',
+        <String, dynamic>{},
+        nome,
+        nomeUPA,
+        cpfResponsavel: usuario['cpf']?.toString(),
       );
 
       if (!mounted) return;
@@ -173,11 +196,6 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     return text;
   }
 
-  String _turmaResumida(dynamic value) {
-    final text = _texto(value, fallback: '-');
-    return text.split(' - ').first;
-  }
-
   BoxDecoration _cardDecoration({Color color = _surface, double radius = 16}) {
     return BoxDecoration(
       color: color,
@@ -248,7 +266,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                   const SizedBox(height: 30),
                   _buildSectionIntroduction(
                     'Acompanhamento do tratamento',
-                    'Evolução dos participantes e resultados registrados.',
+                    'Indicadores assistenciais e registros clínicos da unidade.',
                   ),
                   const SizedBox(height: 16),
                   _buildEvolucaoSection(),
@@ -345,8 +363,8 @@ class _DashboardWidgetState extends State<DashboardWidget> {
           style: ElevatedButton.styleFrom(
             backgroundColor: _accentColor,
             foregroundColor: Colors.white,
-            disabledBackgroundColor: _accentColor,
-            disabledForegroundColor: Colors.white,
+            disabledBackgroundColor: ButtonStates.disabledBackground,
+            disabledForegroundColor: ButtonStates.disabledForeground,
             elevation: 0,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
             shape: RoundedRectangleBorder(
@@ -976,753 +994,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
   }
 
   Widget _buildEvolucaoSection() {
-    final ativos = _asMap(_evolucao['alunos_ativos']);
-    final concluidos = _asMap(_evolucao['alunos_concluidos']);
-
-    return _buildPanel(
-      title: 'Evolução dos alunos',
-      subtitle: 'Situação do tabagismo durante e após o tratamento',
-      icon: Icons.trending_up_rounded,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 750) {
-                return Column(
-                  children: [
-                    _buildEvolucaoCard('Alunos ativos', ativos, _accentColor),
-                    const SizedBox(height: 12),
-                    _buildEvolucaoCard(
-                      'Alunos concluídos',
-                      concluidos,
-                      _successColor,
-                    ),
-                  ],
-                );
-              }
-
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _buildEvolucaoCard(
-                      'Alunos ativos',
-                      ativos,
-                      _accentColor,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: _buildEvolucaoCard(
-                      'Alunos concluídos',
-                      concluidos,
-                      _successColor,
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 28),
-          _buildEvolucaoChart(_evolucao),
-          const SizedBox(height: 28),
-          _buildAlunosDetalhados(_evolucao),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEvolucaoCard(
-    String titulo,
-    Map<String, dynamic> dados,
-    Color cor,
-  ) {
-    final total = _parseToInt(dados['total']);
-    final fumando = _parseToInt(dados['fumando']);
-    final semFumar = _parseToInt(dados['sem_fumar']);
-    final taxaSucesso = _parseToDouble(dados['taxa_sucesso']);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: _cardDecoration(color: _surfaceSoft, radius: 13),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  titulo,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: _textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 19),
-          Text(
-            '$total',
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 30,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.5,
-              color: _textPrimary,
-            ),
-          ),
-          const SizedBox(height: 3),
-          const Text(
-            'Participantes',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11,
-              color: _textSecondary,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMiniMetric('Sem fumar', semFumar, _successColor),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildMiniMetric('Fumando', fumando, _warningColor),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(5),
-            child: SizedBox(
-              height: 8,
-              child: total <= 0
-                  ? const ColoredBox(color: _border)
-                  : Row(
-                      children: [
-                        if (semFumar > 0)
-                          Expanded(
-                            flex: semFumar,
-                            child: const ColoredBox(color: _successColor),
-                          ),
-                        if (fumando > 0)
-                          Expanded(
-                            flex: fumando,
-                            child: const ColoredBox(color: _warningColor),
-                          ),
-                        if (total > semFumar + fumando)
-                          Expanded(
-                            flex: total - semFumar - fumando,
-                            child: const ColoredBox(color: _border),
-                          ),
-                      ],
-                    ),
-            ),
-          ),
-          const SizedBox(height: 15),
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Taxa de sucesso',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    color: _textSecondary,
-                  ),
-                ),
-              ),
-              Text(
-                '${taxaSucesso.toStringAsFixed(1)}%',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: taxaSucesso >= 50 ? _successColor : _warningColor,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMiniMetric(String label, int value, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$value',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            label,
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11,
-              color: _textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEvolucaoChart(Map<String, dynamic> data) {
-    final dados = _asList(data['evolucao_mensal_ativos']);
-
-    if (dados.isEmpty) {
-      return _buildEmptyState(
-        Icons.bar_chart_outlined,
-        'Nenhum dado de evolução disponível',
-        'Os registros mensais aparecerão aqui quando estiverem disponíveis.',
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Evolução mensal',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.4,
-            color: _textPrimary,
-          ),
-        ),
-        const SizedBox(height: 5),
-        const Text(
-          'Distribuição mensal dos alunos ativos por situação.',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 12,
-            color: _textSecondary,
-          ),
-        ),
-        const SizedBox(height: 20),
-        _buildMensalChart(dados),
-        const SizedBox(height: 15),
-        Wrap(
-          spacing: 18,
-          runSpacing: 10,
-          children: [
-            _buildLegendaItem(_successColor, 'Sem fumar'),
-            _buildLegendaItem(_warningColor, 'Fumando'),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMensalChart(List<Map<String, dynamic>> dados) {
-    final maxValor = dados.fold<int>(0, (current, item) {
-      final total =
-          _parseToInt(item['fumando']) + _parseToInt(item['sem_fumar']);
-
-      return math.max(current, total);
-    });
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final barWidth = constraints.maxWidth < 500 ? 44.0 : 58.0;
-        final chartWidth = math.max(
-          constraints.maxWidth,
-          dados.length * (barWidth + 14),
-        );
-
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: chartWidth,
-            height: 225,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: dados.map((item) {
-                final fumando = _parseToInt(item['fumando']);
-                final semFumar = _parseToInt(item['sem_fumar']);
-                final total = fumando + semFumar;
-                final altura = maxValor > 0 ? (total / maxValor) * 155.0 : 0.0;
-
-                final alturaFumando = total > 0
-                    ? altura * fumando / total
-                    : 0.0;
-
-                final alturaSemFumar = total > 0
-                    ? altura * semFumar / total
-                    : 0.0;
-
-                return SizedBox(
-                  width: barWidth,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        '$total',
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: _textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 155,
-                        child: Align(
-                          alignment: Alignment.bottomCenter,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: SizedBox(
-                              width: barWidth - 14,
-                              height: math.max(altura, 2),
-                              child: Column(
-                                children: [
-                                  if (semFumar > 0)
-                                    Container(
-                                      height: alturaSemFumar,
-                                      color: _successColor,
-                                    ),
-                                  if (fumando > 0)
-                                    Container(
-                                      height: alturaFumando,
-                                      color: _warningColor,
-                                    ),
-                                  if (total == 0)
-                                    const Expanded(
-                                      child: ColoredBox(color: _border),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 11),
-                      Text(
-                        _mesLabel(item['mes']),
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11,
-                          color: _textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildLegendaItem(Color color, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
-        const SizedBox(width: 7),
-        Text(
-          label,
-          style: const TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 11,
-            color: _textSecondary,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAlunosDetalhados(Map<String, dynamic> data) {
-    final alunos = _asList(data['alunos_detalhados']);
-
-    if (alunos.isEmpty) {
-      return _buildEmptyState(
-        Icons.people_outline,
-        'Nenhum aluno para exibir',
-        'Os dados individuais aparecerão quando houver registros.',
-      );
-    }
-
-    final totalPages = (alunos.length / _alunosPerPage).ceil();
-    final currentPage = _alunosPage.clamp(0, totalPages - 1);
-    final startIndex = currentPage * _alunosPerPage;
-    final endIndex = math.min(startIndex + _alunosPerPage, alunos.length);
-    final alunosPaginados = alunos.sublist(startIndex, endIndex);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Divider(color: _border, height: 1),
-        const SizedBox(height: 25),
-        const Text(
-          'Situação atual dos alunos',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.4,
-            color: _textPrimary,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          '${alunos.length} participantes com registros de acompanhamento.',
-          style: const TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 12,
-            color: _textSecondary,
-          ),
-        ),
-        const SizedBox(height: 17),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth < 680) {
-              return Column(
-                children: alunosPaginados.map(_buildAlunoMobileCard).toList(),
-              );
-            }
-
-            return _buildAlunosTable(alunosPaginados);
-          },
-        ),
-        if (totalPages > 1) ...[
-          const SizedBox(height: 18),
-          _buildPagination(currentPage, totalPages),
-        ],
-      ],
-    );
-  }
-
-  _AlunoSituacao _situacaoAluno(Map<String, dynamic> aluno) {
-    final observacao = _texto(aluno['ultima_observacao'], fallback: '');
-
-    if (observacao == '2- Sem fumar') {
-      return const _AlunoSituacao(
-        'Sem fumar',
-        _successColor,
-        Color(0xFFE7F2EC),
-      );
-    }
-
-    if (observacao == '1- Está fumando') {
-      return const _AlunoSituacao('Fumando', _warningColor, Color(0xFFFAEEDC));
-    }
-
-    return const _AlunoSituacao('Sem registro', _textSecondary, _surfaceSoft);
-  }
-
-  Widget _buildSituacaoBadge(_AlunoSituacao situacao) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: situacao.background,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        situacao.label,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: situacao.color,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAlunoMobileCard(Map<String, dynamic> aluno) {
-    final situacao = _situacaoAluno(aluno);
-    final semanasFumando = _parseToInt(aluno['semanas_fumando']);
-    final semanasSemFumar = _parseToInt(aluno['semanas_sem_fumar']);
-
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(15),
-      decoration: _cardDecoration(color: _surfaceSoft, radius: 11),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  _texto(aluno['nome_completo']),
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: _textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              _buildSituacaoBadge(situacao),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Turma: ${_turmaResumida(aluno['turma_horario'])}',
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11,
-              color: _textSecondary,
-            ),
-          ),
-          const SizedBox(height: 9),
-          Wrap(
-            spacing: 12,
-            runSpacing: 7,
-            children: [
-              _buildSmallDetail(
-                Icons.smoking_rooms_outlined,
-                '$semanasFumando semanas fumando',
-              ),
-              _buildSmallDetail(
-                Icons.check_circle_outline,
-                '$semanasSemFumar semanas sem fumar',
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSmallDetail(IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: _textSecondary),
-        const SizedBox(width: 5),
-        Text(
-          text,
-          style: const TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 10,
-            color: _textSecondary,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAlunosTable(List<Map<String, dynamic>> alunos) {
-    return Container(
-      decoration: _cardDecoration(radius: 11),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          Container(
-            color: _surfaceSoft,
-            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
-            child: const Row(
-              children: [
-                Expanded(
-                  flex: 4,
-                  child: Text(
-                    'PARTICIPANTE',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: _textSecondary,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'TURMA',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: _textSecondary,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'SEMANAS F / SF',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: _textSecondary,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'SITUAÇÃO',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: _textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          ...alunos.map((aluno) {
-            final situacao = _situacaoAluno(aluno);
-            final fumando = _parseToInt(aluno['semanas_fumando']);
-            final semFumar = _parseToInt(aluno['semanas_sem_fumar']);
-
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: _border)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 4,
-                    child: Text(
-                      _texto(aluno['nome_completo']),
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: _textPrimary,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      _turmaResumida(aluno['turma_horario']),
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        color: _textSecondary,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      '$fumando / $semFumar',
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        color: _textSecondary,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Center(child: _buildSituacaoBadge(situacao)),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPagination(int currentPage, int totalPages) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        _buildPaginationButton(
-          Icons.chevron_left,
-          currentPage > 0
-              ? () => setState(() => _alunosPage = currentPage - 1)
-              : null,
-        ),
-        const SizedBox(width: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: _cardDecoration(color: _surfaceSoft, radius: 9),
-          child: Text(
-            '${currentPage + 1} de $totalPages',
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: _accentColor,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        _buildPaginationButton(
-          Icons.chevron_right,
-          currentPage < totalPages - 1
-              ? () => setState(() => _alunosPage = currentPage + 1)
-              : null,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPaginationButton(IconData icon, VoidCallback? onPressed) {
-    return IconButton(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 20),
-      style: IconButton.styleFrom(
-        foregroundColor: _accentColor,
-        disabledForegroundColor: _textSecondary.withValues(alpha: 0.35),
-        backgroundColor: _surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(9),
-          side: const BorderSide(color: _border),
-        ),
-      ),
-    );
+    return IndicadoresAssistenciaisWidget(stats: _stats);
   }
 
   Widget _buildChartSection() {
@@ -1869,12 +1141,4 @@ class _DashboardStat {
     this.color,
     this.background,
   );
-}
-
-class _AlunoSituacao {
-  final String label;
-  final Color color;
-  final Color background;
-
-  const _AlunoSituacao(this.label, this.color, this.background);
 }

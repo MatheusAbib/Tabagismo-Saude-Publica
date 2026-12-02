@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
+import 'package:tabagismo_app/services/acompanhamento_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
 
 class AdminUsuarioDetalhesScreen extends StatefulWidget {
@@ -41,10 +42,15 @@ class _AdminUsuarioDetalhesScreenState
   bool _isLoading = true;
   int _abaSelecionada = 0;
   bool _atualizandoMatricula = false;
+  bool _finalizandoAcompanhamento = false;
   String? _erro;
 
   Map<String, dynamic>? _usuario;
   Map<String, dynamic>? _matricula;
+  Map<String, dynamic>? _acompanhamento;
+  List<Map<String, dynamic>> _acompanhamentos = [];
+  List<Map<String, dynamic>> _matriculas = [];
+  List<Map<String, dynamic>> _turmasConcluidas = [];
   List<Map<String, dynamic>> _sintomas = [];
 
   final Map<String, bool> _seriesVisiveis = {
@@ -86,6 +92,24 @@ class _AdminUsuarioDetalhesScreenState
             ? Map<String, dynamic>.from(response['matricula'])
             : null;
 
+        _acompanhamento = response['acompanhamento'] is Map
+            ? Map<String, dynamic>.from(response['acompanhamento'])
+            : null;
+
+        _acompanhamentos = _converterLista(response['acompanhamentos']);
+        _matriculas = _converterLista(response['matriculas']);
+        _turmasConcluidas = _converterLista(response['turmas_concluidas']);
+
+        final matriculaAtual = _matriculas.where(
+          (item) =>
+              item['data_encerramento'] == null &&
+              ['matriculado', 'em_espera'].contains(item['status']),
+        );
+
+        if (matriculaAtual.isNotEmpty) {
+          _matricula = matriculaAtual.first;
+        }
+
         _sintomas = response['sintomas'] is List
             ? (response['sintomas'] as List)
                   .whereType<Map>()
@@ -103,8 +127,71 @@ class _AdminUsuarioDetalhesScreenState
         _isLoading = false;
       });
 
-      ToastService.showError(context, 'Erro ao carregar dados do usuário: $e');
+      ToastService.showError(
+        context,
+        'Não foi possível carregar a ficha do paciente.',
+      );
     }
+  }
+
+  List<Map<String, dynamic>> _converterLista(dynamic valor) {
+    if (valor is! List) return [];
+
+    return valor
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  String _situacaoAssistencial(dynamic status) {
+    switch (status) {
+      case 'em_tratamento':
+        return 'Em tratamento';
+      case 'pos_tratamento':
+        return 'Pós-tratamento';
+      case 'encerrado':
+        return 'Encerrado';
+      case 'interrompido':
+        return 'Interrompido';
+      default:
+        return 'Sem vínculo registrado';
+    }
+  }
+
+  Color _corAssistencial(dynamic status) {
+    switch (status) {
+      case 'em_tratamento':
+        return _success;
+      case 'pos_tratamento':
+        return _purple;
+      case 'encerrado':
+        return _accent;
+      case 'interrompido':
+        return _danger;
+      default:
+        return _secondary;
+    }
+  }
+
+  String _origemInicio(dynamic origem) {
+    switch (origem) {
+      case 'confirmacao_matricula':
+        return 'Confirmação da matrícula';
+      case 'primeiro_registro':
+        return 'Primeiro registro disponível';
+      default:
+        return 'Origem não identificada';
+    }
+  }
+
+  bool get _podeAlocarMatricula {
+    return _matricula?['status'] == 'em_espera' &&
+        _matricula?['data_encerramento'] == null &&
+        !_acompanhamentos.any(
+          (item) =>
+              item['data_encerramento'] == null &&
+              ['em_tratamento', 'pos_tratamento'].contains(item['status']),
+        );
   }
 
   String _valor(dynamic value) {
@@ -182,7 +269,7 @@ class _AdminUsuarioDetalhesScreenState
   }
 
   Future<void> _alocarTurma(String opcao) async {
-    if (_matricula == null || _atualizandoMatricula) return;
+    if (!_podeAlocarMatricula || _atualizandoMatricula) return;
 
     final turmaEscolhida = opcao == 'primeira'
         ? _matricula!['turma_horario']
@@ -222,7 +309,10 @@ class _AdminUsuarioDetalhesScreenState
     } catch (e) {
       if (!mounted) return;
 
-      ToastService.showError(context, 'Erro ao alocar turma: $e');
+      ToastService.showError(
+        context,
+        'Não foi possível alocar o paciente na turma.',
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -233,7 +323,7 @@ class _AdminUsuarioDetalhesScreenState
   }
 
   Future<void> _confirmarMatricula(String opcao) async {
-    if (_matricula == null) return;
+    if (!_podeAlocarMatricula) return;
 
     final turma = opcao == 'primeira'
         ? _matricula!['turma_horario']
@@ -468,7 +558,9 @@ class _AdminUsuarioDetalhesScreenState
           ),
           IconButton(
             tooltip: 'Atualizar informações',
-            onPressed: _isLoading ? null : _carregarDados,
+            onPressed: _isLoading || _finalizandoAcompanhamento
+                ? null
+                : _carregarDados,
             icon: const Icon(Icons.refresh_rounded, color: _accent),
           ),
         ],
@@ -647,12 +739,22 @@ class _AdminUsuarioDetalhesScreenState
   }
 
   Widget _buildStatusBadge() {
-    final status = _matricula?['status']?.toString();
+    final status = _matricula?['status'] == 'em_espera'
+        ? 'em_espera'
+        : _acompanhamento?['status']?.toString() ??
+              _matricula?['status']?.toString();
 
     String label;
     Color color;
 
     switch (status) {
+      case 'em_tratamento':
+      case 'pos_tratamento':
+      case 'encerrado':
+      case 'interrompido':
+        label = _situacaoAssistencial(status);
+        color = _corAssistencial(status);
+        break;
       case 'matriculado':
         label = 'Matriculado';
         color = _success;
@@ -661,6 +763,11 @@ class _AdminUsuarioDetalhesScreenState
         label = 'Em espera';
         color = _warning;
         break;
+      case 'concluida':
+        label = 'Matrícula concluída';
+        color = _accent;
+        break;
+      case 'cancelada':
       case 'cancelado':
         label = 'Cancelado';
         color = _danger;
@@ -702,7 +809,7 @@ class _AdminUsuarioDetalhesScreenState
 
   Widget _buildOverview(bool isMobile) {
     final score = _matricula?['score_fagestrom'];
-    final turma = _valor(_matricula?['turma_horario']);
+    final situacao = _acompanhamento?['status'];
 
     final items = [
       _OverviewItem(
@@ -718,10 +825,10 @@ class _AdminUsuarioDetalhesScreenState
         _purple,
       ),
       _OverviewItem(
-        'Turma de acompanhamento',
-        turma,
-        Icons.groups_outlined,
-        _success,
+        'Situação assistencial',
+        _situacaoAssistencial(situacao),
+        Icons.medical_services_outlined,
+        _corAssistencial(situacao),
       ),
     ];
 
@@ -768,7 +875,7 @@ class _AdminUsuarioDetalhesScreenState
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: item.label == 'Turma de acompanhamento'
+                        fontSize: item.label == 'Situação assistencial'
                             ? 19
                             : 26,
                         fontWeight: FontWeight.w600,
@@ -796,13 +903,20 @@ class _AdminUsuarioDetalhesScreenState
   }
 
   Widget _buildNavigation() {
-    const labels = ['Visão geral', 'Prontuário', 'Evolução', 'Matrícula'];
+    const labels = [
+      'Visão geral',
+      'Prontuário',
+      'Evolução',
+      'Matrícula',
+      'Acompanhamento',
+    ];
 
     const icons = [
       Icons.dashboard_outlined,
       Icons.assignment_outlined,
       Icons.show_chart_rounded,
       Icons.school_outlined,
+      Icons.medical_services_outlined,
     ];
 
     Widget item(int index) {
@@ -853,15 +967,18 @@ class _AdminUsuarioDetalhesScreenState
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth < 700) {
+          if (constraints.maxWidth < 1050) {
             return SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(children: List.generate(4, item)),
+              child: Row(children: List.generate(labels.length, item)),
             );
           }
 
           return Row(
-            children: List.generate(4, (index) => Expanded(child: item(index))),
+            children: List.generate(
+              labels.length,
+              (index) => Expanded(child: item(index)),
+            ),
           );
         },
       ),
@@ -881,10 +998,14 @@ class _AdminUsuarioDetalhesScreenState
         return _buildEvolucao();
       case 3:
         return _buildMatricula();
+      case 4:
+        return _buildAcompanhamentos();
       default:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            _buildResumoAssistencial(),
+            const SizedBox(height: 20),
             _buildDadosPessoais(),
             const SizedBox(height: 20),
             _buildObjetivos(),
@@ -966,6 +1087,662 @@ class _AdminUsuarioDetalhesScreenState
           Padding(padding: const EdgeInsets.all(19), child: child),
         ],
       ),
+    );
+  }
+
+  bool get _podeFinalizarAcompanhamento {
+    final vinculo = _acompanhamento;
+    final id = _inteiro(vinculo?['id']);
+
+    return vinculo != null &&
+        id != null &&
+        id > 0 &&
+        vinculo['status'] == 'pos_tratamento' &&
+        vinculo['data_encerramento'] == null &&
+        _acompanhamentos
+                .where(
+                  (item) =>
+                      item['data_encerramento'] == null &&
+                      [
+                        'em_tratamento',
+                        'pos_tratamento',
+                      ].contains(item['status']),
+                )
+                .length ==
+            1;
+  }
+
+  Widget _buildBotaoFinalizarAcompanhamento() {
+    return FilledButton.icon(
+      onPressed: _finalizandoAcompanhamento
+          ? null
+          : _abrirFinalizacaoAcompanhamento,
+      icon: _finalizandoAcompanhamento
+          ? const SizedBox(
+              width: 17,
+              height: 17,
+              child: CircularProgressIndicator(strokeWidth: 2, color: _accent),
+            )
+          : const Icon(Icons.event_available_outlined, size: 18),
+      label: Text(
+        _finalizandoAcompanhamento
+            ? 'Finalizando...'
+            : 'Finalizar acompanhamento',
+      ),
+      style: FilledButton.styleFrom(
+        backgroundColor: _accent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
+  Future<void> _abrirFinalizacaoAcompanhamento() async {
+    if (!_podeFinalizarAcompanhamento || _finalizandoAcompanhamento) {
+      return;
+    }
+
+    final acompanhamentoId = _inteiro(_acompanhamento?['id']);
+
+    if (acompanhamentoId == null) return;
+
+    final nome = _valor(_usuario?['nome_completo'] ?? widget.usuarioNome);
+
+    String? status;
+    String motivo = '';
+
+    final resultado = await showBlurDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, atualizarModal) {
+            final cor = status == 'interrompido' ? _danger : _accent;
+
+            final valido =
+                status != null &&
+                motivo.trim().isNotEmpty &&
+                motivo.trim().length <= 2000;
+
+            return AlertDialog(
+              backgroundColor: const Color(0xFFFFFDF9),
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 24,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: const Text(
+                'Finalizar acompanhamento',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 23,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.5,
+                  color: _primary,
+                ),
+              ),
+              content: SizedBox(
+                width: 520,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: _accentSoft,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: _border),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.person_outline_rounded,
+                              color: _accent,
+                              size: 25,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    nome,
+                                    style: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: _primary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    'Vínculo nº $acompanhamentoId · Pós-tratamento',
+                                    style: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 12,
+                                      color: _secondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      const Text(
+                        'Tipo de finalização',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: _primary,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      ...[
+                        {
+                          'status': 'encerrado',
+                          'titulo': 'Encerramento',
+                          'descricao':
+                              'Finalização planejada do vínculo assistencial.',
+                        },
+                        {
+                          'status': 'interrompido',
+                          'titulo': 'Interrupção',
+                          'descricao':
+                              'Finalização não planejada do acompanhamento.',
+                        },
+                      ].map((opcao) {
+                        final selecionado = status == opcao['status'];
+
+                        final corOpcao = opcao['status'] == 'interrompido'
+                            ? _danger
+                            : _accent;
+
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Material(
+                            color: selecionado
+                                ? corOpcao.withOpacity(0.07)
+                                : _surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(
+                                color: selecionado ? corOpcao : _border,
+                              ),
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => atualizarModal(
+                                () => status = opcao['status'],
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      selecionado
+                                          ? Icons.radio_button_checked
+                                          : Icons.radio_button_off,
+                                      color: selecionado
+                                          ? corOpcao
+                                          : _secondary,
+                                      size: 21,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            opcao['titulo']!,
+                                            style: TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: selecionado
+                                                  ? corOpcao
+                                                  : _primary,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 5),
+                                          Text(
+                                            opcao['descricao']!,
+                                            style: const TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 12,
+                                              height: 1.5,
+                                              color: _secondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Justificativa obrigatória',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: _primary,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        minLines: 3,
+                        maxLines: 5,
+                        maxLength: 2000,
+                        onChanged: (valor) =>
+                            atualizarModal(() => motivo = valor),
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          color: _primary,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Descreva o motivo da finalização...',
+                          hintStyle: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            color: _secondary,
+                          ),
+                          filled: true,
+                          fillColor: _surface,
+                          contentPadding: const EdgeInsets.all(14),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: _border),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: cor),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: _warning.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: _warning.withOpacity(0.22)),
+                        ),
+                        child: const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.info_outline_rounded,
+                              color: _warning,
+                              size: 20,
+                            ),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Após a confirmação, novos atendimentos neste vínculo serão bloqueados. O histórico será preservado e o paciente será notificado. A finalização não confirma abstinência ou sucesso clínico.',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 12,
+                                  height: 1.6,
+                                  color: _secondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                OutlinedButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _secondary,
+                    side: const BorderSide(color: _border),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text('Cancelar'),
+                ),
+                FilledButton(
+                  onPressed: valido
+                      ? () => Navigator.pop(dialogContext, <String, String>{
+                          'status': status!,
+                          'motivo': motivo.trim(),
+                        })
+                      : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: cor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text('Confirmar'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (!mounted ||
+        resultado == null ||
+        !_podeFinalizarAcompanhamento ||
+        _finalizandoAcompanhamento ||
+        _inteiro(_acompanhamento?['id']) != acompanhamentoId) {
+      return;
+    }
+
+    setState(() => _finalizandoAcompanhamento = true);
+
+    try {
+      final resposta = await AcompanhamentoService().encerrar(
+        acompanhamentoId: acompanhamentoId,
+        status: resultado['status']!,
+        motivo: resultado['motivo']!,
+      );
+
+      if (resposta['success'] != true) {
+        throw StateError('Finalização não confirmada.');
+      }
+
+      if (!mounted) return;
+
+      await _carregarDados();
+
+      if (!mounted) return;
+
+      ToastService.showSuccess(
+        context,
+        resultado['status'] == 'interrompido'
+            ? 'Acompanhamento interrompido com sucesso.'
+            : 'Acompanhamento encerrado com sucesso.',
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      await _carregarDados();
+
+      if (!mounted) return;
+
+      ToastService.showError(
+        context,
+        'Não foi possível confirmar a finalização. Verifique a situação atual do vínculo.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _finalizandoAcompanhamento = false);
+      }
+    }
+  }
+
+  Widget _buildResumoAssistencial() {
+    final acompanhamento = _acompanhamento;
+
+    return _buildSection(
+      title: 'Vínculo assistencial',
+      subtitle: 'Situação do acompanhamento nesta unidade',
+      icon: Icons.medical_services_outlined,
+      trailing: _podeFinalizarAcompanhamento
+          ? _buildBotaoFinalizarAcompanhamento()
+          : null,
+      child: acompanhamento == null
+          ? _buildEmpty(
+              Icons.medical_services_outlined,
+              'Sem vínculo assistencial registrado',
+              'Ainda não existe um acompanhamento associado a este paciente.',
+            )
+          : _buildVinculoAssistencial(acompanhamento),
+    );
+  }
+
+  Widget _buildVinculoAssistencial(Map<String, dynamic> item) {
+    final status = item['status'];
+    final cor = _corAssistencial(status);
+    final encerrado = ['encerrado', 'interrompido'].contains(status);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: cor.withOpacity(0.07),
+            border: Border.all(color: cor.withOpacity(0.18)),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.medical_services_outlined, color: cor, size: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _situacaoAssistencial(status),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: cor,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      'Acompanhamento nº ${_valor(item['id'])}',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: _secondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        _buildDetail(
+          'Data de referência do vínculo',
+          _formatarData(item['data_inicio']),
+          Icons.calendar_today_outlined,
+        ),
+        _buildDetail(
+          'Origem da data de referência',
+          _origemInicio(item['origem_data_inicio']),
+          Icons.info_outline_rounded,
+        ),
+        if (item['matricula_id'] != null)
+          _buildDetail(
+            'Matrícula de origem',
+            'Nº ${item['matricula_id']}',
+            Icons.assignment_ind_outlined,
+          ),
+        if (item['data_inicio_pos_tratamento'] != null)
+          _buildDetail(
+            'Início do pós-tratamento',
+            _formatarData(item['data_inicio_pos_tratamento']),
+            Icons.favorite_border_rounded,
+          ),
+        if (encerrado) ...[
+          _buildDetail(
+            'Data de encerramento',
+            _formatarData(item['data_encerramento']),
+            Icons.event_available_outlined,
+          ),
+          _buildDetail(
+            'Justificativa',
+            _valor(item['motivo_encerramento']),
+            Icons.description_outlined,
+          ),
+          if (item['enfermeiro_nome'] != null)
+            _buildDetail(
+              'Profissional responsável',
+              _valor(item['enfermeiro_nome']),
+              Icons.person_outline_rounded,
+            ),
+        ],
+        const SizedBox(height: 4),
+        const Text(
+          'As datas do vínculo são referências assistenciais e administrativas. Não confirmam abstinência ou sucesso clínico.',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11,
+            height: 1.6,
+            color: _secondary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAcompanhamentos() {
+    const situacoes = {
+      'matriculado': 'Matriculado',
+      'em_espera': 'Em espera',
+      'concluida': 'Concluída',
+      'cancelada': 'Cancelada',
+      'cancelado': 'Cancelada',
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildSection(
+          title: 'Histórico assistencial',
+          subtitle: 'Vínculos registrados nesta unidade',
+          icon: Icons.history_rounded,
+          trailing: _podeFinalizarAcompanhamento
+              ? _buildBotaoFinalizarAcompanhamento()
+              : null,
+          child: _acompanhamentos.isEmpty
+              ? _buildEmpty(
+                  Icons.history_rounded,
+                  'Nenhum acompanhamento registrado',
+                  'Não existem vínculos assistenciais disponíveis.',
+                )
+              : Column(
+                  children: _acompanhamentos.map((item) {
+                    return Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: _surface,
+                        border: Border.all(color: _border),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: _buildVinculoAssistencial(item),
+                    );
+                  }).toList(),
+                ),
+        ),
+        const SizedBox(height: 20),
+        _buildSection(
+          title: 'Histórico de matrículas',
+          subtitle: 'Participações registradas no programa',
+          icon: Icons.school_outlined,
+          child: _matriculas.isEmpty
+              ? _buildEmpty(
+                  Icons.school_outlined,
+                  'Nenhuma matrícula registrada',
+                  'Não há matrículas disponíveis nesta unidade.',
+                )
+              : Column(
+                  children: _matriculas.map((item) {
+                    final status = item['status']?.toString() ?? '';
+
+                    return Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: _surface,
+                        border: Border.all(color: _border),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildDetail(
+                            'Matrícula nº ${_valor(item['id'])}',
+                            situacoes[status] ?? _valor(status),
+                            Icons.assignment_ind_outlined,
+                          ),
+                          _buildDetail(
+                            'Turma',
+                            _valor(item['turma_horario']),
+                            Icons.groups_outlined,
+                          ),
+                          _buildDetail(
+                            'Data da inscrição',
+                            _formatarData(item['created_at']),
+                            Icons.calendar_today_outlined,
+                          ),
+                          if (item['data_encerramento'] != null)
+                            _buildDetail(
+                              'Encerramento da matrícula',
+                              _formatarData(item['data_encerramento']),
+                              Icons.event_available_outlined,
+                            ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+        ),
+        if (_turmasConcluidas.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          _buildSection(
+            title: 'Histórico de turmas',
+            subtitle: 'Participações em turmas finalizadas',
+            icon: Icons.groups_outlined,
+            child: Column(
+              children: _turmasConcluidas.map((item) {
+                return _buildDetail(
+                  _valor(item['turma_horario']),
+                  'Finalização: ${_formatarData(item['data_fim'])}',
+                  Icons.history_rounded,
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -1161,13 +1938,13 @@ class _AdminUsuarioDetalhesScreenState
         icon: Icons.school_outlined,
         child: _buildEmpty(
           Icons.school_outlined,
-          'Sem matrícula ativa',
+          'Sem matrícula registrada',
           'Não há informações de matrícula para este paciente.',
         ),
       );
     }
 
-    final emEspera = _matricula!['status'] == 'em_espera';
+    final emEspera = _podeAlocarMatricula;
     final segundaOpcao = _matricula!['segunda_opcao_turma'];
 
     return _buildSection(
@@ -1198,7 +1975,7 @@ class _AdminUsuarioDetalhesScreenState
             _valor(_matricula!['turma_horario']),
             Icons.groups_outlined,
           ),
-          if (segundaOpcao != null)
+          if (emEspera && segundaOpcao != null)
             _buildDetail(
               'Segunda opção',
               _valor(segundaOpcao),
@@ -1652,7 +2429,8 @@ class _AdminUsuarioDetalhesScreenState
                           'Turma',
                           _valor(_matricula?['turma_horario']),
                         ),
-                        if (_matricula?['segunda_opcao_turma'] != null)
+                        if (_podeAlocarMatricula &&
+                            _matricula?['segunda_opcao_turma'] != null)
                           _buildDialogDetail(
                             'Segunda opção',
                             _valor(_matricula?['segunda_opcao_turma']),
@@ -1680,7 +2458,7 @@ class _AdminUsuarioDetalhesScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_matricula?['status'] == 'em_espera') ...[
+                      if (_podeAlocarMatricula) ...[
                         _buildDialogMatriculaActions(dialogContext),
                         const SizedBox(height: 9),
                       ],

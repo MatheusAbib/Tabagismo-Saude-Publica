@@ -154,26 +154,92 @@ async function verificarPaciente(usuarioId, upaId, db = pool) {
      WHERE u.id = ?
        AND (
          EXISTS (
+           SELECT 1 FROM acompanhamentos a
+           WHERE a.usuario_id = u.id
+             AND a.upa_id = ?
+         )
+         OR EXISTS (
            SELECT 1 FROM matriculas m
            WHERE m.usuario_id = u.id
              AND m.upa_id = ?
              AND m.status = 'matriculado'
+             AND m.data_encerramento IS NULL
          )
          OR EXISTS (
-           SELECT 1
-           FROM alunos_concluidos ac
+           SELECT 1 FROM alunos_concluidos ac
            INNER JOIN turmas_concluidas tc
              ON tc.id = ac.turma_concluida_id
            WHERE ac.usuario_id = u.id
              AND tc.upa_id = ?
          )
+         OR EXISTS (
+           SELECT 1 FROM prontuario_registros p
+           WHERE p.usuario_id = u.id
+             AND p.upa_id = ?
+         )
        )`,
-    [usuarioId, upaId, upaId]
+    [usuarioId, upaId, upaId, upaId, upaId]
   );
 
   if (!rows.length) {
     falhar(404, 'Paciente não encontrado nesta unidade.');
   }
+}
+
+async function obterAcompanhamento(db, usuarioId, upaId, body, tipo) {
+  const status = tipo === 'pos_tratamento'
+    ? 'pos_tratamento'
+    : 'em_tratamento';
+
+  const parametros = [usuarioId, upaId, status];
+
+  let filtro = '';
+
+  if (body.acompanhamentoId != null) {
+    filtro += ' AND a.id = ?';
+    parametros.push(
+      validarId(body.acompanhamentoId, 'Acompanhamento')
+    );
+  }
+
+  if (body.matriculaId != null) {
+    filtro += ' AND a.matricula_id = ?';
+    parametros.push(
+      validarId(body.matriculaId, 'Matrícula')
+    );
+  }
+
+  const [acompanhamentos] = await db.execute(
+    `SELECT a.*,
+            DATE_FORMAT(a.data_inicio, '%Y-%m-%d') AS inicio_iso,
+            DATE_FORMAT(
+              a.data_inicio_pos_tratamento,
+              '%Y-%m-%d'
+            ) AS inicio_pos_iso
+     FROM acompanhamentos a
+     WHERE a.usuario_id = ?
+       AND a.upa_id = ?
+       AND a.status = ?
+       AND a.data_encerramento IS NULL
+       ${filtro}
+     FOR UPDATE`,
+    parametros
+  );
+
+  if (!acompanhamentos.length) {
+    falhar(
+      409,
+      status === 'pos_tratamento'
+        ? 'O paciente não possui pós-tratamento ativo nesta unidade.'
+        : 'O paciente não possui acompanhamento de tratamento ativo.'
+    );
+  }
+
+  if (acompanhamentos.length !== 1) {
+    falhar(409, 'Selecione o acompanhamento correspondente.');
+  }
+
+  return acompanhamentos[0];
 }
 
 async function obterRegistro(id, upaId, db = pool, bloquear = false) {
@@ -202,6 +268,7 @@ async function inserirRegistro(db, contexto, dados, anterior = null, motivo = nu
        upa_id,
        upa_nome,
        matricula_id,
+       acompanhamento_id,
        turma_id,
        turma_horario,
        cronograma_id,
@@ -216,7 +283,7 @@ async function inserirRegistro(db, contexto, dados, anterior = null, motivo = nu
        encaminhamentos,
        registro_anterior_id,
        motivo_correcao
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       contexto.usuarioId,
       contexto.enfermeiroId,
@@ -224,6 +291,7 @@ async function inserirRegistro(db, contexto, dados, anterior = null, motivo = nu
       contexto.upaId,
       contexto.upaNome,
       contexto.matriculaId,
+      contexto.acompanhamentoId,
       contexto.turmaId,
       contexto.turmaHorario,
       contexto.cronogramaId,
@@ -302,7 +370,26 @@ exports.listar = async (req, res) => {
        WHERE m.usuario_id = ?
          AND m.upa_id = ?
          AND m.status = 'matriculado'
+         AND m.data_encerramento IS NULL
        ORDER BY m.id DESC`,
+      [usuarioId, profissional.upa_id]
+    );
+
+    const [acompanhamentos] = await pool.execute(
+      `SELECT id, matricula_id, turma_concluida_id, status,
+              DATE_FORMAT(data_inicio, '%Y-%m-%d') AS data_inicio,
+              DATE_FORMAT(
+                data_inicio_pos_tratamento,
+                '%Y-%m-%d'
+              ) AS data_inicio_pos_tratamento,
+              DATE_FORMAT(
+                data_encerramento,
+                '%Y-%m-%d'
+              ) AS data_encerramento
+       FROM acompanhamentos
+       WHERE usuario_id = ?
+         AND upa_id = ?
+       ORDER BY data_inicio DESC, id DESC`,
       [usuarioId, profissional.upa_id]
     );
 
@@ -312,6 +399,7 @@ exports.listar = async (req, res) => {
       success: true,
       registros,
       matriculas,
+      acompanhamentos,
       total: registros.length
     });
   } catch (error) {
@@ -346,7 +434,7 @@ async function notificarPaciente(db, usuarioId, correcao = false) {
 
   const mensagem = correcao
     ? 'Um registro do seu acompanhamento foi atualizado.'
-    : 'Um novo registro está disponível em Meu acompanhamento.';
+    : 'Um novo registro está disponível em Meus atendimentos.';
 
   await db.execute(
     `INSERT INTO notificacoes (
@@ -369,7 +457,29 @@ exports.criar = async (req, res) => {
     const id = await transacao(async db => {
       const profissional = await obterProfissional(req, db, true);
 
-      await verificarPaciente(usuarioId, profissional.upa_id, db);
+      const acompanhamento = await obterAcompanhamento(
+        db,
+        usuarioId,
+        profissional.upa_id,
+        body,
+        dados.tipo
+      );
+
+      const posTratamento = acompanhamento.status === 'pos_tratamento';
+
+      const inicio = posTratamento
+        ? acompanhamento.inicio_pos_iso
+        : acompanhamento.inicio_iso;
+
+      const inicioConfirmado = posTratamento ||
+        acompanhamento.origem_data_inicio === 'confirmacao_matricula';
+
+      if (inicioConfirmado && inicio && dados.data < inicio) {
+        falhar(
+          400,
+          'A data do atendimento é anterior ao início desta etapa.'
+        );
+      }
 
       const contexto = {
         usuarioId,
@@ -377,15 +487,18 @@ exports.criar = async (req, res) => {
         enfermeiroNome: profissional.nome_completo,
         upaId: profissional.upa_id,
         upaNome: profissional.upa_nome,
-        matriculaId: null,
+        acompanhamentoId: acompanhamento.id,
+        matriculaId: acompanhamento.matricula_id,
         turmaId: null,
         turmaHorario: null,
         cronogramaId: null,
         numeroAula: null
       };
 
-      if (body.matriculaId != null) {
-        const matriculaId = validarId(body.matriculaId, 'Matrícula');
+      if (!posTratamento) {
+        if (!contexto.matriculaId) {
+          falhar(409, 'Acompanhamento sem matrícula vinculada.');
+        }
 
         const [matriculas] = await db.execute(
           `SELECT id, turma_horario
@@ -394,15 +507,15 @@ exports.criar = async (req, res) => {
              AND usuario_id = ?
              AND upa_id = ?
              AND status = 'matriculado'
+             AND data_encerramento IS NULL
            FOR UPDATE`,
-          [matriculaId, usuarioId, profissional.upa_id]
+          [contexto.matriculaId, usuarioId, profissional.upa_id]
         );
 
         if (!matriculas.length) {
-          falhar(400, 'Matrícula inválida para este paciente.');
+          falhar(409, 'A matrícula não está mais ativa.');
         }
 
-        contexto.matriculaId = matriculas[0].id;
         contexto.turmaHorario = matriculas[0].turma_horario;
 
         const [turmas] = await db.execute(
@@ -415,37 +528,15 @@ exports.criar = async (req, res) => {
         );
 
         if (turmas.length !== 1) {
-          falhar(409, 'Não foi possível identificar a turma da matrícula.');
+          falhar(409, 'Não foi possível identificar a turma.');
         }
 
         contexto.turmaId = turmas[0].id;
       }
 
-      if (!contexto.matriculaId && dados.tipo !== 'pos_tratamento') {
-        falhar(400, 'Selecione uma matrícula ativa.');
-      }
-
-      if (dados.tipo === 'pos_tratamento') {
-        const [historico] = await db.execute(
-          `SELECT ac.id
-           FROM alunos_concluidos ac
-           INNER JOIN turmas_concluidas tc
-             ON tc.id = ac.turma_concluida_id
-           WHERE ac.usuario_id = ?
-             AND tc.upa_id = ?
-             AND tc.tipo_encerramento = 'concluida'
-           LIMIT 1`,
-          [usuarioId, profissional.upa_id]
-        );
-
-        if (!historico.length) {
-          falhar(400, 'O paciente não possui tratamento concluído nesta unidade.');
-        }
-      }
-
       if (body.cronogramaId != null) {
-        if (!contexto.turmaId) {
-          falhar(400, 'Selecione uma matrícula antes de vincular uma aula.');
+        if (posTratamento || !contexto.turmaId) {
+          falhar(400, 'Este atendimento não pode ser vinculado a uma aula.');
         }
 
         const cronogramaId = validarId(body.cronogramaId, 'Aula');
@@ -454,7 +545,9 @@ exports.criar = async (req, res) => {
           `SELECT id, numero_aula,
                   DATE_FORMAT(data, '%Y-%m-%d') AS data
            FROM cronograma
-           WHERE id = ? AND turma_id = ?
+           WHERE id = ?
+             AND turma_id = ?
+             AND turma_concluida_id IS NULL
            FOR UPDATE`,
           [cronogramaId, contexto.turmaId]
         );
@@ -469,7 +562,7 @@ exports.criar = async (req, res) => {
 
       const registroId = await inserirRegistro(db, contexto, dados);
 
-      await notificarPaciente(db, contexto.usuarioId);
+      await notificarPaciente(db, usuarioId);
 
       return registroId;
     });
@@ -536,6 +629,7 @@ exports.corrigir = async (req, res) => {
         upaId: original.upa_id,
         upaNome: original.upa_nome,
         matriculaId: original.matricula_id,
+        acompanhamentoId: original.acompanhamento_id,
         turmaId: original.turma_id,
         turmaHorario: original.turma_horario,
         cronogramaId: original.cronograma_id,
@@ -591,6 +685,7 @@ exports.listarMeuProntuario = async (req, res) => {
       `SELECT
          p.id,
          p.enfermeiro_nome,
+         p.acompanhamento_id,
          p.upa_nome,
          p.turma_horario,
          p.numero_aula,

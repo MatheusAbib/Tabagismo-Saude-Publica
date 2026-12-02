@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart' as fl_chart;
@@ -604,8 +605,8 @@ class _SintomasModalContentState extends State<_SintomasModalContent> {
             style: ElevatedButton.styleFrom(
               backgroundColor: _primary,
               foregroundColor: Colors.white,
-              disabledBackgroundColor: _primary.withValues(alpha: 0.65),
-              disabledForegroundColor: Colors.white,
+              disabledBackgroundColor: ButtonStates.disabledBackground,
+              disabledForegroundColor: ButtonStates.disabledForeground,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(11),

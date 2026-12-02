@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -248,8 +249,8 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
       style: ElevatedButton.styleFrom(
         backgroundColor: _accent,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: _accent.withOpacity(0.35),
-        disabledForegroundColor: Colors.white,
+        disabledBackgroundColor: ButtonStates.disabledBackground,
+        disabledForegroundColor: ButtonStates.disabledForeground,
         elevation: 0,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

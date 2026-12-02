@@ -6,18 +6,6 @@ exports.registrarSintoma = async (req, res) => {
     const usuarioId = req.userId;
     const { data, ansiedade, irritabilidade, insonia, fome, dificuldade_concentracao, vontade_fumar, observacoes } = req.body;
     
-    console.log('📦 Body recebido:', req.body);
-    console.log('📦 Valores extraídos:', {
-      usuarioId,
-      data,
-      ansiedade,
-      irritabilidade,
-      insonia,
-      fome,
-      dificuldade_concentracao,
-      vontade_fumar,
-      observacoes
-    });
     
     const ansiedadeVal = ansiedade !== undefined ? ansiedade : null;
     const irritabilidadeVal = irritabilidade !== undefined ? irritabilidade : null;
@@ -27,15 +15,6 @@ exports.registrarSintoma = async (req, res) => {
     const vontadeFumarVal = vontade_fumar !== undefined ? vontade_fumar : null;
     const observacoesVal = observacoes !== undefined && observacoes !== '' ? observacoes : null;
     
-    console.log('📦 Valores processados:', {
-      ansiedadeVal,
-      irritabilidadeVal,
-      insoniaVal,
-      fomeVal,
-      dificuldadeConcentracaoVal,
-      vontadeFumarVal,
-      observacoesVal
-    });
     
     const [existing] = await pool.execute(
       'SELECT id FROM sintomas_diarios WHERE usuario_id = ? AND data = ?',
@@ -51,7 +30,6 @@ exports.registrarSintoma = async (req, res) => {
          WHERE usuario_id = ? AND data = ?`,
         [ansiedadeVal, irritabilidadeVal, insoniaVal, fomeVal, dificuldadeConcentracaoVal, vontadeFumarVal, observacoesVal, usuarioId, data]
       );
-      console.log('✅ UPDATE realizado');
     } else {
       result = await pool.execute(
         `INSERT INTO sintomas_diarios 
@@ -59,7 +37,6 @@ exports.registrarSintoma = async (req, res) => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [usuarioId, data, ansiedadeVal, irritabilidadeVal, insoniaVal, fomeVal, dificuldadeConcentracaoVal, vontadeFumarVal, observacoesVal]
       );
-      console.log('✅ INSERT realizado');
     }
     
     await notificacaoController.criarNotificacao(
@@ -72,29 +49,32 @@ exports.registrarSintoma = async (req, res) => {
     
     res.json({ message: 'Sintomas registrados com sucesso' });
   } catch (error) {
-    console.error('❌ Erro detalhado ao registrar sintomas:', error);
-    console.error('❌ Stack:', error.stack);
-    res.status(500).json({ error: error.message, stack: error.stack });
+    console.error("Falha no controller de sintomas:", error.code || error.name);
+    res.status(500).json({ error: "Erro ao registrar sintomas." });
   }
 };
 
 exports.getSintomasUsuario = async (req, res) => {
   try {
     const userId = req.userId;
-    const { limit = 30 } = req.query;
+    const limit = Number(req.query.limit ?? 30);
+
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 365) {
+      return res.status(400).json({ error: "Limite invalido." });
+    }
     
-    const [sintomas] = await pool.execute(
+    const [sintomas] = await pool.query(
       `SELECT * FROM sintomas_diarios 
        WHERE usuario_id = ? 
        ORDER BY data DESC 
        LIMIT ?`,
-      [userId, parseInt(limit)]
+      [userId, limit]
     );
     
     res.json({ success: true, sintomas });
   } catch (error) {
-    console.error('Erro ao buscar sintomas:', error);
-    res.status(500).json({ error: error.message });
+    console.error("Falha no controller de sintomas:", error.code || error.name);
+    res.status(500).json({ error: "Erro ao consultar sintomas." });
   }
 };
 
@@ -112,7 +92,7 @@ exports.getSintomaHoje = async (req, res) => {
     
     res.json({ success: true, sintoma });
   } catch (error) {
-    console.error('Erro ao buscar sintoma de hoje:', error);
-    res.status(500).json({ error: error.message });
+    console.error("Falha no controller de sintomas:", error.code || error.name);
+    res.status(500).json({ error: "Erro ao consultar sintomas." });
   }
 };

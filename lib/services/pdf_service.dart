@@ -3,143 +3,38 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 class PdfService {
+  static const _azul = PdfColor.fromInt(0xFF426E8C);
+  static const _texto = PdfColor.fromInt(0xFF222222);
+  static const _cinza = PdfColor.fromInt(0xFF555555);
+  static const _borda = PdfColor.fromInt(0xFFD0D0D0);
+  static const _fundo = PdfColor.fromInt(0xFFF2F2F2);
+
+  static const _situacoes = <String, String>{
+    'em_tratamento': 'Em tratamento',
+    'pos_tratamento': 'Em pós-tratamento',
+    'encerrado': 'Encerrados',
+    'interrompido': 'Interrompidos',
+  };
+
+  static const _categorias = <String, String>{
+    'fumando': 'Fumando',
+    'reduzindo': 'Reduzindo',
+    'sem_fumar': 'Sem fumar',
+    'recaida': 'Recaída',
+    'nao_informado': 'Não informado',
+    'sem_registro': 'Sem registro',
+  };
+
   static Future<void> gerarRelatorioDashboard(
     Map<String, dynamic> dados,
     String nomeEnfermeira,
     String nomeUPA,
-  ) async {
-    final pdf = pw.Document();
-    
-    pdf.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(30),
-        build: (context) => [
-          pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.SizedBox(height: 20),
-              pw.Text(
-                'Desfumo',
-                style: pw.TextStyle(
-                  fontSize: 28,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.blue900,
-                ),
-              ),
-              pw.SizedBox(height: 8),
-              pw.Text(
-                'Relatório de Dashboard - UPA',
-                style: pw.TextStyle(
-                  fontSize: 18,
-                  color: PdfColors.grey700,
-                ),
-              ),
-              pw.Divider(),
-              pw.SizedBox(height: 20),
-              pw.Text(
-                'Gerado por: $nomeEnfermeira',
-                style: pw.TextStyle(fontSize: 12),
-              ),
-              pw.Text(
-                'UPA: $nomeUPA',
-                style: pw.TextStyle(fontSize: 12),
-              ),
-              pw.Text(
-                'Data: ${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year} ${DateTime.now().hour}:${DateTime.now().minute}',
-                style: pw.TextStyle(fontSize: 12),
-              ),
-              pw.SizedBox(height: 40),
-              
-              pw.Text(
-                'Visão Geral',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildInfoCard('Total Usuários', _parseToString(dados['totalUsuarios'])),
-                  _buildInfoCard('Em Espera', _parseToString(dados['totalEmEspera'])),
-                ],
-              ),
-              pw.SizedBox(height: 16),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildInfoCard('Matriculados', _parseToString(dados['totalMatriculados'])),
-                  _buildInfoCard('Cancelados', _parseToString(dados['totalCancelados'])),
-                ],
-              ),
-              pw.SizedBox(height: 30),
-              
-              pw.Text(
-                'Demografia',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildInfoCard('Maiores de 18', _parseToString(dados['maiores18'])),
-                  _buildInfoCard('Menores de 18', _parseToString(dados['menores18'])),
-                ],
-              ),
-              pw.SizedBox(height: 30),
-              
-              pw.Text(
-                'Distribuição por Sexo',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              _buildSexoTable(dados['distribuicaoSexo']),
-              pw.SizedBox(height: 30),
-              
-              pw.Text(
-                'Saúde',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildInfoCard('Comorbidade - Câncer', _parseToString(dados['usuariosComCancer'])),
-                  _buildInfoCard('Comorbidade - Cardiovascular', _parseToString(dados['usuariosComCardiovascular'])),
-                ],
-              ),
-              pw.SizedBox(height: 16),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.start,
-                children: [
-                  _buildInfoCard('Média Score Fagerström', 
-                    _parseToDouble(dados['mediaScoreFagestrom']).toStringAsFixed(1)),
-                ],
-              ),
-              pw.SizedBox(height: 30),
-              
-              pw.Text(
-                'Escolaridade',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              _buildEscolaridadeTable(dados['distribuicaoEscolaridade']),
-              pw.SizedBox(height: 30),
-              
-              pw.Text(
-                'Matrículas por Mês',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              _buildMatriculasPorMes(dados['usuariosPorMes']),
-            ],
-          ),
-        ],
-      ),
-    );
-    
-    await Printing.sharePdf(
-      bytes: await pdf.save(),
-      filename: 'relatorio_${nomeUPA.replaceAll(' ', '_')}_${DateTime.now().day}_${DateTime.now().month}_${DateTime.now().year}.pdf',
+  ) {
+    return _gerar(
+      stats: dados,
+      responsavel: nomeEnfermeira,
+      unidade: nomeUPA,
+      administrador: false,
     );
   }
 
@@ -147,917 +42,564 @@ class PdfService {
     Map<String, dynamic> stats,
     Map<String, dynamic> evolucao,
     String nomeEnfermeira,
-    String nomeUPA,
-  ) async {
+    String nomeUPA, {
+    String? cpfResponsavel,
+  }) {
+    return _gerar(
+      stats: stats,
+      responsavel: nomeEnfermeira,
+      unidade: nomeUPA,
+      administrador: false,
+      cpfResponsavel: cpfResponsavel,
+    );
+  }
+
+  static Future<void> gerarRelatorioAdminDashboardCompleto(
+    Map<String, dynamic> stats,
+    Map<String, dynamic> evolucao,
+    String nomeAdmin,
+  ) {
+    return _gerar(
+      stats: stats,
+      responsavel: nomeAdmin,
+      unidade: 'Todas as unidades',
+      administrador: true,
+    );
+  }
+
+  static Map<String, dynamic> _map(dynamic value) {
+    return value is Map ? Map<String, dynamic>.from(value) : {};
+  }
+
+  static List<Map<String, dynamic>> _lista(dynamic value) {
+    return value is List ? value.whereType<Map>().map(_map).toList() : [];
+  }
+
+  static String _valor(dynamic value) {
+    return value == null ? 'N/D' : value.toString();
+  }
+
+  static String _decimal(dynamic value) {
+    final numero = double.tryParse('$value');
+
+    return numero == null
+        ? 'N/D'
+        : numero.toStringAsFixed(1).replaceAll('.', ',');
+  }
+
+  static String _formatarCpf(String? cpf) {
+    final numeros = (cpf ?? '').replaceAll(RegExp(r'\D'), '');
+
+    if (numeros.length != 11) {
+      return 'Não informado';
+    }
+
+    return '${numeros.substring(0, 3)}.${numeros.substring(3, 6)}.${numeros.substring(6, 9)}-${numeros.substring(9, 11)}';
+  }
+
+  static String _dois(int value) {
+    return value.toString().padLeft(2, '0');
+  }
+
+  static String _data(DateTime data) {
+    return '${_dois(data.day)}/${_dois(data.month)}/${data.year} '
+        '${_dois(data.hour)}:${_dois(data.minute)}';
+  }
+
+  static String _mes(dynamic value) {
+    final texto = _valor(value);
+    final partes = texto.split('-');
+
+    if (partes.length == 2 && partes[0].length == 4) {
+      return '${partes[1]}/${partes[0]}';
+    }
+
+    return texto;
+  }
+
+  static pw.Widget _paragrafo(String texto) {
+    return pw.Text(
+      texto,
+      style: const pw.TextStyle(fontSize: 9, color: _cinza, lineSpacing: 3),
+    );
+  }
+
+  static pw.Widget _titulo(String texto) {
+    return pw.Container(
+      margin: const pw.EdgeInsets.only(top: 18, bottom: 9),
+      child: pw.Text(
+        texto,
+        style: pw.TextStyle(
+          fontSize: 12,
+          fontWeight: pw.FontWeight.bold,
+          color: _texto,
+        ),
+      ),
+    );
+  }
+
+  static pw.Widget _celula(
+    String texto, {
+    bool cabecalho = false,
+    bool numerico = false,
+  }) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      child: pw.Text(
+        texto,
+        textAlign: numerico ? pw.TextAlign.right : pw.TextAlign.left,
+        style: pw.TextStyle(
+          fontSize: 9,
+          color: _texto,
+          fontWeight: cabecalho ? pw.FontWeight.bold : pw.FontWeight.normal,
+        ),
+      ),
+    );
+  }
+
+  static pw.Widget _tabela(
+    List<String> cabecalhos,
+    List<List<String>> linhas, {
+    double primeiraColuna = 2.6,
+  }) {
+    return pw.Table(
+      border: pw.TableBorder(
+        top: const pw.BorderSide(color: _borda, width: 0.5),
+        bottom: const pw.BorderSide(color: _borda, width: 0.5),
+        horizontalInside: const pw.BorderSide(color: _borda, width: 0.4),
+      ),
+      columnWidths: {
+        0: pw.FlexColumnWidth(primeiraColuna),
+        for (int i = 1; i < cabecalhos.length; i++)
+          i: const pw.FlexColumnWidth(1),
+      },
+      children: [
+        pw.TableRow(
+          repeat: true,
+          decoration: const pw.BoxDecoration(color: _fundo),
+          children: [
+            for (int i = 0; i < cabecalhos.length; i++)
+              _celula(cabecalhos[i], cabecalho: true, numerico: i > 0),
+          ],
+        ),
+        for (final linha in linhas)
+          pw.TableRow(
+            children: [
+              for (int i = 0; i < linha.length; i++)
+                _celula(linha[i], numerico: i > 0),
+            ],
+          ),
+      ],
+    );
+  }
+
+  static pw.Widget _indicadores(
+    Map<String, dynamic> dados,
+    Map<String, String> campos,
+  ) {
+    return _tabela(
+      ['Indicador', 'Valor'],
+      campos.entries.map((item) {
+        return [item.value, _valor(dados[item.key])];
+      }).toList(),
+      primeiraColuna: 4,
+    );
+  }
+
+  static pw.Widget _distribuicao(dynamic dados, String campo, String titulo) {
+    final registros = _lista(dados);
+
+    if (dados == null) {
+      return _paragrafo('Informações indisponíveis.');
+    }
+
+    if (registros.isEmpty) {
+      return _paragrafo('Nenhum registro encontrado.');
+    }
+
+    return _tabela(
+      [titulo, 'Quantidade'],
+      registros.map((item) {
+        final categoria = item[campo]?.toString().trim();
+
+        return [
+          categoria == null || categoria.isEmpty ? 'Não informado' : categoria,
+          _valor(item['total']),
+        ];
+      }).toList(),
+    );
+  }
+
+  static pw.Widget _situacaoClinica(Map<String, dynamic> distribuicao) {
+    if (distribuicao.isEmpty) {
+      return _paragrafo('Indicadores clínicos indisponíveis.');
+    }
+
+    return _tabela(
+      [
+        'Situação clínica',
+        'Tratamento',
+        'Pós-trat.',
+        'Encerrados',
+        'Interromp.',
+      ],
+      [
+        for (final categoria in _categorias.entries)
+          [
+            categoria.value,
+            for (final situacao in _situacoes.keys)
+              _valor(_map(distribuicao[situacao])[categoria.key]),
+          ],
+        [
+          'Total de ciclos',
+          for (final situacao in _situacoes.keys)
+            _valor(_map(distribuicao[situacao])['total']),
+        ],
+        [
+          'Com informação clínica',
+          for (final situacao in _situacoes.keys)
+            _valor(_map(distribuicao[situacao])['com_informacao']),
+        ],
+        [
+          'Percentual sem fumar',
+          for (final situacao in _situacoes.keys)
+            _map(distribuicao[situacao])['percentual_sem_fumar'] == null
+                ? 'N/D'
+                : '${_decimal(_map(distribuicao[situacao])['percentual_sem_fumar'])}%',
+        ],
+      ],
+      primeiraColuna: 2.2,
+    );
+  }
+
+  static pw.Widget _mensalClinico(dynamic dados) {
+    final registros = _lista(dados);
+
+    if (dados == null) {
+      return _paragrafo('Informações indisponíveis.');
+    }
+
+    if (registros.isEmpty) {
+      return _paragrafo('Nenhum atendimento registrado no período.');
+    }
+
+    return _tabela(
+      [
+        'Mês',
+        'Fumando',
+        'Reduzindo',
+        'Sem fumar',
+        'Recaída',
+        'Não inf.',
+        'Total',
+      ],
+      registros.map((item) {
+        return [
+          _mes(item['mes']),
+          _valor(item['fumando']),
+          _valor(item['reduzindo']),
+          _valor(item['sem_fumar']),
+          _valor(item['recaida']),
+          _valor(item['nao_informado']),
+          _valor(item['total']),
+        ];
+      }).toList(),
+      primeiraColuna: 1.1,
+    );
+  }
+
+  static pw.Widget _comparativoUPAs(dynamic dados) {
+    final unidades = _lista(dados);
+
+    if (dados == null) {
+      return _paragrafo('Comparativo indisponível.');
+    }
+
+    if (unidades.isEmpty) {
+      return _paragrafo('Nenhuma unidade cadastrada.');
+    }
+
+    return _tabela(
+      [
+        'Unidade',
+        'Pac.',
+        'Trat.',
+        'Pós',
+        'Enc.',
+        'Int.',
+        'Atend.',
+        'Base',
+        'Sem fumar',
+      ],
+      unidades.map((item) {
+        final percentual = item['percentual_sem_fumar'];
+
+        return [
+          _valor(item['upa_nome']),
+          _valor(item['pacientes']),
+          _valor(item['em_tratamento']),
+          _valor(item['pos_tratamento']),
+          _valor(item['encerrados']),
+          _valor(item['interrompidos']),
+          _valor(item['atendimentos']),
+          _valor(item['com_informacao']),
+          percentual == null ? 'N/D' : '${_decimal(percentual)}%',
+        ];
+      }).toList(),
+      primeiraColuna: 3.5,
+    );
+  }
+
+  static Future<void> _gerar({
+    required Map<String, dynamic> stats,
+    required String responsavel,
+    required String unidade,
+    required bool administrador,
+    String? cpfResponsavel,
+  }) async {
     final pdf = pw.Document();
-    
-    final alunosAtivos = evolucao['alunos_ativos'] ?? {};
-    final alunosConcluidos = evolucao['alunos_concluidos'] ?? {};
-    final alunosDetalhados = List<Map<String, dynamic>>.from(evolucao['alunos_detalhados'] ?? []);
-    final evolucaoMensalAtivos = List<Map<String, dynamic>>.from(evolucao['evolucao_mensal_ativos'] ?? []);
-    final evolucaoMensalConcluidos = List<Map<String, dynamic>>.from(evolucao['evolucao_mensal_concluidos'] ?? []);
-    
+    final agora = DateTime.now();
+
+    final indicadores = _map(stats['indicadoresAssistenciais']);
+    final acompanhamentos = _map(indicadores['acompanhamentos']);
+    final atendimentos = _map(indicadores['atendimentos']);
+    final clinica = _map(stats['evolucaoClinica']);
+    final distribuicao = _map(clinica['por_situacao_assistencial']);
+
+    final abrangencia = administrador
+        ? 'Todas as unidades'
+        : unidade.trim().isNotEmpty
+        ? unidade
+        : (stats['upaNome'] ??
+                  stats['nomeUPA'] ??
+                  stats['upa_nome'] ??
+                  'Unidade vinculada à enfermagem')
+              .toString();
+
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(30),
-        build: (context) => [
-          pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+        margin: const pw.EdgeInsets.fromLTRB(40, 34, 40, 34),
+        maxPages: 100,
+        header: (context) => pw.Container(
+          padding: const pw.EdgeInsets.only(bottom: 10),
+          decoration: const pw.BoxDecoration(
+            border: pw.Border(bottom: pw.BorderSide(color: _borda, width: 0.7)),
+          ),
+          child: pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              pw.SizedBox(height: 20),
               pw.Text(
-                'Desfumo',
+                'DESFUMO',
                 style: pw.TextStyle(
-                  fontSize: 28,
+                  fontSize: 15,
+                  color: _azul,
                   fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.blue900,
                 ),
               ),
-              pw.SizedBox(height: 8),
               pw.Text(
-                'Relatório de Dashboard - UPA',
-                style: pw.TextStyle(
-                  fontSize: 18,
-                  color: PdfColors.grey700,
-                ),
+                'Programa de apoio ao tabagismo',
+                style: const pw.TextStyle(fontSize: 9, color: _cinza),
               ),
-              pw.Divider(),
-              pw.SizedBox(height: 20),
-              pw.Text(
-                'Gerado por: $nomeEnfermeira',
-                style: pw.TextStyle(fontSize: 12),
-              ),
-              pw.Text(
-                'UPA: $nomeUPA',
-                style: pw.TextStyle(fontSize: 12),
-              ),
-              pw.Text(
-                'Data: ${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year} ${DateTime.now().hour}:${DateTime.now().minute}',
-                style: pw.TextStyle(fontSize: 12),
-              ),
-              pw.SizedBox(height: 40),
-              
-              pw.Text(
-                'Visão Geral',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildInfoCard('Total Usuários', _parseToString(stats['totalUsuarios'])),
-                  _buildInfoCard('Em Espera', _parseToString(stats['totalEmEspera'])),
-                ],
-              ),
-              pw.SizedBox(height: 16),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildInfoCard('Matriculados', _parseToString(stats['totalMatriculados'])),
-                  _buildInfoCard('Cancelados', _parseToString(stats['totalCancelados'])),
-                ],
-              ),
-              pw.SizedBox(height: 30),
-              
-              pw.Text(
-                'Evolução dos Alunos',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildEvolucaoCard('Alunos Ativos', alunosAtivos),
-                  _buildEvolucaoCard('Alunos Concluídos', alunosConcluidos),
-                ],
-              ),
-              pw.SizedBox(height: 30),
-              
-              if (evolucaoMensalAtivos.isNotEmpty) ...[
-                pw.Text(
-                  'Evolução Mensal - Alunos Ativos',
-                  style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
-                ),
-                pw.SizedBox(height: 16),
-                _buildEvolucaoMensalTable(evolucaoMensalAtivos),
-                pw.SizedBox(height: 30),
-              ],
-              
-              if (evolucaoMensalConcluidos.isNotEmpty) ...[
-                pw.Text(
-                  'Evolução Mensal - Turmas Concluídas',
-                  style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
-                ),
-                pw.SizedBox(height: 16),
-                _buildEvolucaoMensalConcluidosTable(evolucaoMensalConcluidos),
-                pw.SizedBox(height: 30),
-              ],
-              
-              if (alunosDetalhados.isNotEmpty) ...[
-                pw.Text(
-                  'Situação dos Alunos Ativos',
-                  style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
-                ),
-                pw.SizedBox(height: 16),
-                _buildAlunosDetalhadosTable(alunosDetalhados),
-                pw.SizedBox(height: 30),
-              ],
-              
-              pw.Text(
-                'Demografia',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildInfoCard('Maiores de 18', _parseToString(stats['maiores18'])),
-                  _buildInfoCard('Menores de 18', _parseToString(stats['menores18'])),
-                ],
-              ),
-              pw.SizedBox(height: 30),
-              
-              pw.Text(
-                'Distribuição por Sexo',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              _buildSexoTable(stats['distribuicaoSexo']),
-              pw.SizedBox(height: 30),
-              
-              pw.Text(
-                'Saúde',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildInfoCard('Comorbidade - Câncer', _parseToString(stats['usuariosComCancer'])),
-                  _buildInfoCard('Comorbidade - Cardiovascular', _parseToString(stats['usuariosComCardiovascular'])),
-                ],
-              ),
-              pw.SizedBox(height: 16),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.start,
-                children: [
-                  _buildInfoCard('Média Score Fagerström', 
-                    _parseToDouble(stats['mediaScoreFagestrom']).toStringAsFixed(1)),
-                ],
-              ),
-              pw.SizedBox(height: 30),
-              
-              pw.Text(
-                'Escolaridade',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              _buildEscolaridadeTable(stats['distribuicaoEscolaridade']),
-              pw.SizedBox(height: 30),
-              
-              pw.Text(
-                'Matrículas por Mês',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              _buildMatriculasPorMes(stats['usuariosPorMes']),
             ],
+          ),
+        ),
+        footer: (context) => pw.Container(
+          padding: const pw.EdgeInsets.only(top: 9),
+          decoration: const pw.BoxDecoration(
+            border: pw.Border(top: pw.BorderSide(color: _borda, width: 0.5)),
+          ),
+          child: pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Desfumo | Uso institucional',
+                style: const pw.TextStyle(fontSize: 8, color: _cinza),
+              ),
+              pw.Text(
+                'Página ${context.pageNumber} de ${context.pagesCount}',
+                style: const pw.TextStyle(fontSize: 8, color: _cinza),
+              ),
+            ],
+          ),
+        ),
+        build: (context) => [
+          pw.SizedBox(height: 20),
+          pw.Text(
+            'Relatório técnico de indicadores',
+            style: pw.TextStyle(
+              fontSize: 20,
+              fontWeight: pw.FontWeight.bold,
+              color: _texto,
+            ),
+          ),
+          pw.SizedBox(height: 5),
+          _paragrafo(
+            administrador
+                ? 'Relatório administrativo consolidado'
+                : 'Relatório assistencial da unidade',
+          ),
+          pw.SizedBox(height: 14),
+          _paragrafo('Responsável: $responsavel'),
+          if (!administrador)
+            _paragrafo('CPF: ${_formatarCpf(cpfResponsavel)}'),
+          _paragrafo('Abrangência: $abrangencia'),
+          _paragrafo('Emissão: ${_data(agora)}'),
+          _titulo('1. Indicadores gerais'),
+          _indicadores(
+            stats,
+            administrador
+                ? {
+                    'totalUsuarios': 'Usuários cadastrados',
+                    'totalEnfermeiras': 'Profissionais de enfermagem',
+                    'totalMatriculas': 'Matrículas',
+                    'totalUPAs': 'Unidades de atendimento',
+                  }
+                : {
+                    'totalUsuarios': 'Usuários da unidade',
+                    'totalEmEspera': 'Matrículas em espera',
+                    'totalMatriculados': 'Matrículas confirmadas',
+                    'totalCancelados': 'Matrículas canceladas',
+                  },
+          ),
+          _titulo('2. Acompanhamento assistencial'),
+          _indicadores(acompanhamentos, {
+            'total': 'Total de ciclos de acompanhamento',
+            'pacientes': 'Pacientes distintos acompanhados',
+            'em_tratamento': 'Em tratamento',
+            'pos_tratamento': 'Em pós-tratamento',
+            'encerrados': 'Acompanhamentos encerrados',
+            'interrompidos': 'Acompanhamentos interrompidos',
+          }),
+          _titulo('3. Atendimentos registrados'),
+          _indicadores(atendimentos, {
+            'total': 'Total de atendimentos',
+            'pacientes_atendidos': 'Pacientes distintos atendidos',
+            'pos_tratamento': 'Atendimentos de pós-tratamento',
+            'sem_vinculo': 'Atendimentos sem vínculo assistencial',
+          }),
+          _titulo('4. Situação clínica por acompanhamento'),
+          _situacaoClinica(distribuicao),
+          pw.SizedBox(height: 7),
+          _paragrafo(
+            'Classificação baseada no último registro clínico válido '
+            'de cada ciclo de acompanhamento.',
+          ),
+          _titulo('5. Registros clínicos mensais'),
+          _mensalClinico(clinica['registros_clinicos_mensais']),
+          pw.SizedBox(height: 7),
+          _paragrafo(
+            'Período: mês corrente e onze meses anteriores. '
+            'A tabela contabiliza atendimentos, não pacientes distintos.',
+          ),
+          _titulo('6. Perfil demográfico'),
+          _indicadores(stats, {
+            'maiores18': 'Maiores de 18 anos',
+            'menores18': 'Menores de 18 anos',
+          }),
+          _titulo('6.1. Distribuição por sexo'),
+          _distribuicao(stats['distribuicaoSexo'], 'sexo', 'Sexo'),
+          _titulo('6.2. Escolaridade'),
+          _distribuicao(
+            stats['distribuicaoEscolaridade'],
+            'escolaridade',
+            'Escolaridade',
+          ),
+          _titulo('7. Indicadores de saúde'),
+          _tabela(
+            ['Indicador', 'Valor'],
+            [
+              ['Usuários com câncer', _valor(stats['usuariosComCancer'])],
+              [
+                'Usuários com doença cardiovascular',
+                _valor(stats['usuariosComCardiovascular']),
+              ],
+              [
+                'Pontuação média de Fagerström',
+                _decimal(stats['mediaScoreFagestrom']),
+              ],
+            ],
+            primeiraColuna: 4,
+          ),
+          _titulo('8. Matrículas por mês'),
+          _tabela(
+            ['Mês', 'Quantidade'],
+            _lista(stats['usuariosPorMes']).map((item) {
+              return [_mes(item['mes']), _valor(item['total'])];
+            }).toList(),
+          ),
+          if (_lista(stats['usuariosPorMes']).isEmpty)
+            _paragrafo('Nenhum dado mensal disponível.'),
+          if (administrador) ...[
+            _titulo('9. Comparativo por unidade'),
+            _comparativoUPAs(stats['comparativoUPAs']),
+            pw.SizedBox(height: 8),
+            _paragrafo(
+              'Pac.: pacientes distintos; Trat.: ciclos em tratamento; '
+              'Pós: ciclos em pós-tratamento; Enc.: ciclos encerrados; '
+              'Int.: ciclos interrompidos; Atend.: atendimentos válidos; '
+              'Base: ciclos com informação clínica disponível.',
+            ),
+            pw.SizedBox(height: 6),
+            _paragrafo(
+              'O percentual sem fumar utiliza a base clínica como '
+              'denominador. Pacientes atendidos em unidades diferentes '
+              'podem ser contabilizados em mais de uma unidade.',
+            ),
+          ],
+          _titulo(
+            administrador
+                ? '10. Notas metodológicas'
+                : '9. Notas metodológicas',
+          ),
+          _paragrafo(
+            '1. Os indicadores assistenciais contabilizam ciclos de '
+            'acompanhamento. Uma pessoa pode possuir mais de um ciclo '
+            'ao longo do tempo.',
+          ),
+          pw.SizedBox(height: 6),
+          _paragrafo(
+            '2. Os totais de pacientes distintos contabilizam cada '
+            'pessoa uma única vez dentro da abrangência do relatório.',
+          ),
+          pw.SizedBox(height: 6),
+          _paragrafo(
+            '3. Os registros substituídos por correções não integram '
+            'a contagem de atendimentos válidos.',
+          ),
+          pw.SizedBox(height: 6),
+          _paragrafo(
+            '4. O percentual sem fumar considera exclusivamente '
+            'acompanhamentos com situação clínica informada. '
+            'Não representa uma taxa de sucesso terapêutico.',
+          ),
+          pw.SizedBox(height: 6),
+          _paragrafo(
+            '5. A conclusão de uma turma e o encerramento assistencial '
+            'não comprovam, isoladamente, a cessação do tabagismo.',
+          ),
+          pw.SizedBox(height: 6),
+          _paragrafo(
+            '6. N/D significa informação indisponível. '
+            'O valor zero representa ausência de ocorrências '
+            'quando o indicador está disponível.',
+          ),
+          pw.SizedBox(height: 6),
+          _paragrafo(
+            '7. Fonte: registros administrativos e assistenciais '
+            'do sistema Desfumo.',
           ),
         ],
       ),
     );
-    
+
+    final tipo = administrador ? 'administrativo' : 'assistencial';
+    final dataArquivo =
+        '${agora.year}-${_dois(agora.month)}-${_dois(agora.day)}';
+
     await Printing.sharePdf(
       bytes: await pdf.save(),
-      filename: 'relatorio_completo_${nomeUPA.replaceAll(' ', '_')}_${DateTime.now().day}_${DateTime.now().month}_${DateTime.now().year}.pdf',
+      filename: 'desfumo_relatorio_${tipo}_$dataArquivo.pdf',
     );
   }
-  
-  static String _parseToString(dynamic value) {
-    if (value == null) return '0';
-    return value.toString();
-  }
-  
-  static double _parseToDouble(dynamic value) {
-    if (value == null) return 0.0;
-    if (value is double) return value;
-    if (value is int) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? 0.0;
-    return 0.0;
-  }
-  
-  static int _parseToInt(dynamic value) {
-    if (value == null) return 0;
-    if (value is int) return value;
-    if (value is double) return value.toInt();
-    if (value is String) return int.tryParse(value) ?? 0;
-    return 0;
-  }
-  
-  static pw.Widget _buildInfoCard(String titulo, String valor) {
-    return pw.Container(
-      width: 250,
-      padding: const pw.EdgeInsets.all(16),
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.grey300),
-        borderRadius: pw.BorderRadius.circular(8),
-      ),
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Text(
-            titulo,
-            style: pw.TextStyle(fontSize: 12, color: PdfColors.grey600),
-          ),
-          pw.SizedBox(height: 8),
-          pw.Text(
-            valor,
-            style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
-          ),
-        ],
-      ),
-    );
-  }
-  
-  static pw.Widget _buildEvolucaoCard(String titulo, Map<String, dynamic> dados) {
-    final total = _parseToInt(dados['total']);
-    final fumando = _parseToInt(dados['fumando']);
-    final semFumar = _parseToInt(dados['sem_fumar']);
-    final taxaSucesso = _parseToDouble(dados['taxa_sucesso']);
-    
-    return pw.Container(
-      width: 250,
-      padding: const pw.EdgeInsets.all(16),
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.grey300),
-        borderRadius: pw.BorderRadius.circular(8),
-      ),
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Text(
-            titulo,
-            style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
-          ),
-          pw.SizedBox(height: 12),
-          pw.Text('Total: $total', style: pw.TextStyle(fontSize: 12)),
-          pw.SizedBox(height: 4),
-          pw.Row(
-            children: [
-              pw.Container(width: 12, height: 12, decoration: pw.BoxDecoration(color: PdfColors.orange, shape: pw.BoxShape.circle)),
-              pw.SizedBox(width: 4),
-              pw.Text('Fumando: $fumando', style: pw.TextStyle(fontSize: 12)),
-            ],
-          ),
-          pw.SizedBox(height: 4),
-          pw.Row(
-            children: [
-              pw.Container(width: 12, height: 12, decoration: pw.BoxDecoration(color: PdfColors.blue, shape: pw.BoxShape.circle)),
-              pw.SizedBox(width: 4),
-              pw.Text('Sem fumar: $semFumar', style: pw.TextStyle(fontSize: 12)),
-            ],
-          ),
-          pw.SizedBox(height: 8),
-          pw.Container(
-            width: 218,
-            height: 8,
-            decoration: pw.BoxDecoration(
-              color: PdfColors.orange200,
-              borderRadius: pw.BorderRadius.circular(4),
-            ),
-            child: pw.Stack(
-              children: [
-                pw.Container(
-                  width: total > 0 ? (semFumar / total) * 218 : 0,
-                  height: 8,
-                  decoration: pw.BoxDecoration(
-                    color: PdfColors.blue,
-                    borderRadius: pw.BorderRadius.circular(4),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          pw.SizedBox(height: 8),
-          pw.Text(
-            'Taxa de sucesso: ${taxaSucesso.toStringAsFixed(1)}%',
-            style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.green),
-          ),
-        ],
-      ),
-    );
-  }
-  
-  static pw.Widget _buildEvolucaoMensalTable(List<Map<String, dynamic>> dados) {
-    final rows = dados.map((item) {
-      final mes = item['mes'] as String;
-      final fumando = _parseToInt(item['fumando']);
-      final semFumar = _parseToInt(item['sem_fumar']);
-      final total = fumando + semFumar;
-      
-      return pw.TableRow(
-        children: [
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(mes, style: pw.TextStyle(fontSize: 11)),
-          ),
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(fumando.toString(), style: pw.TextStyle(fontSize: 11), textAlign: pw.TextAlign.center),
-          ),
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(semFumar.toString(), style: pw.TextStyle(fontSize: 11), textAlign: pw.TextAlign.center),
-          ),
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(total.toString(), style: pw.TextStyle(fontSize: 11), textAlign: pw.TextAlign.center),
-          ),
-        ],
-      );
-    }).toList();
-    
-    return pw.Container(
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.grey300),
-        borderRadius: pw.BorderRadius.circular(8),
-      ),
-      child: pw.Table(
-        border: pw.TableBorder.all(color: PdfColors.grey300),
-        children: [
-          pw.TableRow(
-            decoration: pw.BoxDecoration(color: PdfColors.grey100),
-            children: [
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Mês', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
-              ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Fumando', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12), textAlign: pw.TextAlign.center),
-              ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Sem fumar', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12), textAlign: pw.TextAlign.center),
-              ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Total', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12), textAlign: pw.TextAlign.center),
-              ),
-            ],
-          ),
-          ...rows,
-        ],
-      ),
-    );
-  }
-  
-  static pw.Widget _buildEvolucaoMensalConcluidosTable(List<Map<String, dynamic>> dados) {
-    final rows = dados.map((item) {
-      final mes = item['mes'] as String;
-      final sucesso = _parseToInt(item['sucesso']);
-      final insucesso = _parseToInt(item['insucesso']);
-      final total = sucesso + insucesso;
-      
-      return pw.TableRow(
-        children: [
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(mes, style: pw.TextStyle(fontSize: 11)),
-          ),
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(sucesso.toString(), style: pw.TextStyle(fontSize: 11), textAlign: pw.TextAlign.center),
-          ),
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(insucesso.toString(), style: pw.TextStyle(fontSize: 11), textAlign: pw.TextAlign.center),
-          ),
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(total.toString(), style: pw.TextStyle(fontSize: 11), textAlign: pw.TextAlign.center),
-          ),
-        ],
-      );
-    }).toList();
-    
-    return pw.Container(
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.grey300),
-        borderRadius: pw.BorderRadius.circular(8),
-      ),
-      child: pw.Table(
-        border: pw.TableBorder.all(color: PdfColors.grey300),
-        children: [
-          pw.TableRow(
-            decoration: pw.BoxDecoration(color: PdfColors.grey100),
-            children: [
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Mês', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
-              ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Sucesso', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12), textAlign: pw.TextAlign.center),
-              ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Insucesso', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12), textAlign: pw.TextAlign.center),
-              ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Total', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12), textAlign: pw.TextAlign.center),
-              ),
-            ],
-          ),
-          ...rows,
-        ],
-      ),
-    );
-  }
-  
-  static pw.Widget _buildAlunosDetalhadosTable(List<Map<String, dynamic>> alunos) {
-    final rows = alunos.map((aluno) {
-      final ultimaObservacao = aluno['ultima_observacao'];
-      String situacao = ultimaObservacao == '2- Sem fumar' ? 'Sem fumar' : (ultimaObservacao == '1- Está fumando' ? 'Fumando' : 'Sem registro');
-      final semanasFumando = _parseToInt(aluno['semanas_fumando']);
-      final semanasSemFumar = _parseToInt(aluno['semanas_sem_fumar']);
-      
-      return pw.TableRow(
-        children: [
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Text(aluno['nome_completo'] ?? '', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
-                pw.Text('F: $semanasFumando | SF: $semanasSemFumar', style: pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
-              ],
-            ),
-          ),
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(aluno['turma_horario']?.split(' - ')[0] ?? '-', style: pw.TextStyle(fontSize: 11), textAlign: pw.TextAlign.center),
-          ),
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: pw.BoxDecoration(
-                color: situacao == 'Sem fumar' ? PdfColors.blue100 : (situacao == 'Fumando' ? PdfColors.orange100 : PdfColors.grey100),
-                borderRadius: pw.BorderRadius.circular(12),
-              ),
-              child: pw.Text(
-                situacao,
-                style: pw.TextStyle(
-                  fontSize: 10,
-                  fontWeight: pw.FontWeight.bold,
-                  color: situacao == 'Sem fumar' ? PdfColors.blue700 : (situacao == 'Fumando' ? PdfColors.orange700 : PdfColors.grey700),
-                ),
-                textAlign: pw.TextAlign.center,
-              ),
-            ),
-          ),
-        ],
-      );
-    }).toList();
-    
-    return pw.Container(
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.grey300),
-        borderRadius: pw.BorderRadius.circular(8),
-      ),
-      child: pw.Table(
-        border: pw.TableBorder.all(color: PdfColors.grey300),
-        children: [
-          pw.TableRow(
-            decoration: pw.BoxDecoration(color: PdfColors.grey100),
-            children: [
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Aluno', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
-              ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Turma', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12), textAlign: pw.TextAlign.center),
-              ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Situação', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12), textAlign: pw.TextAlign.center),
-              ),
-            ],
-          ),
-          ...rows,
-        ],
-      ),
-    );
-  }
-  
-  static pw.Widget _buildSexoTable(List<dynamic> sexoData) {
-    int masculino = 0;
-    int feminino = 0;
-    int outro = 0;
-    
-    for (var item in sexoData) {
-      if (item['sexo'] == 'Masculino') masculino = _parseToInt(item['total']);
-      else if (item['sexo'] == 'Feminino') feminino = _parseToInt(item['total']);
-      else outro = _parseToInt(item['total']);
-    }
-    
-    return pw.Row(
-      mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
-      children: [
-        pw.Container(
-          width: 150,
-          padding: const pw.EdgeInsets.all(16),
-          decoration: pw.BoxDecoration(
-            color: PdfColors.blue50,
-            borderRadius: pw.BorderRadius.circular(8),
-          ),
-          child: pw.Column(
-            children: [
-              pw.Text(masculino.toString(), style: pw.TextStyle(fontSize: 28, fontWeight: pw.FontWeight.bold, color: PdfColors.blue700)),
-              pw.Text('Masculino', style: pw.TextStyle(fontSize: 12)),
-            ],
-          ),
-        ),
-        pw.Container(
-          width: 150,
-          padding: const pw.EdgeInsets.all(16),
-          decoration: pw.BoxDecoration(
-            color: PdfColors.pink50,
-            borderRadius: pw.BorderRadius.circular(8),
-          ),
-          child: pw.Column(
-            children: [
-              pw.Text(feminino.toString(), style: pw.TextStyle(fontSize: 28, fontWeight: pw.FontWeight.bold, color: PdfColors.pink700)),
-              pw.Text('Feminino', style: pw.TextStyle(fontSize: 12)),
-            ],
-          ),
-        ),
-        pw.Container(
-          width: 150,
-          padding: const pw.EdgeInsets.all(16),
-          decoration: pw.BoxDecoration(
-            color: PdfColors.purple50,
-            borderRadius: pw.BorderRadius.circular(8),
-          ),
-          child: pw.Column(
-            children: [
-              pw.Text(outro.toString(), style: pw.TextStyle(fontSize: 28, fontWeight: pw.FontWeight.bold, color: PdfColors.purple700)),
-              pw.Text('Outro', style: pw.TextStyle(fontSize: 12)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-  
-  static pw.Widget _buildEscolaridadeTable(List<dynamic> escolaridadeData) {
-    final rows = escolaridadeData.map((item) {
-      return pw.TableRow(
-        children: [
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(item['escolaridade'] ?? 'Não informado', style: pw.TextStyle(fontSize: 11)),
-          ),
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(_parseToString(item['total']), style: pw.TextStyle(fontSize: 11), textAlign: pw.TextAlign.center),
-          ),
-        ],
-      );
-    }).toList();
-    
-    return pw.Container(
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.grey300),
-        borderRadius: pw.BorderRadius.circular(8),
-      ),
-      child: pw.Table(
-        border: pw.TableBorder.all(color: PdfColors.grey300),
-        children: [
-          pw.TableRow(
-            decoration: pw.BoxDecoration(color: PdfColors.grey100),
-            children: [
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Escolaridade', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
-              ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Quantidade', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12), textAlign: pw.TextAlign.center),
-              ),
-            ],
-          ),
-          ...rows,
-        ],
-      ),
-    );
-  }
-  
-  static pw.Widget _buildMatriculasPorMes(List<dynamic> dados) {
-    if (dados.isEmpty) {
-      return pw.Container(
-        padding: const pw.EdgeInsets.all(16),
-        decoration: pw.BoxDecoration(
-          border: pw.Border.all(color: PdfColors.grey300),
-          borderRadius: pw.BorderRadius.circular(8),
-        ),
-        child: pw.Text('Sem dados disponíveis', style: pw.TextStyle(fontSize: 12), textAlign: pw.TextAlign.center),
-      );
-    }
-    
-    final rows = dados.reversed.map((item) {
-      return pw.TableRow(
-        children: [
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(item['mes'].toString(), style: pw.TextStyle(fontSize: 11)),
-          ),
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(12),
-            child: pw.Text(_parseToString(item['total']), style: pw.TextStyle(fontSize: 11), textAlign: pw.TextAlign.center),
-          ),
-        ],
-      );
-    }).toList();
-    
-    return pw.Container(
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.grey300),
-        borderRadius: pw.BorderRadius.circular(8),
-      ),
-      child: pw.Table(
-        border: pw.TableBorder.all(color: PdfColors.grey300),
-        children: [
-          pw.TableRow(
-            decoration: pw.BoxDecoration(color: PdfColors.grey100),
-            children: [
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Mês', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
-              ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Text('Matrículas', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12), textAlign: pw.TextAlign.center),
-              ),
-            ],
-          ),
-          ...rows,
-        ],
-      ),
-    );
-  }
-
-static Future<void> gerarRelatorioAdminDashboardCompleto(
-  Map<String, dynamic> stats,
-  Map<String, dynamic> evolucao,
-  String nomeAdmin,
-) async {
-  final pdf = pw.Document();
-  
-  final alunosAtivos = evolucao['alunos_ativos'] ?? {};
-  final alunosConcluidos = evolucao['alunos_concluidos'] ?? {};
-  final alunosDetalhados = List<Map<String, dynamic>>.from(evolucao['alunos_detalhados'] ?? []);
-  final evolucaoMensalAtivos = List<Map<String, dynamic>>.from(evolucao['evolucao_mensal_ativos'] ?? []);
-  final usuariosPorMes = List<Map<String, dynamic>>.from(stats['usuariosPorMes'] ?? []);
-  
-  pdf.addPage(
-    pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(30),
-      build: (context) => [
-        pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.SizedBox(height: 20),
-            pw.Text(
-              'Desfumo',
-              style: pw.TextStyle(
-                fontSize: 28,
-                fontWeight: pw.FontWeight.bold,
-                color: PdfColors.blue900,
-              ),
-            ),
-            pw.SizedBox(height: 8),
-            pw.Text(
-              'Relatório de Dashboard - Administrador',
-              style: pw.TextStyle(
-                fontSize: 18,
-                color: PdfColors.grey700,
-              ),
-            ),
-            pw.Divider(),
-            pw.SizedBox(height: 20),
-            pw.Text(
-              'Gerado por: $nomeAdmin',
-              style: pw.TextStyle(fontSize: 12),
-            ),
-            pw.Text(
-              'Data: ${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year} ${DateTime.now().hour}:${DateTime.now().minute}',
-              style: pw.TextStyle(fontSize: 12),
-            ),
-            pw.SizedBox(height: 40),
-            
-            pw.Text(
-              'Visão Geral do Sistema',
-              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-            ),
-            pw.SizedBox(height: 16),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                _buildInfoCard('Total Usuários', _parseToString(stats['totalUsuarios'])),
-                _buildInfoCard('Enfermeiras', _parseToString(stats['totalEnfermeiras'])),
-              ],
-            ),
-            pw.SizedBox(height: 16),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                _buildInfoCard('Matrículas', _parseToString(stats['totalMatriculas'])),
-                _buildInfoCard('UPAs', _parseToString(stats['totalUPAs'])),
-              ],
-            ),
-            pw.SizedBox(height: 30),
-            
-            pw.Text(
-              'Evolução dos Alunos',
-              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-            ),
-            pw.SizedBox(height: 16),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                _buildEvolucaoCardAdmin('Alunos Ativos', alunosAtivos),
-                _buildEvolucaoCardAdmin('Alunos Concluídos', alunosConcluidos),
-              ],
-            ),
-            pw.SizedBox(height: 30),
-            
-            if (evolucaoMensalAtivos.isNotEmpty) ...[
-              pw.Text(
-                'Evolução Mensal - Alunos Ativos',
-                style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              _buildEvolucaoMensalTable(evolucaoMensalAtivos),
-              pw.SizedBox(height: 30),
-            ],
-            
-            if (alunosDetalhados.isNotEmpty) ...[
-              pw.Text(
-                'Situação dos Alunos Ativos',
-                style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              _buildAlunosDetalhadosTable(alunosDetalhados),
-              pw.SizedBox(height: 30),
-            ],
-            
-            pw.Text(
-              'Demografia',
-              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-            ),
-            pw.SizedBox(height: 16),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                _buildInfoCard('Maiores de 18', _parseToString(stats['maiores18'])),
-                _buildInfoCard('Menores de 18', _parseToString(stats['menores18'])),
-              ],
-            ),
-            pw.SizedBox(height: 30),
-            
-            pw.Text(
-              'Distribuição por Sexo',
-              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-            ),
-            pw.SizedBox(height: 16),
-            _buildSexoTable(stats['distribuicaoSexo']),
-            pw.SizedBox(height: 30),
-            
-            pw.Text(
-              'Saúde',
-              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-            ),
-            pw.SizedBox(height: 16),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                _buildInfoCard('Comorbidade - Câncer', _parseToString(stats['usuariosComCancer'])),
-                _buildInfoCard('Comorbidade - Cardiovascular', _parseToString(stats['usuariosComCardiovascular'])),
-              ],
-            ),
-            pw.SizedBox(height: 16),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.start,
-              children: [
-                _buildInfoCard('Média Score Fagerström', 
-                  _parseToDouble(stats['mediaScoreFagestrom']).toStringAsFixed(1)),
-              ],
-            ),
-            pw.SizedBox(height: 30),
-            
-            pw.Text(
-              'Escolaridade',
-              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-            ),
-            pw.SizedBox(height: 16),
-            _buildEscolaridadeTable(stats['distribuicaoEscolaridade']),
-            pw.SizedBox(height: 30),
-            
-            if (usuariosPorMes.isNotEmpty) ...[
-              pw.Text(
-                'Matrículas por Mês',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 16),
-              _buildMatriculasPorMes(usuariosPorMes),
-            ],
-          ],
-        ),
-      ],
-    ),
-  );
-  
-  await Printing.sharePdf(
-    bytes: await pdf.save(),
-    filename: 'relatorio_admin_${DateTime.now().day}_${DateTime.now().month}_${DateTime.now().year}.pdf',
-  );
-}
-
-static pw.Widget _buildEvolucaoCardAdmin(String titulo, Map<String, dynamic> dados) {
-  final total = _parseToInt(dados['total']);
-  final fumando = _parseToInt(dados['fumando']);
-  final semFumar = _parseToInt(dados['sem_fumar']);
-  final taxaSucesso = _parseToDouble(dados['taxa_sucesso']);
-  
-  return pw.Container(
-    width: 250,
-    padding: const pw.EdgeInsets.all(16),
-    decoration: pw.BoxDecoration(
-      border: pw.Border.all(color: PdfColors.grey300),
-      borderRadius: pw.BorderRadius.circular(8),
-    ),
-    child: pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Text(
-          titulo,
-          style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
-        ),
-        pw.SizedBox(height: 12),
-        pw.Text('Total: $total', style: pw.TextStyle(fontSize: 12)),
-        pw.SizedBox(height: 4),
-        pw.Row(
-          children: [
-            pw.Container(width: 12, height: 12, decoration: pw.BoxDecoration(color: PdfColors.orange, shape: pw.BoxShape.circle)),
-            pw.SizedBox(width: 4),
-            pw.Text('Fumando: $fumando', style: pw.TextStyle(fontSize: 12)),
-          ],
-        ),
-        pw.SizedBox(height: 4),
-        pw.Row(
-          children: [
-            pw.Container(width: 12, height: 12, decoration: pw.BoxDecoration(color: PdfColors.blue, shape: pw.BoxShape.circle)),
-            pw.SizedBox(width: 4),
-            pw.Text('Sem fumar: $semFumar', style: pw.TextStyle(fontSize: 12)),
-          ],
-        ),
-        pw.SizedBox(height: 8),
-        pw.Container(
-          width: 218,
-          height: 8,
-          decoration: pw.BoxDecoration(
-            color: PdfColors.orange200,
-            borderRadius: pw.BorderRadius.circular(4),
-          ),
-          child: pw.Stack(
-            children: [
-              pw.Container(
-                width: total > 0 ? (semFumar / total) * 218 : 0,
-                height: 8,
-                decoration: pw.BoxDecoration(
-                  color: PdfColors.blue,
-                  borderRadius: pw.BorderRadius.circular(4),
-                ),
-              ),
-            ],
-          ),
-        ),
-        pw.SizedBox(height: 8),
-        pw.Text(
-          'Taxa de sucesso: ${taxaSucesso.toStringAsFixed(1)}%',
-          style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.green),
-        ),
-      ],
-    ),
-  );
-}
-
-
-
 }

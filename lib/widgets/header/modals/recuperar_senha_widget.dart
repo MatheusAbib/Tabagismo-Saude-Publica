@@ -274,7 +274,12 @@ class _RedefinirSenhaScreenState extends State<RedefinirSenhaScreen> {
       _tamanho && _maiuscula && _minuscula && _numero && _especial;
 
   Future<void> _salvar() async {
-    if (_salvando || !_form.currentState!.validate()) return;
+    if (_salvando ||
+        !_senhaValida ||
+        _confirmacao.text.isEmpty ||
+        _senha.text != _confirmacao.text ||
+        !_form.currentState!.validate())
+      return;
 
     setState(() {
       _salvando = true;
@@ -529,7 +534,12 @@ class _RedefinirSenhaScreenState extends State<RedefinirSenhaScreen> {
               texto: 'Redefinir senha',
               icone: Icons.lock_reset_outlined,
               carregando: _salvando,
-              acao: _salvar,
+              acao:
+                  _senhaValida &&
+                      _confirmacao.text.isNotEmpty &&
+                      _senha.text == _confirmacao.text
+                  ? _salvar
+                  : null,
             ),
             const SizedBox(height: 8),
             TextButton(
@@ -889,7 +899,7 @@ class _Aviso extends StatelessWidget {
 class _Botao extends StatelessWidget {
   final String texto;
   final IconData icone;
-  final VoidCallback acao;
+  final VoidCallback? acao;
   final bool carregando;
 
   const _Botao({

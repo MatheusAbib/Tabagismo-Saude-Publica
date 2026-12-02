@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/header/modals/recuperar_senha_widget.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
@@ -177,8 +178,8 @@ class MyApp extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: _primary,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: _border,
-          disabledForegroundColor: _textSecondary,
+          disabledBackgroundColor: ButtonStates.disabledBackground,
+          disabledForegroundColor: ButtonStates.disabledForeground,
           elevation: 0,
           shadowColor: Colors.transparent,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
@@ -192,8 +193,16 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          disabledBackgroundColor: ButtonStates.disabledBackground,
+          disabledForegroundColor: ButtonStates.disabledForeground,
+        ),
+      ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          disabledBackgroundColor: ButtonStates.disabledBackground,
+          disabledForegroundColor: ButtonStates.disabledForeground,
           foregroundColor: _primary,
           backgroundColor: Colors.transparent,
           side: const BorderSide(color: _border),
@@ -210,6 +219,8 @@ class MyApp extends StatelessWidget {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          disabledBackgroundColor: ButtonStates.disabledBackground,
+          disabledForegroundColor: ButtonStates.disabledForeground,
           foregroundColor: _primary,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           textStyle: const TextStyle(
@@ -224,6 +235,8 @@ class MyApp extends StatelessWidget {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
+          disabledBackgroundColor: ButtonStates.disabledBackground,
+          disabledForegroundColor: ButtonStates.disabledForeground,
           foregroundColor: _primary,
           highlightColor: _primaryLight,
           shape: RoundedRectangleBorder(

@@ -1,4 +1,6 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:flutter/material.dart';
+import 'package:tabagismo_app/widgets/enfermeira/enfermeira_acompanhamentos_widget.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
 import 'package:tabagismo_app/widgets/enfermeira/enfermeira_fichaPaciente_widget.dart';
@@ -9,10 +11,107 @@ class UsuariosWidget extends StatefulWidget {
   const UsuariosWidget({super.key, required this.upaId});
 
   @override
-  State<UsuariosWidget> createState() => _UsuariosWidgetState();
+  State<UsuariosWidget> createState() => _UsuariosContextoState();
 }
 
-class _UsuariosWidgetState extends State<UsuariosWidget> {
+class _UsuariosContextoState extends State<UsuariosWidget> {
+  int _contexto = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = Color(0xFF426E8C);
+    const border = Color(0xFFE4E0D6);
+
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: const BoxDecoration(
+            color: Color(0xFFFFFDF9),
+            border: Border(bottom: BorderSide(color: border)),
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1600),
+              child: Row(
+                children: [
+                  for (int i = 0; i < 2; i++) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: _contexto == i
+                            ? const Color(0xFFE1EDF6)
+                            : Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          side: BorderSide(
+                            color: _contexto == i ? accent : border,
+                          ),
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => setState(() => _contexto = i),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 13,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  i == 0
+                                      ? Icons.assignment_ind_outlined
+                                      : Icons.medical_information_outlined,
+                                  size: 18,
+                                  color: accent,
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    i == 0 ? 'Matrículas' : 'Acompanhamentos',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: accent,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: _contexto == 0
+              ? MatriculasEnfermeiraWidget(upaId: widget.upaId)
+              : const AcompanhamentosWidget(),
+        ),
+      ],
+    );
+  }
+}
+
+class MatriculasEnfermeiraWidget extends StatefulWidget {
+  final int upaId;
+
+  const MatriculasEnfermeiraWidget({super.key, required this.upaId});
+
+  @override
+  State<MatriculasEnfermeiraWidget> createState() => _UsuariosWidgetState();
+}
+
+class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
   static const Color _background = Color(0xFFFEFDFC);
   static const Color _surface = Colors.white;
   static const Color _surfaceSoft = Color(0xFFF7F8FA);
@@ -38,7 +137,6 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
   int _totalUsuarios = 0;
   int _totalEmEspera = 0;
   int _totalMatriculados = 0;
-  int _totalCancelados = 0;
 
   int _selectedFiltroIndex = 0;
   int _requestId = 0;
@@ -88,10 +186,10 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
       if (!mounted) return;
 
       setState(() {
-        _totalUsuarios = _toInt(response['total']);
+        _totalUsuarios =
+            _toInt(response['em_espera']) + _toInt(response['matriculado']);
         _totalEmEspera = _toInt(response['em_espera']);
         _totalMatriculados = _toInt(response['matriculado']);
-        _totalCancelados = _toInt(response['cancelada']);
       });
     } catch (_) {
       if (!mounted) return;
@@ -121,16 +219,13 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
       final usuarios = (response['usuarios'] as List? ?? [])
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
+          .where(
+            (item) => ['em_espera', 'matriculado'].contains(item['status']),
+          )
           .toList();
 
       if (_statusFiltro == 'todos') {
-        const ordemStatus = {
-          'em_espera': 0,
-          'matriculado': 1,
-          'confirmada': 1,
-          'cancelada': 2,
-          'recusada': 3,
-        };
+        const ordemStatus = {'em_espera': 0, 'matriculado': 1, 'confirmada': 1};
 
         usuarios.sort((a, b) {
           final statusA = _texto(a['status'], fallback: '');
@@ -195,7 +290,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
   void _selecionarFiltro(int index) {
     if (_selectedFiltroIndex == index) return;
 
-    const filtros = ['todos', 'em_espera', 'matriculado', 'cancelada'];
+    const filtros = ['todos', 'em_espera', 'matriculado'];
 
     setState(() {
       _selectedFiltroIndex = index;
@@ -450,19 +545,12 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
         _successColor,
         const Color(0xFFE7F2EC),
       ),
-      _UsuarioStat(
-        'Cancelados',
-        _totalCancelados,
-        Icons.person_off_outlined,
-        _dangerColor,
-        const Color(0xFFF8ECEA),
-      ),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final columns = width >= 1000 ? 4 : 2;
+        final columns = width >= 700 ? 3 : 1;
         final gap = width < 400 ? 10.0 : 14.0;
         final cardWidth = (width - gap * (columns - 1)) / columns;
 
@@ -606,7 +694,6 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
       _UsuarioFiltro('Todos', _totalUsuarios, _accentColor),
       _UsuarioFiltro('Em espera', _totalEmEspera, _warningColor),
       _UsuarioFiltro('Matriculados', _totalMatriculados, _successColor),
-      _UsuarioFiltro('Cancelados', _totalCancelados, _dangerColor),
     ];
 
     return SingleChildScrollView(
@@ -1107,7 +1194,7 @@ class _UsuariosWidgetState extends State<UsuariosWidget> {
       icon: Icon(icon, size: 20),
       style: IconButton.styleFrom(
         foregroundColor: _accentColor,
-        disabledForegroundColor: _textSecondary.withValues(alpha: 0.35),
+        disabledForegroundColor: ButtonStates.disabledForeground,
         backgroundColor: _surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(9),

@@ -4,7 +4,6 @@ const auditoria = require('../services/auditoriaService');
 const regras = {
   admin: [
     ['GET', '/usuarios/:id', 'consultar_ficha', 'usuario', 'Consulta da ficha do usuário'],
-    ['GET', '/evolucao-geral', 'consultar_evolucao', 'usuario', 'Consulta da evolução geral'],
     ['PUT', '/usuarios/:id', 'atualizar_usuario', 'usuario', 'Alteração de usuário'],
     ['PUT', '/matricula', 'atualizar_matricula', 'matricula', 'Alteração de matrícula'],
     ['POST', '/upas', 'criar_upa', 'upa', 'Cadastro de unidade'],
@@ -21,6 +20,10 @@ const regras = {
     ['GET', '/auditoria', 'consultar_auditoria', 'auditoria', 'Consulta do histórico de auditoria']
   ],
   enfermeira: [
+    ['GET', '/usuarios/:id', 'consultar_ficha', 'usuario', 'Consulta da ficha do paciente'],
+    ['GET', '/acompanhamentos', 'consultar_acompanhamentos', 'acompanhamento', 'Consulta dos acompanhamentos assistenciais'],
+    ['GET', '/acompanhamentos/contadores', 'consultar_indicadores_assistenciais', 'acompanhamento', 'Consulta dos indicadores assistenciais'],
+    ['POST', '/acompanhamentos/:id/encerrar', 'encerrar_acompanhamento', 'acompanhamento', 'Finalização do acompanhamento assistencial'],
     ['PUT', '/matricula-status', 'atualizar_matricula', 'matricula', 'Alteração de matrícula'],
     ['POST', '/presenca', 'registrar_presenca', 'matricula', 'Registro individual de frequência'],
     ['POST', '/presencas-lote', 'registrar_presencas_lote', 'presenca', 'Registro coletivo de frequência'],
@@ -29,7 +32,6 @@ const regras = {
     ['GET', '/historico-presencas', 'consultar_frequencia', 'presenca', 'Consulta do histórico de frequência'],
     ['GET', '/historico-usuarios', 'consultar_historico', 'usuario', 'Consulta do histórico de usuários'],
     ['GET', '/historico-detalhado', 'consultar_historico', 'usuario', 'Consulta do histórico detalhado'],
-    ['GET', '/evolucao-geral', 'consultar_evolucao', 'usuario', 'Consulta da evolução dos pacientes'],
     ['POST', '/encerrar-turma', 'encerrar_turma', 'turma_concluida', 'Encerramento de turma'],
     ['POST', '/cronograma', 'criar_aula', 'cronograma', 'Cadastro de aula'],
     ['DELETE', '/cronograma/:id', 'excluir_aula', 'cronograma', 'Exclusão de aula'],
@@ -160,6 +162,7 @@ function protegerEAuditar(area) {
             entidadeId = auditoria.validarId(
               dados?.id ??
               dados?.turma_concluida_id ??
+              (regra.entidade === 'acompanhamento' ? dados?.acompanhamento_id : null) ??
               entidadeId
             );
 
@@ -171,12 +174,27 @@ function protegerEAuditar(area) {
             }
           }
 
+          let acao = regra.acao;
+          let descricao = regra.descricao;
+
+          if (
+            resultado === 'sucesso' &&
+            regra.acao === 'encerrar_acompanhamento'
+          ) {
+            if (dados?.status === 'interrompido') {
+              acao = 'interromper_acompanhamento';
+              descricao = 'Interrupção do acompanhamento assistencial';
+            } else if (dados?.status === 'encerrado') {
+              descricao = 'Encerramento do acompanhamento assistencial';
+            }
+          }
+
           await auditoria.registrar({
             responsavel,
-            acao: regra.acao,
+            acao,
             entidade: regra.entidade,
             entidadeId,
-            descricao: regra.descricao,
+            descricao,
             resultado,
             upaId: unidade?.upa_id,
             upaNome: unidade?.upa_nome

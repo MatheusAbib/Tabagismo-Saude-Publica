@@ -30,7 +30,6 @@ router.delete('/enfermeiras/:id', adminController.deletarEnfermeira);
 router.get('/upas-lista', adminController.getUPAsParaEnfermeira);
 
 router.get('/dashboard-stats', adminController.getAdminDashboardStats);
-router.get('/evolucao-geral', adminController.getAdminEvolucaoGeral);
 
 router.get('/turmas/:upaId', turmaController.getTurmasPorUPA);
 router.post('/turmas', turmaController.criarTurma);

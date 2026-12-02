@@ -357,15 +357,6 @@ class AuthService {
     }
   }
 
-  Future<Map<String, dynamic>> getAdminEvolucaoGeral() async {
-    try {
-      final response = await _api.get('/admin/evolucao-geral');
-      return response;
-    } catch (e) {
-      throw Exception('Erro ao buscar evolução geral: $e');
-    }
-  }
-
   Future<Map<String, dynamic>> getAdminDashboardStats() async {
     try {
       final response = await _api.get('/admin/dashboard-stats');
@@ -577,15 +568,6 @@ class AuthService {
       return response;
     } catch (e) {
       throw Exception('Erro ao buscar turmas concluídas: $e');
-    }
-  }
-
-  Future<Map<String, dynamic>> getEvolucaoGeral() async {
-    try {
-      final response = await _api.get('/enfermeira/evolucao-geral');
-      return response;
-    } catch (e) {
-      throw Exception('Erro ao buscar evolução geral: $e');
     }
   }
 

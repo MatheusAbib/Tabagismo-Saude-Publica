@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1175,9 +1176,10 @@ class _CronogramaWidgetState extends State<CronogramaWidget> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: _successColor,
                                 foregroundColor: Colors.white,
-                                disabledBackgroundColor: _successColor
-                                    .withValues(alpha: 0.6),
-                                disabledForegroundColor: Colors.white,
+                                disabledBackgroundColor:
+                                    ButtonStates.disabledBackground,
+                                disabledForegroundColor:
+                                    ButtonStates.disabledForeground,
                                 elevation: 0,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 14,

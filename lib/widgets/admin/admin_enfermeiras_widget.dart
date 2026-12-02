@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
@@ -1232,10 +1233,10 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: _accent,
                                 foregroundColor: Colors.white,
-                                disabledBackgroundColor: _accent.withOpacity(
-                                  0.35,
-                                ),
-                                disabledForegroundColor: Colors.white,
+                                disabledBackgroundColor:
+                                    ButtonStates.disabledBackground,
+                                disabledForegroundColor:
+                                    ButtonStates.disabledForeground,
                                 elevation: 0,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 14,

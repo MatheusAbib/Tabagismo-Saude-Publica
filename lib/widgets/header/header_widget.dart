@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/screens/pos_tratamento_screen.dart';
 import 'package:tabagismo_app/widgets/header/modals/meu_acompanhamento_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -63,6 +64,7 @@ class _HeaderWidgetState extends State<HeaderWidget> {
   @override
   void initState() {
     super.initState();
+    MeusDadosModal.revisaoPerfil.addListener(_perfilAlterado);
     _atualizarPerfil();
   }
 
@@ -74,6 +76,18 @@ class _HeaderWidgetState extends State<HeaderWidget> {
       _perfil = null;
       _atualizarPerfil();
     }
+  }
+
+  void _perfilAlterado() {
+    if (mounted) {
+      _atualizarPerfil();
+    }
+  }
+
+  @override
+  void dispose() {
+    MeusDadosModal.revisaoPerfil.removeListener(_perfilAlterado);
+    super.dispose();
   }
 
   Future<void> _atualizarPerfil() async {
@@ -167,8 +181,56 @@ class _HeaderWidgetState extends State<HeaderWidget> {
     return '${partes.first[0]}${partes.last[0]}'.toUpperCase();
   }
 
-  void _showNotificationsDialog() {
-    NotificacoesModal.show(context);
+  Future<void> _showNotificationsDialog() async {
+    final destino = await NotificacoesModal.show(context);
+
+    if (!mounted || destino == null) return;
+
+    if (destino == 'atendimentos') {
+      await MeuAcompanhamentoModal.show(context);
+      return;
+    }
+
+    if (destino == 'pos_tratamento') {
+      try {
+        final resposta = await AuthService().verificarMatriculaAtiva();
+
+        if (!mounted) return;
+
+        if (resposta['hasPostTreatment'] == true) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PosTratamentoScreen(
+                userData: _dados,
+                onNameUpdated: widget.onNameUpdated,
+              ),
+            ),
+          );
+          return;
+        }
+      } catch (_) {
+        if (!mounted) return;
+
+        ToastService.showError(
+          context,
+          'Não foi possível consultar sua situação assistencial.',
+        );
+        return;
+      }
+    }
+
+    if (destino == 'matriculas' || destino == 'pos_tratamento') {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MyEnrollmentsScreen(
+            userData: _dados,
+            onNameUpdated: widget.onNameUpdated,
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _openUPAScreen() async {
@@ -752,7 +814,7 @@ class _HeaderWidgetState extends State<HeaderWidget> {
       ),
       _buildMenuItem(
         value: 'meu_acompanhamento',
-        icon: Icons.assignment_outlined,
+        icon: Icons.history_edu_outlined,
         label: 'Meus atendimentos',
       ),
       const PopupMenuDivider(height: 10),
@@ -776,14 +838,43 @@ class _HeaderWidgetState extends State<HeaderWidget> {
     required String label,
     bool isDestructive = false,
   }) {
-    final itemColor = isDestructive ? const Color(0xFFB85F55) : _primary;
+    final itemColor = isDestructive
+        ? const Color(0xFFB85F55)
+        : switch (value) {
+            'sintomas' => const Color(0xFF8F4A2C),
+            'teste_fagerstrom' => const Color(0xFF65568D),
+            'minhas_matriculas' => const Color(0xFF426E8C),
+            'meu_acompanhamento' => const Color(0xFF2F7A63),
+            'editar_dados' => const Color(0xFF94702E),
+            _ => _primary,
+          };
+
+    final iconBackground = isDestructive
+        ? const Color(0xFFF5DEDC)
+        : switch (value) {
+            'sintomas' => const Color(0xFFF2D9CC),
+            'teste_fagerstrom' => const Color(0xFFE8E5F4),
+            'minhas_matriculas' => const Color(0xFFE1EDF6),
+            'meu_acompanhamento' => const Color(0xFFD9F0E6),
+            'editar_dados' => const Color(0xFFF5E8CB),
+            _ => const Color(0xFFE1EDF6),
+          };
 
     return PopupMenuItem<String>(
       value: value,
-      height: 44,
+      height: 50,
       child: Row(
         children: [
-          Icon(icon, size: 19, color: itemColor),
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: iconBackground,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 16, color: itemColor),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(

@@ -53,3 +53,5 @@ backend/build/
 # ================== DATABASE ==================
 tabagismo_db.sql
 *.sql
+
+.flutter-sdk/

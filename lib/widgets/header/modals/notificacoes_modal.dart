@@ -4,8 +4,8 @@ import 'package:tabagismo_app/services/notification_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
 
 class NotificacoesModal {
-  static void show(BuildContext context) {
-    showBlurDialog<void>(
+  static Future<String?> show(BuildContext context) {
+    return showBlurDialog<String>(
       context: context,
       barrierDismissible: true,
       builder: (context) => const _NotificacoesModalContent(),
@@ -119,6 +119,52 @@ class _NotificacoesModalContentState extends State<_NotificacoesModalContent> {
         });
       }
     }
+  }
+
+  String? _destinoNotificacao(Map<String, dynamic> notif) {
+    final titulo = notif['titulo']?.toString().trim() ?? '';
+
+    switch (titulo) {
+      case 'Início do pós-tratamento':
+      case 'Pós-tratamento iniciado':
+        return 'pos_tratamento';
+
+      case 'Novo atendimento registrado':
+      case 'Atendimento atualizado':
+        return 'atendimentos';
+
+      case 'Turma concluída':
+      case 'Turma cancelada':
+      case 'Acompanhamento encerrado':
+      case 'Acompanhamento interrompido':
+        return 'matriculas';
+    }
+
+    switch (notif['acao_url']) {
+      case '/my-enrollments':
+        return 'matriculas';
+      case '/pos-tratamento':
+        return 'pos_tratamento';
+      case '/meus-atendimentos':
+        return 'atendimentos';
+    }
+
+    return null;
+  }
+
+  Future<void> _abrirNotificacao(Map<String, dynamic> notif) async {
+    if (_isProcessing) return;
+
+    final id = int.tryParse('${notif['id']}');
+    final destino = _destinoNotificacao(notif);
+
+    if (!_estaLida(notif) && id != null) {
+      await _marcarComoLida(id);
+    }
+
+    if (!mounted || destino == null) return;
+
+    Navigator.of(context).pop(destino);
   }
 
   Future<void> _marcarComoLida(int id) async {
@@ -1004,7 +1050,10 @@ class _NotificacoesModalContentState extends State<_NotificacoesModalContent> {
       child: Tooltip(
         message: isLida ? _getTipoLabel(tipo) : 'Clique para marcar como lida',
         child: InkWell(
-          onTap: canRead ? () => _marcarComoLida(id!) : null,
+          onTap:
+              !_isProcessing && (canRead || _destinoNotificacao(notif) != null)
+              ? () => _abrirNotificacao(notif)
+              : null,
           mouseCursor: canRead
               ? SystemMouseCursors.click
               : SystemMouseCursors.basic,

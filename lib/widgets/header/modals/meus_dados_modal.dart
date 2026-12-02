@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
@@ -5,40 +6,45 @@ import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
 
 class MeusDadosModal {
+  static final ValueNotifier<int> revisaoPerfil = ValueNotifier<int>(0);
   static Future<void> show(BuildContext context) async {
-    final size = MediaQuery.sizeOf(context);
-    final isMobile = size.width < 800;
-    final isSmallMobile = size.width < 480;
+    try {
+      final size = MediaQuery.sizeOf(context);
+      final isMobile = size.width < 800;
+      final isSmallMobile = size.width < 480;
 
-    await showBlurDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          insetPadding: EdgeInsets.symmetric(
-            horizontal: isSmallMobile ? 8 : (isMobile ? 12 : 20),
-            vertical: 20,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFE6E5DF)),
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: 500,
-              maxHeight: MediaQuery.sizeOf(dialogContext).height - 40,
+      await showBlurDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        builder: (dialogContext) {
+          return Dialog(
+            backgroundColor: const Color(0xFFFFFDF9),
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            insetPadding: EdgeInsets.symmetric(
+              horizontal: isSmallMobile ? 8 : (isMobile ? 12 : 20),
+              vertical: 20,
             ),
-            child: _MeusDadosModalContent(
-              isMobile: isMobile,
-              isSmallMobile: isSmallMobile,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: Color(0xFFE6E5DF)),
             ),
-          ),
-        );
-      },
-    );
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 500,
+                maxHeight: MediaQuery.sizeOf(dialogContext).height - 40,
+              ),
+              child: _MeusDadosModalContent(
+                isMobile: isMobile,
+                isSmallMobile: isSmallMobile,
+              ),
+            ),
+          );
+        },
+      );
+    } finally {
+      revisaoPerfil.value++;
+    }
   }
 }
 
@@ -430,8 +436,8 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
     return ElevatedButton.styleFrom(
       backgroundColor: _primary,
       foregroundColor: Colors.white,
-      disabledBackgroundColor: const Color(0xFFE5E7E8),
-      disabledForegroundColor: _secondary,
+      disabledBackgroundColor: ButtonStates.disabledBackground,
+      disabledForegroundColor: ButtonStates.disabledForeground,
       elevation: 0,
       minimumSize: const Size(0, 46),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

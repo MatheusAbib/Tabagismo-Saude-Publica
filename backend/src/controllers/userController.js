@@ -79,8 +79,8 @@ exports.getUserData = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Erro em getUserData:', error);
-    res.status(500).json({ message: 'Erro ao buscar dados do usuário: ' + error.message });
+    console.error('Erro em getUserData:', error.code || error.name);
+    res.status(500).json({ message: 'Erro ao buscar dados do usuário: ' });
   }
 };
 
@@ -100,6 +100,21 @@ exports.updateUser = async (req, res) => {
       updated = result.affectedRows;
     } else {
       if (scoreFagestrom !== undefined && scoreFagestrom !== null) {
+        if (req.userTipo !== 'comum') {
+          return res.status(403).json({
+            error: 'Acesso exclusivo de pacientes.'
+          });
+        }
+
+        if (
+          !Number.isInteger(scoreFagestrom) ||
+          scoreFagestrom < 0 ||
+          scoreFagestrom > 10
+        ) {
+          return res.status(400).json({
+            error: 'Pontuação de Fagerström inválida.'
+          });
+        }
         const [result] = await pool.execute(
           'UPDATE usuarios SET score_fagestrom = ?, data_fagerstrom = NOW() WHERE id = ?',
           [scoreFagestrom, userId]
@@ -203,8 +218,8 @@ exports.updateUser = async (req, res) => {
       message: 'Dados atualizados com sucesso' 
     });
   } catch (error) {
-    console.error('Erro no updateUser:', error);
-    res.status(500).json({ message: 'Erro ao atualizar dados: ' + error.message });
+    console.error('Erro no updateUser:', error.code || error.name);
+    res.status(500).json({ message: 'Erro ao atualizar dados: ' });
   }
 };
 
@@ -212,7 +227,24 @@ exports.changePassword = async (req, res) => {
   try {
     const userId = req.userId;
     const userTable = req.userTable || 'usuarios';
-    const { currentPassword, newPassword } = req.body;
+    const { currentPassword, newPassword } = req.body || {};
+
+    if (
+      typeof currentPassword !== 'string' ||
+      !currentPassword.length ||
+      Buffer.byteLength(currentPassword, 'utf8') > 72 ||
+      typeof newPassword !== 'string' ||
+      newPassword.length < 6 ||
+      Buffer.byteLength(newPassword, 'utf8') > 72 ||
+      !/[A-Z]/.test(newPassword) ||
+      !/[a-z]/.test(newPassword) ||
+      !/[0-9]/.test(newPassword) ||
+      !/[^A-Za-z0-9\s]/.test(newPassword)
+    ) {
+      return res.status(400).json({
+        error: 'Informe uma senha válida com maiúscula, minúscula, número e caractere especial.'
+      });
+    }
     
     const bcrypt = require('bcryptjs');
     const pool = require('../config/database');
@@ -246,8 +278,8 @@ exports.changePassword = async (req, res) => {
     
     res.json({ message: 'Senha alterada com sucesso' });
   } catch (error) {
-    console.error('Erro ao alterar senha:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao alterar senha:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 exports.updateGoal = async (req, res) => {
@@ -271,7 +303,7 @@ exports.updateGoal = async (req, res) => {
     );
     res.json({ message: 'Meta atualizada com sucesso' });
   } catch (error) {
-    console.error('Erro em updateGoal:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro em updateGoal:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };

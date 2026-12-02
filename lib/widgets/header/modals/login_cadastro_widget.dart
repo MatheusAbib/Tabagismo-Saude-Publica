@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/header/modals/recuperar_senha_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
@@ -513,155 +514,134 @@ class _AuthModalState extends State<AuthModal>
         color: _background,
         borderRadius: BorderRadius.circular(18),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Desfumo',
-                style: TextStyle(
-                  fontFamily: 'BebasNeue',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: 1,
-                  color: _accentColor,
-                ),
-              ),
-              IconButton(
-                icon: const Icon(
-                  Icons.close_rounded,
-                  size: 20,
-                  color: _textSecondary,
-                ),
-                onPressed: () => Navigator.pop(context),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
-            ],
-          ),
-          Container(
-            padding: EdgeInsets.all(isMobile ? (isSmallMobile ? 4 : 8) : 12),
-            child: Column(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding: EdgeInsets.all(
-                    isMobile ? (isSmallMobile ? 8 : 10) : 12,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: _blueLight,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.smoke_free_outlined,
-                    size: isMobile ? (isSmallMobile ? 30 : 32) : 40,
+                const Text(
+                  'Desfumo',
+                  style: TextStyle(
+                    fontFamily: 'BebasNeue',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: 1,
                     color: _accentColor,
                   ),
                 ),
-                SizedBox(height: isMobile ? 4 : 8),
-                AnimatedBuilder(
-                  animation: _tabController,
-                  builder: (context, child) {
-                    return Column(
-                      children: [
-                        Text(
-                          _tabController.index == 0
-                              ? 'Bem-vindo de volta'
-                              : 'Bem-vindo ao Desfumo',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: isMobile ? 16 : 18,
-                            fontWeight: FontWeight.w600,
-                            color: _textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _tabController.index == 0
-                              ? 'Acesse sua conta para continuar'
-                              : 'Crie sua conta e comece sua jornada',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: isMobile ? 11 : 12,
-                            color: _textSecondary,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => Navigator.pop(context),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: _border),
+                      ),
+                      child: const Icon(
+                        Icons.close,
+                        color: _textSecondary,
+                        size: 19,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
-          ),
-          TabBar(
-            controller: _tabController,
-            tabs: const [
-              Tab(text: 'Entrar'),
-              Tab(text: 'Cadastrar'),
-            ],
-            labelColor: _accentColor,
-            unselectedLabelColor: _textSecondary,
-            indicatorColor: _accentColor,
-            dividerColor: _border,
-            indicatorWeight: 2.5,
-            labelStyle: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w700,
-              fontSize: isMobile ? 12 : 14,
-            ),
-            unselectedLabelStyle: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w400,
-              fontSize: isMobile ? 10 : 12,
-            ),
-            onTap: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 8),
-          AnimatedBuilder(
-            animation: _tabController,
-            builder: (context, child) {
-              final isCadastro = _tabController.index == 1;
-              final screenHeight = MediaQuery.of(context).size.height;
-
-              return SizedBox(
-                height: isCadastro
-                    ? (isMobile ? screenHeight * 0.60 : 460)
-                    : (isMobile ? 260 : 220),
-                child: IndexedStack(
-                  index: _tabController.index,
-                  children: [
-                    SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: _buildLoginForm(),
+            Container(
+              padding: EdgeInsets.all(isMobile ? (isSmallMobile ? 4 : 8) : 12),
+              child: Column(
+                children: [
+                  Container(
+                    width: isMobile ? 37 : 48,
+                    height: isMobile ? 37 : 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _accentColor,
+                      borderRadius: BorderRadius.circular(isMobile ? 10 : 13),
                     ),
-                    Theme(
-                      data: Theme.of(context).copyWith(
-                        scrollbarTheme: ScrollbarThemeData(
-                          thumbColor: WidgetStateProperty.all(
-                            _accentColor.withValues(alpha: 0.7),
-                          ),
-                          trackColor: WidgetStateProperty.all(
-                            _blueLight.withValues(alpha: 0.5),
-                          ),
-                          thickness: WidgetStateProperty.all(3),
-                          radius: const Radius.circular(8),
-                        ),
-                      ),
-                      child: Scrollbar(
-                        child: SingleChildScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          child: _buildRegisterForm(),
-                        ),
-                      ),
+                    child: Icon(
+                      Icons.smoke_free_outlined,
+                      color: Colors.white,
+                      size: isMobile ? 22 : 28,
                     ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
+                  ),
+                  SizedBox(height: isMobile ? 4 : 8),
+                  AnimatedBuilder(
+                    animation: _tabController,
+                    builder: (context, child) {
+                      return Column(
+                        children: [
+                          Text(
+                            _tabController.index == 0
+                                ? 'Bem-vindo de volta'
+                                : 'Bem-vindo ao Desfumo',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: isMobile ? 16 : 18,
+                              fontWeight: FontWeight.w600,
+                              color: _textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _tabController.index == 0
+                                ? 'Acesse sua conta para continuar'
+                                : 'Crie sua conta e comece sua jornada',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: isMobile ? 11 : 12,
+                              color: _textSecondary,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            TabBar(
+              controller: _tabController,
+              tabs: const [
+                Tab(text: 'Entrar'),
+                Tab(text: 'Cadastrar'),
+              ],
+              labelColor: _accentColor,
+              unselectedLabelColor: _textSecondary,
+              indicatorColor: _accentColor,
+              dividerColor: _border,
+              indicatorWeight: 2.5,
+              labelStyle: TextStyle(
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w700,
+                fontSize: isMobile ? 12 : 14,
+              ),
+              unselectedLabelStyle: TextStyle(
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w400,
+                fontSize: isMobile ? 10 : 12,
+              ),
+              onTap: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            AnimatedBuilder(
+              animation: _tabController,
+              builder: (context, child) {
+                return _tabController.index == 0
+                    ? _buildLoginForm()
+                    : _buildRegisterForm();
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -804,9 +784,9 @@ class _AuthModalState extends State<AuthModal>
               onPressed: (_isLoading || !isFormValid()) ? null : _login,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF2F7A63),
-                disabledBackgroundColor: _border,
+                disabledBackgroundColor: ButtonStates.disabledBackground,
                 foregroundColor: Colors.white,
-                disabledForegroundColor: _textSecondary,
+                disabledForegroundColor: ButtonStates.disabledForeground,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 shape: RoundedRectangleBorder(
@@ -991,9 +971,9 @@ class _AuthModalState extends State<AuthModal>
                   : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF2F7A63),
-                disabledBackgroundColor: _border,
+                disabledBackgroundColor: ButtonStates.disabledBackground,
                 foregroundColor: Colors.white,
-                disabledForegroundColor: _textSecondary,
+                disabledForegroundColor: ButtonStates.disabledForeground,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 shape: RoundedRectangleBorder(

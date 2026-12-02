@@ -1,3 +1,6 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
+import 'package:tabagismo_app/widgets/header/modals/meus_dados_modal.dart';
+import 'package:tabagismo_app/screens/pos_tratamento_screen.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -193,11 +196,160 @@ class _UPAScreenState extends State<UPAScreen> {
     );
   }
 
+  Future<void> _consultarTurmas(Map<String, dynamic> upa, String motivo) async {
+    final posTratamento = motivo.startsWith('Você está em pós-tratamento.');
+    final indisponivel = motivo.startsWith('Não foi possível');
+
+    await showBlurDialog<void>(
+      context: context,
+      builder: (dialogContext) => _standardDialog(
+        dialogContext,
+        _modalDialogBody(
+          header: _modalHeader(
+            icon: posTratamento
+                ? Icons.health_and_safety_outlined
+                : Icons.assignment_outlined,
+            title: posTratamento
+                ? 'Pós-tratamento'
+                : 'Nova matrícula indisponível',
+            subtitle: 'Situação assistencial',
+            iconColor: const Color(0xFF426E8C),
+            iconBackground: const Color(0xFFE1EDF6),
+            onClose: () => Navigator.pop(dialogContext),
+          ),
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0F7F3),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFC6DFD3)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      color: Color(0xFF2F7A63),
+                      size: 21,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        motivo,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          height: 1.6,
+                          color: Color(0xFF2F7A63),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton.icon(
+                onPressed: () async {
+                  Navigator.pop(dialogContext);
+
+                  if (!mounted || indisponivel) return;
+
+                  if (posTratamento) {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PosTratamentoScreen(
+                          userData: widget.userData ?? {},
+                          onNameUpdated: widget.onNameUpdated,
+                        ),
+                      ),
+                    );
+                  } else {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => MyEnrollmentsScreen(
+                          userData: widget.userData,
+                          onNameUpdated: widget.onNameUpdated,
+                        ),
+                      ),
+                    );
+                  }
+                },
+                icon: Icon(
+                  indisponivel
+                      ? Icons.close
+                      : posTratamento
+                      ? Icons.health_and_safety_outlined
+                      : Icons.assignment_outlined,
+                  size: 19,
+                ),
+                label: Text(
+                  indisponivel
+                      ? 'Fechar'
+                      : posTratamento
+                      ? 'Ver meu pós-tratamento'
+                      : 'Ver minhas matrículas',
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF426E8C),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  textStyle: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        maxWidth: 460,
+      ),
+    );
+  }
+
   void _abrirModalMatricula(Map<String, dynamic> upa) async {
     if (!mounted) return;
     try {
       final response = await AuthService().verificarMatriculaAtiva();
       if (!mounted) return;
+      if (response['canEnroll'] != true) {
+        final String motivo;
+
+        if (response['hasPostTreatment'] == true) {
+          motivo =
+              'Você está em pós-tratamento. Uma nova matrícula poderá ser realizada após a finalização do acompanhamento assistencial ativo.';
+        } else if (response['hasActiveEnrollment'] == true) {
+          final matricula = response['enrollment'];
+          final emEspera =
+              matricula is Map && matricula['status'] == 'em_espera';
+
+          motivo = emEspera
+              ? 'Você possui uma matrícula aguardando confirmação. Não é possível realizar outra inscrição neste momento.'
+              : 'Você possui uma matrícula ativa. Não é possível realizar outra inscrição neste momento.';
+        } else if (response['hasActiveFollowUp'] == true) {
+          motivo =
+              'Você possui um acompanhamento assistencial ativo. Procure a equipe responsável antes de realizar uma nova inscrição.';
+        } else {
+          motivo =
+              'Não foi possível confirmar sua disponibilidade para uma nova matrícula.';
+        }
+
+        await _consultarTurmas(upa, motivo);
+        return;
+      }
+
       if (response['hasActiveEnrollment'] == true) {
         final matricula = Map<String, dynamic>.from(
           response['enrollment'] as Map,
@@ -368,8 +520,77 @@ class _UPAScreenState extends State<UPAScreen> {
         );
         return;
       }
-    } catch (_) {}
+    } catch (_) {
+      if (!mounted) return;
+
+      await _consultarTurmas(
+        upa,
+        'Não foi possível verificar sua situação assistencial. A realização de uma nova matrícula está temporariamente indisponível.',
+      );
+
+      return;
+    }
     if (!mounted) return;
+    try {
+      final resposta = await AuthService().getUserData();
+
+      if (!mounted) return;
+
+      final perfil = resposta['user'];
+
+      if (perfil is! Map) {
+        ToastService.showError(
+          context,
+          'Não foi possível consultar seu perfil.',
+        );
+        return;
+      }
+
+      final nascimento = DateTime.tryParse(
+        perfil['dataNascimento']?.toString() ?? '',
+      );
+
+      final cpf = (perfil['cpf']?.toString() ?? '').replaceAll(
+        RegExp(r'\D'),
+        '',
+      );
+
+      final telefone = (perfil['telefone']?.toString() ?? '').replaceAll(
+        RegExp(r'\D'),
+        '',
+      );
+
+      final completo =
+          (perfil['nomeCompleto']?.toString().trim().isNotEmpty ?? false) &&
+          (perfil['email']?.toString().trim().isNotEmpty ?? false) &&
+          (perfil['sexo']?.toString().trim().isNotEmpty ?? false) &&
+          cpf.length == 11 &&
+          telefone.length == 11 &&
+          nascimento != null &&
+          nascimento.year >= 1900 &&
+          !nascimento.isAfter(DateTime.now());
+
+      if (!completo) {
+        ToastService.showWarning(
+          context,
+          'Complete seu perfil antes de realizar a matrícula.',
+        );
+
+        await MeusDadosModal.show(context);
+
+        if (mounted) setState(() {});
+        return;
+      }
+    } catch (_) {
+      if (!mounted) return;
+
+      ToastService.showError(context, 'Não foi possível consultar seu perfil.');
+
+      return;
+    }
+
+    if (!mounted) return;
+
     final matriculaRealizada = await showBlurDialog<bool>(
       context: context,
       barrierDismissible: true,
@@ -1379,7 +1600,7 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
       'nenhum',
     ],
     'cardiovascular': ['angina', 'avc', 'HÁ', 'trombose', 'outros', 'nenhum'],
-    'metabolico': ['DM 1', 'DM 2'],
+    'metabolico': ['DM 1', 'DM 2', 'nenhum'],
     'psiquiatrico': [
       'depressão',
       'esquizofrenia',
@@ -1404,10 +1625,19 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
     try {
       final response = await _authService.getUserData();
       final userData = response['user'];
-      if (userData['scoreFagestrom'] != null &&
-          userData['scoreFagestrom'] > 0) {
-        setState(() => _scoreFagestrom = userData['scoreFagestrom']);
-      }
+      final score = int.tryParse(userData['scoreFagestrom']?.toString() ?? '');
+
+      if (!mounted) return;
+
+      setState(() {
+        _scoreFagestrom =
+            userData['dataFagerstrom'] != null &&
+                score != null &&
+                score >= 0 &&
+                score <= 10
+            ? score
+            : null;
+      });
     } catch (e) {
       ToastService.showError(context, 'Erro ao carregar score: $e');
     } finally {
@@ -1430,7 +1660,7 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
         }
       } else {
         final hasNenhum = lista.any((item) => item['valor'] == 'nenhum');
-        if (hasNenhum) _comorbidades[categoria] = [];
+        if (hasNenhum) lista.clear();
 
         if (index == -1) {
           lista.add({
@@ -1449,15 +1679,53 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
   bool _isNenhumSelected(String categoria) =>
       _comorbidades[categoria]!.any((item) => item['valor'] == 'nenhum');
 
+  bool get _segundaObrigatoria =>
+      _turmasComVagas.where((turma) {
+        final vagas =
+            int.tryParse(turma['vagas_disponiveis']?.toString() ?? '') ?? 0;
+
+        return vagas > 0 && turma['status'] != 'lotado';
+      }).length >
+      1;
+
+  bool get _comorbidadesValidas => _comorbidades.values.every(
+    (lista) =>
+        lista.isNotEmpty &&
+        lista.every((item) {
+          final valor = item['valor'];
+
+          return (valor != 'outro' && valor != 'outros') ||
+              (item['outroTexto']?.toString().trim().isNotEmpty ?? false);
+        }),
+  );
+
+  bool get _opcoesTurmaValidas =>
+      (!_segundaObrigatoria || _segundaOpcaoTurma != null) &&
+      (_segundaOpcaoTurma == null || _segundaOpcaoTurma != _turmaSelecionada);
+
   Future<void> _submitEnrollment() async {
+    if (!_comorbidadesValidas) {
+      ToastService.showWarning(
+        context,
+        'Responda todas as categorias de comorbidades.',
+      );
+      return;
+    }
+
+    if (!_opcoesTurmaValidas) {
+      ToastService.showWarning(
+        context,
+        'Selecione opções de turma diferentes.',
+      );
+      return;
+    }
     if (_isSubmitting) return;
     if (_formKey.currentState!.validate()) {
       if (_turmaSelecionada == null) {
         ToastService.showWarning(context, 'Selecione uma turma');
         return;
       }
-      if ((_scoreFagestrom == null || _scoreFagestrom == 0) &&
-          !_isLoadingScore) {
+      if (_scoreFagestrom == null || _isLoadingScore) {
         ToastService.showWarning(
           context,
           'Você precisa fazer o teste de Fagerström antes de se matricular',
@@ -1467,6 +1735,18 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
 
       setState(() => _isSubmitting = true);
       try {
+        final permissao = await AuthService().verificarMatriculaAtiva();
+
+        if (!mounted) return;
+
+        if (permissao['canEnroll'] != true) {
+          ToastService.showWarning(
+            context,
+            'Sua situação assistencial não permite uma nova matrícula neste momento.',
+          );
+          return;
+        }
+
         final data = {
           'upaId': widget.upa['id'],
           'upaNome': widget.upa['nome'],
@@ -1745,7 +2025,12 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
         _turmaSelecionada != null &&
         _escolaridade != null &&
         _medicamento != null &&
-        (_scoreFagestrom != null && _scoreFagestrom! > 0);
+        _scoreFagestrom != null &&
+        !_isLoadingScore &&
+        _opcoesTurmaValidas &&
+        _comorbidadesValidas &&
+        (_medicamento != 'Outro' ||
+            (_outroMedicamento?.trim().isNotEmpty ?? false));
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1786,7 +2071,7 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
                                   (value) => setState(
                                     () => _segundaOpcaoTurma = value,
                                   ),
-                                  isOptional: true,
+                                  isOptional: !_segundaObrigatoria,
                                 ),
                               ],
                             )
@@ -1810,7 +2095,7 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
                                     (value) => setState(
                                       () => _segundaOpcaoTurma = value,
                                     ),
-                                    isOptional: true,
+                                    isOptional: !_segundaObrigatoria,
                                   ),
                                 ),
                               ],
@@ -1881,58 +2166,61 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
                   ),
                   const SizedBox(height: 16),
                   _buildComorbidadesGrid(),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: isFormValid && !_isSubmitting
-                          ? _showConfirmationDialog
-                          : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _successColor,
-                        disabledBackgroundColor: Colors.grey.shade300,
-                        padding: EdgeInsets.symmetric(
-                          vertical: isMobile ? 12 : 14,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.check_circle_outline,
-                                  size: 18,
-                                  color: Colors.white,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  isMobile
-                                      ? 'Confirmar'
-                                      : 'Confirmar Matrícula',
-                                  style: TextStyle(
-                                    fontSize: isMobile ? 14 : 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
-                  ),
                   const SizedBox(height: 12),
                 ],
               ),
+            ),
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(isMobile ? 14 : 20),
+          decoration: const BoxDecoration(
+            color: Color(0xFFFFFDF9),
+            border: Border(top: BorderSide(color: Color(0xFFE6E5DF))),
+          ),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: isFormValid && !_isSubmitting
+                  ? _showConfirmationDialog
+                  : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _successColor,
+                disabledBackgroundColor: ButtonStates.disabledBackground,
+                padding: EdgeInsets.symmetric(vertical: isMobile ? 12 : 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.check_circle_outline,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          isMobile ? 'Confirmar' : 'Confirmar Matrícula',
+                          style: TextStyle(
+                            fontSize: isMobile ? 14 : 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ),
@@ -2077,10 +2365,10 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
                     vertical: isMobile ? 12 : 14,
                   ),
                 ),
-                onChanged: (text) => _outroMedicamento = text,
+                onChanged: (text) => setState(() => _outroMedicamento = text),
                 validator: (value) {
                   if (_medicamento == 'Outro' &&
-                      (value == null || value.isEmpty)) {
+                      (value == null || value.trim().isEmpty)) {
                     return 'Digite o nome do medicamento';
                   }
                   return null;
@@ -2280,7 +2568,7 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
               ),
             ),
           )
-        else if (_scoreFagestrom != null && _scoreFagestrom! > 0)
+        else if (_scoreFagestrom != null)
           Container(
             height: 56,
             padding: const EdgeInsets.symmetric(horizontal: 12),

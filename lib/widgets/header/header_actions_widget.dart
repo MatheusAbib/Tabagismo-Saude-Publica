@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/screens/sobre_screen.dart';
@@ -29,12 +28,13 @@ class HeaderActionsWidget extends StatelessWidget {
   static const Color _danger = Color(0xFFC65D47);
 
   String _getUserFirstName() {
-    final nomeCompleto = (userData['nomeCompleto'] ??
-            userData['nome'] ??
-            userData['name'] ??
-            'Usuário')
-        .toString()
-        .trim();
+    final nomeCompleto =
+        (userData['nomeCompleto'] ??
+                userData['nome'] ??
+                userData['name'] ??
+                'Usuário')
+            .toString()
+            .trim();
 
     if (nomeCompleto.isEmpty) {
       return 'Usuário';
@@ -50,16 +50,11 @@ class HeaderActionsWidget extends StatelessWidget {
 
     if (!context.mounted) return;
 
-    ToastService.showSuccess(
-      context,
-      'Você saiu da sua conta com sucesso',
-    );
+    ToastService.showSuccess(context, 'Você saiu da sua conta com sucesso');
 
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(
-        builder: (context) => const SobreScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const SobreScreen()),
       (route) => false,
     );
   }
@@ -72,26 +67,17 @@ class HeaderActionsWidget extends StatelessWidget {
       decoration: BoxDecoration(
         color: _buttonBackground,
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(
-          color: _buttonBorder,
-          width: 1,
-        ),
+        border: Border.all(color: _buttonBorder, width: 1),
       ),
       child: PopupMenuButton<String>(
         offset: const Offset(0, 48),
         elevation: 0,
         color: _surface,
         surfaceTintColor: Colors.transparent,
-        constraints: const BoxConstraints(
-          minWidth: 205,
-          maxWidth: 260,
-        ),
+        constraints: const BoxConstraints(minWidth: 205, maxWidth: 260),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(
-            color: _divider,
-            width: 1,
-          ),
+          side: const BorderSide(color: _divider, width: 1),
         ),
         tooltip: 'Opções da conta',
         child: Padding(
@@ -159,10 +145,7 @@ class HeaderActionsWidget extends StatelessWidget {
           PopupMenuItem<String>(
             enabled: false,
             height: 43,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 6,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Row(
               children: [
                 Container(
@@ -196,19 +179,13 @@ class HeaderActionsWidget extends StatelessWidget {
               ],
             ),
           ),
-          const PopupMenuDivider(
-            height: 12,
-          ),
+          const PopupMenuDivider(height: 12),
           const PopupMenuItem<String>(
             value: 'editar_dados',
             height: 46,
             child: Row(
               children: [
-                Icon(
-                  Icons.person_outline_rounded,
-                  size: 19,
-                  color: _accent,
-                ),
+                Icon(Icons.person_outline_rounded, size: 19, color: _accent),
                 SizedBox(width: 12),
                 Text(
                   'Meus Dados',
@@ -222,19 +199,13 @@ class HeaderActionsWidget extends StatelessWidget {
               ],
             ),
           ),
-          const PopupMenuDivider(
-            height: 12,
-          ),
+          const PopupMenuDivider(height: 12),
           const PopupMenuItem<String>(
             value: 'sair',
             height: 46,
             child: Row(
               children: [
-                Icon(
-                  Icons.logout_rounded,
-                  size: 19,
-                  color: _danger,
-                ),
+                Icon(Icons.logout_rounded, size: 19, color: _danger),
                 SizedBox(width: 12),
                 Text(
                   'Sair',

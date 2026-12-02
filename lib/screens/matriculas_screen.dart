@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/frequencia_modal.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'dart:convert';
@@ -460,7 +461,9 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
           icon: Icons.assignment_ind_outlined,
           title: 'Detalhes da matrícula',
           subtitle: 'Informações completas',
-          action: enrollment['status'] == 'em_espera'
+          action:
+              enrollment['status'] == 'em_espera' &&
+                  _matriculaAberta(enrollment)
               ? Tooltip(
                   message: 'Cancelar matrícula',
                   child: Material(
@@ -501,6 +504,8 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildStatusBanner(enrollment),
+                const SizedBox(height: 12),
+                _buildSituacaoAssistencial(enrollment),
                 const SizedBox(height: 24),
                 _buildMatriculaInfoPanel(
                   titulo: 'Informações da unidade',
@@ -553,15 +558,16 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
                       _valorDetalheMatricula(enrollment['turma_horario']),
                       const Color(0xFF2F7A63),
                     ),
-                    _buildMatriculaInfoItem(
-                      Icons.swap_horiz_outlined,
-                      'Segunda opção',
-                      _valorDetalheMatricula(
-                        enrollment['segunda_opcao_turma'],
-                        fallback: 'Não selecionada',
+                    if (enrollment['status'] == 'em_espera')
+                      _buildMatriculaInfoItem(
+                        Icons.swap_horiz_outlined,
+                        'Segunda opção',
+                        _valorDetalheMatricula(
+                          enrollment['segunda_opcao_turma'],
+                          fallback: 'Não selecionada',
+                        ),
+                        const Color(0xFF2F7A63),
                       ),
-                      const Color(0xFF2F7A63),
-                    ),
                     _buildMatriculaInfoItem(
                       Icons.calendar_today_outlined,
                       'Data da matrícula',
@@ -638,6 +644,147 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
         fontWeight: FontWeight.w700,
         color: const Color(0xFF333333),
         fontFamily: 'Inter',
+      ),
+    );
+  }
+
+  bool _registroLegado(Map<String, dynamic> enrollment) {
+    final valor = enrollment['registro_legado'];
+    return valor == true || valor.toString() == '1';
+  }
+
+  bool _matriculaAberta(Map<String, dynamic> enrollment) {
+    return !_registroLegado(enrollment) &&
+        enrollment['data_encerramento'] == null &&
+        enrollment['turma_concluida_id'] == null;
+  }
+
+  Widget _buildSituacaoAssistencial(Map<String, dynamic> enrollment) {
+    final status = enrollment['status_acompanhamento']?.toString();
+    final String titulo;
+    final String descricao;
+    final Color cor;
+    final IconData icone;
+
+    switch (status) {
+      case 'em_tratamento':
+        titulo = 'Em tratamento';
+        descricao = 'Acompanhamento assistencial em andamento.';
+        cor = const Color(0xFF426E8C);
+        icone = Icons.medical_services_outlined;
+        break;
+      case 'pos_tratamento':
+        titulo = 'Pós-tratamento';
+        descricao =
+            'Os encontros da turma foram concluídos, mas o acompanhamento assistencial continua.';
+        cor = const Color(0xFF2F7A63);
+        icone = Icons.health_and_safety_outlined;
+        break;
+      case 'encerrado':
+        titulo = 'Acompanhamento encerrado';
+        descricao =
+            'O vínculo assistencial foi encerrado pela equipe responsável.';
+        cor = const Color(0xFF426E8C);
+        icone = Icons.assignment_turned_in_outlined;
+        break;
+      case 'interrompido':
+        titulo = 'Acompanhamento interrompido';
+        descricao = 'O vínculo assistencial foi interrompido.';
+        cor = const Color(0xFF8F4A2C);
+        icone = Icons.pause_circle_outline;
+        break;
+      default:
+        titulo = 'Sem situação assistencial registrada';
+        descricao =
+            'Não há informações de acompanhamento vinculadas a esta matrícula.';
+        cor = const Color(0xFF667078);
+        icone = Icons.info_outline;
+    }
+
+    final inicioPos = enrollment['data_inicio_pos_tratamento'];
+    final encerramento = enrollment['data_encerramento_acompanhamento'];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cor.withValues(alpha: 0.055),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: cor.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: cor.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icone, color: cor, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'SITUAÇÃO ASSISTENCIAL',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w600,
+                    color: cor,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  titulo,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: cor,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  descricao,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    height: 1.5,
+                    color: Color(0xFF4E4E4E),
+                  ),
+                ),
+                if (inicioPos != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Início do pós-tratamento: ${_formatarData(inicioPos.toString())}',
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      color: Color(0xFF4E4E4E),
+                    ),
+                  ),
+                ],
+                if (encerramento != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Finalização do vínculo: ${_formatarData(encerramento.toString())}',
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      color: Color(0xFF4E4E4E),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1097,7 +1244,7 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
       case 'cancelada':
         return Icons.cancel;
       case 'concluida':
-        return Icons.celebration;
+        return Icons.task_alt_outlined;
       default:
         return Icons.help_outline;
     }
@@ -1106,11 +1253,11 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
   String _getStatusText(String status) {
     switch (status) {
       case 'em_espera':
-        return 'Em Espera';
+        return 'Em espera';
       case 'confirmada':
         return 'Confirmada';
       case 'matriculado':
-        return 'Matriculado';
+        return 'Matriculada';
       case 'cancelada':
         return 'Cancelada';
       case 'concluida':
@@ -1868,7 +2015,7 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
                   }
                 },
                 icon: const Icon(Icons.search_outlined, size: 18),
-                label: const Text('Consultar turmas de apoio disponíveis'),
+                label: const Text('Consultar turmas disponíveis'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF426E8C),
                   foregroundColor: Colors.white,
@@ -2411,6 +2558,17 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
     final isEmEspera = status == 'em_espera';
     final isConcluida = status == 'concluida';
     final isMatriculado = status == 'matriculado';
+    final registroLegado = _registroLegado(enrollment);
+    final matriculaAberta = _matriculaAberta(enrollment);
+    final podeConsultarCronograma =
+        !registroLegado &&
+        ((isMatriculado && matriculaAberta) ||
+            enrollment['turma_concluida_id'] != null);
+    final podeConsultarPresencas =
+        !registroLegado &&
+        (isMatriculado ||
+            isConcluida ||
+            enrollment['status_acompanhamento'] != null);
 
     final endereco = (enrollment['upa_endereco'] ?? '').toString();
     final cidade = (enrollment['upa_cidade'] ?? '').toString();
@@ -2435,7 +2593,7 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
           ),
         ),
       ),
-      if (!isEmEspera && !isConcluida)
+      if (podeConsultarCronograma)
         OutlinedButton.icon(
           onPressed: () =>
               _verCronograma(enrollment['id'], enrollment['turma_horario']),
@@ -2443,21 +2601,21 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
           label: const Text('Ver cronograma'),
           style: _secondaryEnrollmentButton(),
         ),
-      if (isMatriculado)
+      if (podeConsultarPresencas)
         OutlinedButton.icon(
           onPressed: () => _verHistoricoPresencas(enrollment['id']),
           icon: const Icon(Icons.fact_check_outlined, size: 18),
           label: const Text('Ver presenças'),
           style: _secondaryEnrollmentButton(),
         ),
-      if (isMatriculado)
+      if (isMatriculado && matriculaAberta)
         OutlinedButton.icon(
           onPressed: () => _confirmarAbandonoMatricula(enrollment),
           icon: const Icon(Icons.exit_to_app, size: 18),
           label: const Text('Abandonar matrícula'),
           style: _dangerEnrollmentButton(),
         ),
-      if (isEmEspera)
+      if (isEmEspera && matriculaAberta)
         OutlinedButton.icon(
           onPressed: () => _confirmarCancelamento(enrollment),
           icon: const Icon(Icons.close, size: 18),
@@ -2583,6 +2741,8 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
               ),
             ],
           ),
+          const SizedBox(height: 18),
+          _buildSituacaoAssistencial(enrollment),
           const SizedBox(height: 22),
           LayoutBuilder(
             builder: (context, constraints) {
@@ -3306,12 +3466,10 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
                                           0xFFC65D47,
                                         ),
                                         foregroundColor: Colors.white,
-                                        disabledBackgroundColor: const Color(
-                                          0xFFE4E1DD,
-                                        ),
-                                        disabledForegroundColor: const Color(
-                                          0xFF8A8A8A,
-                                        ),
+                                        disabledBackgroundColor:
+                                            ButtonStates.disabledBackground,
+                                        disabledForegroundColor:
+                                            ButtonStates.disabledForeground,
                                         elevation: 0,
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 15,

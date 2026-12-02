@@ -1,4 +1,3 @@
-import 'package:tabagismo_app/widgets/header/modals/meu_acompanhamento_modal.dart';
 import 'dart:async';
 import 'package:tabagismo_app/services/enrollment_service.dart';
 import 'package:tabagismo_app/services/sintoma_service.dart';
@@ -18,6 +17,8 @@ import 'package:tabagismo_app/widgets/user/home_sobre_widget.dart';
 import 'package:tabagismo_app/screens/sobre_screen.dart';
 import 'package:tabagismo_app/screens/upa_screen.dart';
 import 'package:tabagismo_app/screens/matriculas_screen.dart';
+import 'package:tabagismo_app/screens/pos_tratamento_screen.dart';
+import 'package:tabagismo_app/widgets/header/modals/meu_acompanhamento_modal.dart';
 
 class HomeScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -47,6 +48,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _heroEnrollment;
   Map<String, dynamic>? _heroNextLesson;
   bool _heroHasCompleted = false;
+  bool _heroCanEnroll = false;
+  Map<String, dynamic>? _heroFollowUp;
+  String _heroCareStatus = 'carregando';
   bool _heroEnrollmentLoaded = false;
   bool _heroSymptomsLoaded = false;
   bool _heroScheduleError = false;
@@ -323,7 +327,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildIntroduction(BoxConstraints constraints) {
     final width = constraints.maxWidth;
     final isMobile = width < 768;
-    final heroPadding = isMobile ? 16.0 : (width < 1200 ? 24.0 : 32.0);
+    final heroPadding = isMobile ? 16.0 : (width < 1200 ? 32.0 : 50.0);
     final firstName = _getFullName();
 
     return Container(
@@ -349,7 +353,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Positioned.fill(
             child: IgnorePointer(
               child: Opacity(
-                opacity: 0.12,
+                opacity: 0.18,
                 child: Image.asset(
                   'assets/textures/grain.png',
                   repeat: ImageRepeat.repeat,
@@ -363,13 +367,13 @@ class _HomeScreenState extends State<HomeScreen> {
           Padding(
             padding: EdgeInsets.fromLTRB(
               heroPadding,
-              isMobile ? 34 : 52,
+              isMobile ? 26 : 38,
               heroPadding,
-              isMobile ? 38 : 58,
+              isMobile ? 28 : 42,
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1600),
+                constraints: const BoxConstraints(maxWidth: 1420),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -381,26 +385,26 @@ class _HomeScreenState extends State<HomeScreen> {
                           : 'Acompanhamento ao tabagismo',
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: isMobile ? 30 : 42,
+                        fontSize: isMobile ? 27 : 36,
                         fontWeight: FontWeight.w600,
                         height: 1.2,
                         letterSpacing: -0.8,
                         color: _textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Text(
                       _isLoggedIn
-                          ? 'Acompanhe suas metas, avaliações e registros.'
+                          ? _heroCareDescription
                           : 'Acesse as ferramentas do programa Desfumo.',
                       style: const TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 12,
+                        fontSize: 11,
                         height: 1.6,
                         color: _textSecondary,
                       ),
                     ),
-                    SizedBox(height: isMobile ? 26 : 34),
+                    SizedBox(height: isMobile ? 20 : 26),
                     if (_isLoggedIn)
                       LayoutBuilder(
                         builder: (context, inner) {
@@ -411,17 +415,17 @@ class _HomeScreenState extends State<HomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 _buildHeroGoal(),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 12),
                                 _buildHeroTools(availableWidth),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 12),
                                 _buildHeroEnrollments(availableWidth),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 12),
                                 _buildHeroMaterials(),
                               ],
                             );
                           }
 
-                          final rightWidth = (availableWidth - 18) * 6 / 11;
+                          final rightWidth = (availableWidth - 12) * 6 / 11;
 
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -432,7 +436,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       CrossAxisAlignment.stretch,
                                   children: [
                                     Expanded(flex: 5, child: _buildHeroGoal()),
-                                    const SizedBox(width: 18),
+                                    const SizedBox(width: 12),
                                     Expanded(
                                       flex: 6,
                                       child: _buildHeroTools(rightWidth),
@@ -440,7 +444,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 18),
+                              const SizedBox(height: 12),
                               IntrinsicHeight(
                                 child: Row(
                                   crossAxisAlignment:
@@ -448,10 +452,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                   children: [
                                     Expanded(
                                       child: _buildHeroEnrollments(
-                                        (availableWidth - 18) / 2,
+                                        (availableWidth - 12) / 2,
                                       ),
                                     ),
-                                    const SizedBox(width: 18),
+                                    const SizedBox(width: 12),
                                     Expanded(child: _buildHeroMaterials()),
                                   ],
                                 ),
@@ -473,7 +477,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onTap: _openLogin,
                       ),
                     if (!_isLoggedIn) ...[
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 12),
                       _buildHeroMaterials(),
                     ],
                   ],
@@ -532,7 +536,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Material(
       color: const Color(0xFF3D6782),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         side: const BorderSide(color: Color(0xFF365C78)),
       ),
       clipBehavior: Clip.antiAlias,
@@ -552,7 +556,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -564,7 +568,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Colors.white,
                           const Color(0xFF60839B),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
                             'MINHA META',
@@ -583,33 +587,33 @@ class _HomeScreenState extends State<HomeScreen> {
                           icon: const Icon(
                             Icons.north_east_rounded,
                             color: Colors.white,
-                            size: 20,
+                            size: 17,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 26),
+                    const SizedBox(height: 18),
                     if (hasGoal) ...[
                       Text(
                         '$days ${days == 1 ? 'dia' : 'dias'}',
                         style: const TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 36,
+                          fontSize: 30,
                           fontWeight: FontWeight.w600,
                           height: 1.05,
                           color: Colors.white,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       const Text(
                         'Desde a data de parada registrada',
                         style: TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 13,
+                          fontSize: 12,
                           color: Color(0xFFD9EAF5),
                         ),
                       ),
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 18),
                       TweenAnimationBuilder<double>(
                         tween: Tween<double>(begin: 0, end: progress),
                         duration: const Duration(milliseconds: 1100),
@@ -617,7 +621,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         builder: (context, value, child) {
                           return Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.all(18),
+                            padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.075),
                               borderRadius: BorderRadius.circular(17),
@@ -628,19 +632,19 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Wrap(
                               alignment: WrapAlignment.center,
                               crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 24,
-                              runSpacing: 20,
+                              spacing: 16,
+                              runSpacing: 14,
                               children: [
                                 SizedBox(
-                                  width: 116,
-                                  height: 116,
+                                  width: 96,
+                                  height: 96,
                                   child: Stack(
                                     alignment: Alignment.center,
                                     children: [
                                       Positioned.fill(
                                         child: CircularProgressIndicator(
                                           value: value,
-                                          strokeWidth: 9,
+                                          strokeWidth: 7,
                                           strokeCap: StrokeCap.round,
                                           backgroundColor: const Color(
                                             0xFF63869D,
@@ -658,7 +662,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             '${(value * 100).round()}%',
                                             style: const TextStyle(
                                               fontFamily: 'Inter',
-                                              fontSize: 24,
+                                              fontSize: 20,
                                               fontWeight: FontWeight.w600,
                                               height: 1.1,
                                               color: Colors.white,
@@ -692,14 +696,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                         color: Color(0xFFD9EAF5),
                                       ),
                                     ),
-                                    const SizedBox(height: 8),
+                                    const SizedBox(height: 6),
                                     Text(
                                       remaining == 0
                                           ? 'Concluído'
                                           : '$remaining ${remaining == 1 ? 'dia' : 'dias'}',
                                       style: const TextStyle(
                                         fontFamily: 'Inter',
-                                        fontSize: 22,
+                                        fontSize: 18,
                                         fontWeight: FontWeight.w600,
                                         color: Colors.white,
                                       ),
@@ -722,9 +726,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           );
                         },
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
                       const Divider(color: Color(0xFF7393A8)),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -737,7 +741,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               'Economia estimada',
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: _heroMetric(
                               Icons.smoke_free_outlined,
@@ -753,30 +757,18 @@ class _HomeScreenState extends State<HomeScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             SizedBox(
-                              width: 136,
-                              height: 136,
+                              width: 108,
+                              height: 108,
                               child: Stack(
                                 alignment: Alignment.center,
                                 children: [
                                   Container(
-                                    width: 136,
-                                    height: 136,
+                                    width: 108,
+                                    height: 108,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: Colors.white.withValues(
                                         alpha: 0.035,
-                                      ),
-                                    ),
-                                  ),
-                                  Container(
-                                    width: 112,
-                                    height: 112,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.17,
-                                        ),
                                       ),
                                     ),
                                   ),
@@ -787,14 +779,26 @@ class _HomeScreenState extends State<HomeScreen> {
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: Colors.white.withValues(
+                                          alpha: 0.17,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 72,
+                                    height: 72,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white.withValues(
                                           alpha: 0.20,
                                         ),
                                       ),
                                     ),
                                   ),
                                   Container(
-                                    width: 70,
-                                    height: 70,
+                                    width: 56,
+                                    height: 56,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: Colors.white.withValues(
@@ -803,26 +807,26 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                     child: const Icon(
                                       Icons.flag_outlined,
-                                      size: 34,
+                                      size: 27,
                                       color: Color(0xFFD9EAF5),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 16),
                             const Text(
                               'Nenhuma meta definida',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontFamily: 'Inter',
-                                fontSize: 24,
+                                fontSize: 20,
                                 fontWeight: FontWeight.w600,
                                 height: 1.2,
                                 color: Colors.white,
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 8),
                             ConstrainedBox(
                               constraints: BoxConstraints(maxWidth: 310),
                               child: Text(
@@ -830,7 +834,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: 'Inter',
-                                  fontSize: 13,
+                                  fontSize: 12,
                                   height: 1.7,
                                   color: Color(0xFFD9EAF5),
                                 ),
@@ -841,7 +845,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
 
-                    const SizedBox(height: 26),
+                    const SizedBox(height: 18),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
@@ -850,7 +854,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           hasGoal
                               ? Icons.arrow_forward_rounded
                               : Icons.add_rounded,
-                          size: 18,
+                          size: 16,
                         ),
                         label: Text(
                           hasGoal
@@ -862,7 +866,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           foregroundColor: _heroBlue,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
-                            vertical: 17,
+                            vertical: 12,
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(11),
@@ -893,13 +897,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: const Color(0xFFB8E4D2), size: 20),
-        const SizedBox(height: 10),
+        Icon(icon, color: const Color(0xFFB8E4D2), size: 17),
+        const SizedBox(height: 8),
         Text(
           value,
           style: const TextStyle(
             fontFamily: 'Inter',
-            fontSize: 20,
+            fontSize: 17,
             fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
@@ -924,14 +928,14 @@ class _HomeScreenState extends State<HomeScreen> {
         : Color.alphaBlend(Colors.white.withValues(alpha: 0.18), foreground);
 
     return Container(
-      width: 44,
-      height: 44,
+      width: 36,
+      height: 36,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: iconBackground,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(icon, size: 23, color: Colors.white),
+      child: Icon(icon, size: 20, color: Colors.white),
     );
   }
 
@@ -970,12 +974,72 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  String get _heroCareDescription {
+    switch (_heroCareStatus) {
+      case 'em_espera':
+        return 'Acompanhe sua solicitação de matrícula e prepare-se para os encontros.';
+      case 'em_tratamento':
+        return 'Acompanhe seus encontros, metas, avaliações e registros.';
+      case 'pos_tratamento':
+        return 'Continue acompanhando sua saúde após a conclusão dos encontros.';
+      case 'encerrado':
+        return 'Consulte seu histórico e continue cuidando da sua saúde.';
+      case 'interrompido':
+        return 'Consulte seu histórico e encontre apoio para retomar o tratamento.';
+      case 'turma_concluida':
+        return 'Consulte o histórico da sua participação no programa.';
+      default:
+        return 'Acompanhe suas metas, avaliações e registros.';
+    }
+  }
+
+  String get _heroUnitName {
+    final nome = _heroFollowUp?['upa_nome'] ?? _heroEnrollment?['upa_nome'];
+
+    if (nome == null || nome.toString().trim().isEmpty) {
+      return 'Unidade de acompanhamento';
+    }
+
+    return nome.toString();
+  }
+
+  Future<void> _openPostTreatment() async {
+    final destino = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PosTratamentoScreen(
+          userData: _userData,
+          onNameUpdated: _updateUserName,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    await _loadHeroData();
+
+    if (!mounted) return;
+
+    if (destino == 'metas') {
+      _scrollTo(_metasKey);
+    } else if (destino == 'materiais') {
+      _scrollTo(_materiaisKey);
+    }
+  }
+
+  void _openMyCareRecords() {
+    MeuAcompanhamentoModal.show(context);
+  }
+
   Future<void> _loadHeroEnrollment() async {
     try {
       final response = await _heroEnrollmentService.getMyEnrollments();
+      final care = await AuthService().verificarMatriculaAtiva();
       final raw = response['data'];
 
-      if (raw is! List) return;
+      if (raw is! List || care['canEnroll'] is! bool) {
+        throw StateError('Situação assistencial indisponível.');
+      }
 
       final enrollments = raw
           .whereType<Map>()
@@ -988,6 +1052,8 @@ class _HomeScreenState extends State<HomeScreen> {
       for (final item in enrollments) {
         final status = item['status']?.toString();
 
+        if (item['data_encerramento'] != null) continue;
+
         if (status == 'matriculado') {
           active ??= item;
         } else if (status == 'em_espera') {
@@ -995,11 +1061,63 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       }
 
+      final rawFollowUp = care['acompanhamento'];
+
+      Map<String, dynamic>? followUp = rawFollowUp is Map
+          ? Map<String, dynamic>.from(rawFollowUp)
+          : null;
+
+      final historical = enrollments
+          .where(
+            (item) => [
+              'encerrado',
+              'interrompido',
+            ].contains(item['status_acompanhamento']),
+          )
+          .toList();
+
+      if (followUp == null && historical.isNotEmpty) {
+        historical.sort((a, b) {
+          final first = _heroParseDate(a['data_encerramento_acompanhamento']);
+          final second = _heroParseDate(b['data_encerramento_acompanhamento']);
+
+          return (second ?? DateTime(1900)).compareTo(first ?? DateTime(1900));
+        });
+
+        followUp = historical.first;
+      }
+
+      final followUpStatus =
+          (followUp?['status_acompanhamento'] ?? followUp?['status'])
+              ?.toString();
+
+      final hasCompleted = enrollments.any(
+        (item) => item['status'] == 'concluida',
+      );
+
+      final String careStatus;
+
+      if (care['hasPostTreatment'] == true) {
+        careStatus = 'pos_tratamento';
+      } else if (active != null || followUpStatus == 'em_tratamento') {
+        careStatus = 'em_tratamento';
+      } else if (waiting != null) {
+        careStatus = 'em_espera';
+      } else if (followUpStatus == 'encerrado') {
+        careStatus = 'encerrado';
+      } else if (followUpStatus == 'interrompido') {
+        careStatus = 'interrompido';
+      } else if (hasCompleted) {
+        careStatus = 'turma_concluida';
+      } else {
+        careStatus = 'sem_matricula';
+      }
+
       final enrollment = active ?? waiting;
       Map<String, dynamic>? nextLesson;
       bool scheduleError = false;
 
-      if (active != null) {
+      if (active != null && careStatus == 'em_tratamento') {
         final id = int.tryParse(active['id'].toString());
 
         if (id != null) {
@@ -1024,12 +1142,24 @@ class _HomeScreenState extends State<HomeScreen> {
         _heroNextLesson = nextLesson;
         _heroScheduleError = scheduleError;
         _heroEnrollmentLoaded = true;
-        _heroHasCompleted = enrollments.any(
-          (item) => item['status'] == 'concluida',
-        );
+        _heroHasCompleted = hasCompleted;
+        _heroFollowUp = followUp;
+        _heroCareStatus = careStatus;
+        _heroCanEnroll = care['canEnroll'] == true;
       });
-    } catch (e) {
-      debugPrint('Erro ao carregar matrícula: $e');
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _heroEnrollmentLoaded = false;
+        _heroCanEnroll = false;
+        _heroCareStatus = 'indisponivel';
+        _heroEnrollment = null;
+        _heroNextLesson = null;
+        _heroFollowUp = null;
+        _heroHasCompleted = false;
+        _heroScheduleError = true;
+      });
     }
   }
 
@@ -1120,7 +1250,7 @@ class _HomeScreenState extends State<HomeScreen> {
         : math.max(1.0, weekValues.reduce(math.max));
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(11),
@@ -1138,7 +1268,7 @@ class _HomeScreenState extends State<HomeScreen> {
               color: accent,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: dates.map((date) {
@@ -1152,7 +1282,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     children: [
                       SizedBox(
-                        height: 38,
+                        height: 30,
                         child: Align(
                           alignment: Alignment.bottomCenter,
                           child: AnimatedContainer(
@@ -1161,7 +1291,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             width: 12,
                             height: value == null
                                 ? 3
-                                : 4 + (value / maximum).clamp(0.0, 1.0) * 34,
+                                : 4 + (value / maximum).clamp(0.0, 1.0) * 26,
                             decoration: BoxDecoration(
                               color: value == null
                                   ? const Color(0xFFD9C7BC)
@@ -1186,7 +1316,7 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             }).toList(),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             weekValues.isEmpty
                 ? 'Sem registros nesta semana'
@@ -1202,134 +1332,46 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildHeroAtendimentos() {
-    const accent = Color(0xFF2F7A63);
+  Widget _buildHeroNextLesson() {
+    if (_heroCareStatus == 'pos_tratamento') {
+      final inicio = _heroParseDate(
+        _heroFollowUp?['data_inicio_pos_tratamento'],
+      );
 
-    return Material(
-      color: const Color(0xFFD9F0E6),
-      borderRadius: BorderRadius.circular(19),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => MeuAcompanhamentoModal.show(context),
-        hoverColor: accent.withValues(alpha: 0.06),
-        splashColor: accent.withValues(alpha: 0.12),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: accent.withValues(alpha: 0.20)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _heroIcon(
-                        Icons.medical_services_outlined,
-                        accent,
-                        accent.withValues(alpha: 0.16),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Text(
-                          'MEUS ATENDIMENTOS',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.6,
-                            color: accent,
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.north_east_rounded,
-                        color: accent,
-                        size: 18,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 17),
-                  const Text(
-                    'Histórico de atendimentos',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 19,
-                      fontWeight: FontWeight.w600,
-                      height: 1.2,
-                      color: _textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Consulte seus registros, orientações e atendimentos realizados pela equipe de saúde.',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12,
-                      height: 1.5,
-                      color: _textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              Column(
-                children: [
-                  const SizedBox(height: 12),
-                  Divider(color: accent.withValues(alpha: 0.18)),
-                  const SizedBox(height: 6),
-                  const Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Consultar atendimentos',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: accent,
-                          ),
-                        ),
-                      ),
-                      _HeroAnimatedArrow(color: accent),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeroEncontros(double availableWidth) {
-    final encontro = _buildHeroNextLesson();
-    final atendimentos = _buildHeroAtendimentos();
-
-    if (availableWidth < 540) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [encontro, const SizedBox(height: 14), atendimentos],
+      return _buildHeroModule(
+        icon: Icons.medical_services_outlined,
+        category: 'ACOMPANHAMENTO ASSISTENCIAL',
+        title: 'Pós-tratamento',
+        description: inicio == null
+            ? '$_heroUnitName. Seu acompanhamento continua após a conclusão da turma.'
+            : '$_heroUnitName. Pós-tratamento iniciado em ${_heroFormatDate(inicio)}.',
+        action: 'Acessar meu pós-tratamento',
+        background: const Color(0xFFD9F0E6),
+        accent: _menta900,
+        onTap: _openPostTreatment,
       );
     }
 
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: encontro),
-          const SizedBox(width: 14),
-          Expanded(child: atendimentos),
-        ],
-      ),
-    );
-  }
+    if (['encerrado', 'interrompido'].contains(_heroCareStatus)) {
+      final encerrado = _heroCareStatus == 'encerrado';
 
-  Widget _buildHeroNextLesson() {
+      return _buildHeroModule(
+        icon: Icons.history_rounded,
+        category: 'HISTÓRICO ASSISTENCIAL',
+        title: encerrado
+            ? 'Acompanhamento encerrado'
+            : 'Acompanhamento interrompido',
+        description: encerrado
+            ? 'Seu histórico permanece disponível para consulta.'
+            : 'Procure a equipe de saúde caso precise retomar o acompanhamento.',
+        action: 'Consultar meus atendimentos',
+        background: encerrado
+            ? const Color(0xFFE1EDF6)
+            : const Color(0xFFF2E2D7),
+        accent: encerrado ? _heroBlue : _terra700,
+        onTap: _openMyCareRecords,
+      );
+    }
     const accent = Color(0xFF426E8C);
     final lesson = _heroNextLesson;
     final enrollment = _heroEnrollment;
@@ -1393,19 +1435,19 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final canFind =
-        _heroEnrollmentLoaded && enrollment == null && !_heroHasCompleted;
+        _heroEnrollmentLoaded && enrollment == null && _heroCanEnroll;
 
     return Material(
       color: const Color(0xFFE1EDF6),
-      borderRadius: BorderRadius.circular(19),
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: canFind ? _openUPAScreen : _openMyEnrollments,
         hoverColor: accent.withValues(alpha: 0.06),
         child: Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: accent.withValues(alpha: 0.20)),
           ),
           child: Column(
@@ -1418,7 +1460,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     accent,
                     accent.withValues(alpha: 0.16),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
                       'PRÓXIMO ENCONTRO',
@@ -1431,16 +1473,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                  const Icon(Icons.north_east_rounded, color: accent, size: 18),
+                  const Icon(Icons.north_east_rounded, color: accent, size: 16),
                 ],
               ),
-              const SizedBox(height: 17),
+              const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   if (date != null) ...[
                     Container(
-                      width: 100,
+                      width: 84,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 12,
@@ -1464,7 +1506,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             date.day.toString().padLeft(2, '0'),
                             style: const TextStyle(
                               fontFamily: 'Inter',
-                              fontSize: 32,
+                              fontSize: 27,
                               fontWeight: FontWeight.w600,
                               color: accent,
                               height: 1.2,
@@ -1482,7 +1524,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 12),
                   ],
                   Expanded(
                     child: Column(
@@ -1492,13 +1534,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           title,
                           style: const TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 19,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                             height: 1.2,
                             color: _textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         if (lesson?['horario'] != null) ...[
                           Row(
                             children: [
@@ -1513,7 +1555,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   lesson!['horario'].toString(),
                                   style: const TextStyle(
                                     fontFamily: 'Inter',
-                                    fontSize: 12,
+                                    fontSize: 11,
                                     color: _textSecondary,
                                   ),
                                 ),
@@ -1526,7 +1568,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           description,
                           style: const TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 12,
+                            fontSize: 11,
                             height: 1.5,
                             color: _textSecondary,
                           ),
@@ -1536,7 +1578,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Divider(color: accent.withValues(alpha: 0.18)),
               const SizedBox(height: 6),
               Row(
@@ -1548,7 +1590,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           : 'Consultar minhas matrículas',
                       style: const TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: accent,
                       ),
@@ -1588,7 +1630,7 @@ class _HomeScreenState extends State<HomeScreen> {
       duration: const Duration(milliseconds: 350),
       curve: Curves.easeInOutCubic,
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(13),
@@ -1601,8 +1643,8 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 350),
-                width: 62,
-                height: 62,
+                width: 50,
+                height: 50,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
@@ -1621,12 +1663,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? Icons.assignment_outlined
                         : _heroScoreIcon(score),
                     key: ValueKey(score),
-                    size: 43,
+                    size: 34,
                     color: color,
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1649,7 +1691,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         key: ValueKey(score),
                         style: TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 20,
+                          fontSize: 17,
                           fontWeight: FontWeight.w600,
                           height: 1.15,
                           color: color,
@@ -1674,7 +1716,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 17),
+          const SizedBox(height: 12),
           TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0, end: (score ?? 0).toDouble()),
             duration: const Duration(milliseconds: 750),
@@ -1702,7 +1744,7 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           const Row(
             children: [
               Expanded(
@@ -1768,14 +1810,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final tools = availableWidth < 540
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [fagerstrom, const SizedBox(height: 14), symptoms],
+            children: [fagerstrom, const SizedBox(height: 10), symptoms],
           )
         : IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(child: fagerstrom),
-                const SizedBox(width: 14),
+                const SizedBox(width: 10),
                 Expanded(child: symptoms),
               ],
             ),
@@ -1784,11 +1826,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        tools,
-        const SizedBox(height: 14),
-        _buildHeroEncontros(availableWidth),
-      ],
+      children: [tools, const SizedBox(height: 10), _buildHeroNextLesson()],
     );
   }
 
@@ -1805,7 +1843,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     return Material(
       color: background,
-      borderRadius: BorderRadius.circular(19),
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -1813,9 +1851,9 @@ class _HomeScreenState extends State<HomeScreen> {
         splashColor: accent.withValues(alpha: 0.12),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: accent.withValues(alpha: 0.20)),
           ),
           child: Column(
@@ -1829,10 +1867,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       _heroIcon(icon, accent, accent.withValues(alpha: 0.16)),
                       const Spacer(),
-                      Icon(Icons.north_east_rounded, color: accent, size: 18),
+                      Icon(Icons.north_east_rounded, color: accent, size: 16),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   Text(
                     category,
                     style: TextStyle(
@@ -1844,12 +1882,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   if (title.isNotEmpty) ...[
-                    const SizedBox(height: 9),
+                    const SizedBox(height: 6),
                     Text(
                       title,
                       style: const TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 20,
+                        fontSize: 17,
                         fontWeight: FontWeight.w600,
                         height: 1.15,
                         color: _textPrimary,
@@ -1857,25 +1895,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                   if (description.isNotEmpty) ...[
-                    const SizedBox(height: 9),
+                    const SizedBox(height: 6),
                     Text(
                       description,
                       style: const TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 12,
+                        fontSize: 11,
                         height: 1.6,
                         color: _textSecondary,
                       ),
                     ),
                   ],
-                  if (extra != null) ...[const SizedBox(height: 15), extra],
+                  if (extra != null) ...[const SizedBox(height: 10), extra],
                 ],
               ),
               Column(
                 children: [
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   Divider(color: accent.withValues(alpha: 0.18)),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Row(
                     children: [
                       Expanded(
@@ -1883,7 +1921,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           action,
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 12,
+                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: accent,
                           ),
@@ -1905,13 +1943,20 @@ class _HomeScreenState extends State<HomeScreen> {
     return _buildHeroSupportCard(
       icon: Icons.groups_outlined,
       category: 'ACOMPANHAMENTO EM GRUPO',
-      title: 'Turmas de apoio',
-      description:
-          'Encontre grupos de apoio e acompanhe suas matrículas no programa.',
+      title: _heroCareStatus == 'pos_tratamento'
+          ? 'Minha trajetória no programa'
+          : 'Turmas de apoio',
+      description: _heroCareStatus == 'pos_tratamento'
+          ? 'Consulte as matrículas e os encontros que fizeram parte do seu tratamento.'
+          : _heroCareStatus == 'em_espera'
+          ? 'Acompanhe a confirmação da sua matrícula.'
+          : _heroCareStatus == 'em_tratamento'
+          ? 'Consulte sua turma, frequência e histórico de matrículas.'
+          : 'Consulte suas matrículas e as unidades disponíveis no programa.',
       background: const Color(0xFFD9F0E6),
       borderColor: const Color(0xFFB8D9CA),
       accent: const Color(0xFF2F7A63),
-      actions: _buildHeroEnrollmentButtons(availableWidth - 40),
+      actions: _buildHeroEnrollmentButtons(availableWidth - 32),
     );
   }
 
@@ -1927,10 +1972,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(19),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor),
       ),
       child: Column(
@@ -1945,7 +1990,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   _heroIcon(icon, accent, accent.withValues(alpha: 0.16)),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1965,7 +2010,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           title,
                           style: const TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 20,
+                            fontSize: 17,
                             fontWeight: FontWeight.w600,
                             height: 1.2,
                             color: _textPrimary,
@@ -1976,12 +2021,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 13),
+              const SizedBox(height: 10),
               Text(
                 description,
                 style: const TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 12,
+                  fontSize: 11,
                   height: 1.5,
                   color: _textSecondary,
                 ),
@@ -1991,9 +2036,9 @@ class _HomeScreenState extends State<HomeScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Divider(height: 1, color: borderColor),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               actions,
             ],
           ),
@@ -2020,17 +2065,21 @@ class _HomeScreenState extends State<HomeScreen> {
       _openMyEnrollments,
     );
 
+    if (!_heroCanEnroll) {
+      return SizedBox(width: double.infinity, child: second);
+    }
+
     if (availableWidth < 420) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [first, const SizedBox(height: 8), second],
+        children: [first, const SizedBox(height: 6), second],
       );
     }
 
     return Row(
       children: [
         Expanded(child: first),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Expanded(child: second),
       ],
     );
@@ -2045,17 +2094,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     return OutlinedButton.icon(
       onPressed: onTap,
-      icon: Icon(icon, size: 17),
+      icon: Icon(icon, size: 15),
       label: Text(label),
       style: OutlinedButton.styleFrom(
         backgroundColor: filled ? accent : Colors.white,
         foregroundColor: filled ? Colors.white : accent,
         side: BorderSide(color: accent.withValues(alpha: 0.35)),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
       ),

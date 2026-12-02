@@ -92,6 +92,37 @@ class _EnfermeiraProntuarioWidgetState
 
   List<Map<String, dynamic>> _registros = [];
   List<Map<String, dynamic>> _matriculas = [];
+  List<Map<String, dynamic>> _acompanhamentos = [];
+
+  List<Map<String, dynamic>> get _vinculosAtivos {
+    return _acompanhamentos.where((item) {
+      final status = item['status'];
+
+      if ((_inteiro(item['id']) ?? 0) <= 0 ||
+          item['data_encerramento'] != null) {
+        return false;
+      }
+
+      if (status == 'pos_tratamento') return true;
+
+      return status == 'em_tratamento' &&
+          (_inteiro(item['matricula_id']) ?? 0) > 0 &&
+          _matriculas.any(
+            (matricula) =>
+                _inteiro(matricula['id']) == _inteiro(item['matricula_id']),
+          );
+    }).toList();
+  }
+
+  bool get _podeRegistrar => _vinculosAtivos.length == 1;
+
+  String get _mensagemBloqueio {
+    if (_vinculosAtivos.length > 1) {
+      return 'Existem múltiplos vínculos ativos. A situação assistencial precisa ser regularizada antes de registrar um atendimento.';
+    }
+
+    return 'Não existe um vínculo assistencial ativo e válido para novos atendimentos nesta unidade.';
+  }
 
   @override
   void initState() {
@@ -127,13 +158,16 @@ class _EnfermeiraProntuarioWidgetState
       setState(() {
         _registros = registros;
         _matriculas = matriculas;
+        _acompanhamentos = List<Map<String, dynamic>>.from(
+          resposta['acompanhamentos'] ?? [],
+        );
         _loading = false;
       });
     } catch (erro) {
       if (!mounted) return;
 
       setState(() {
-        _erro = erro.toString().replaceFirst('Exception: ', '');
+        _erro = 'Não foi possível concluir a operação.';
         _loading = false;
       });
     }
@@ -150,12 +184,13 @@ class _EnfermeiraProntuarioWidgetState
   }
 
   Future<void> _abrirFormulario({Map<String, dynamic>? registro}) async {
+    if (registro == null && !_podeRegistrar) return;
     final resultado = await showBlurDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _RegistroModal(
         usuarioId: widget.usuarioId,
-        matriculas: _matriculas,
+        acompanhamento: registro == null ? _vinculosAtivos.single : null,
         registro: registro,
       ),
     );
@@ -231,7 +266,7 @@ class _EnfermeiraProntuarioWidgetState
     required String titulo,
     required String descricao,
     required String acao,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
   }) {
     return Container(
       width: double.infinity,
@@ -295,13 +330,15 @@ class _EnfermeiraProntuarioWidgetState
               ),
             ),
           ),
-          const SizedBox(height: 22),
-          FilledButton.icon(
-            onPressed: onPressed,
-            icon: Icon(_erro == null ? Icons.add : Icons.refresh, size: 19),
-            label: Text(acao),
-            style: _botao(_erro == null ? _verde : _azul),
-          ),
+          if (onPressed != null) ...[
+            const SizedBox(height: 22),
+            FilledButton.icon(
+              onPressed: onPressed,
+              icon: Icon(_erro == null ? Icons.add : Icons.refresh, size: 19),
+              label: Text(acao),
+              style: _botao(_erro == null ? _verde : _azul),
+            ),
+          ],
         ],
       ),
     );
@@ -370,6 +407,10 @@ class _EnfermeiraProntuarioWidgetState
                         'Não informado',
                     cor,
                   ),
+                  if (registro['acompanhamento_id'] != null)
+                    _selo('Vínculo nº ${registro['acompanhamento_id']}', _azul),
+                  if (registro['tipo_atendimento'] == 'pos_tratamento')
+                    _selo('Pós-tratamento', const Color(0xFF8564A7)),
                   if (corrigido) _selo('Versão anterior', _secundario),
                   if (correcao) _selo('Correção', _azul),
                   if (registro['cigarros_por_dia'] != null)
@@ -404,6 +445,81 @@ class _EnfermeiraProntuarioWidgetState
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _resumoVinculo() {
+    final vinculo = _podeRegistrar ? _vinculosAtivos.single : null;
+    final posTratamento = vinculo?['status'] == 'pos_tratamento';
+
+    final cor = vinculo == null
+        ? _secundario
+        : posTratamento
+        ? const Color(0xFF8564A7)
+        : _verde;
+
+    final titulo = vinculo == null
+        ? 'Prontuário sem vínculo ativo válido'
+        : posTratamento
+        ? 'Pós-tratamento'
+        : 'Em tratamento';
+
+    final descricao = vinculo == null
+        ? _mensagemBloqueio
+        : posTratamento
+        ? 'Novos atendimentos serão vinculados ao pós-tratamento, independentemente da conclusão da turma.'
+        : 'Novos atendimentos serão vinculados ao tratamento atual.';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: cor.withOpacity(0.06),
+        border: Border.all(color: cor.withOpacity(0.18)),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _icone(
+            vinculo == null
+                ? Icons.lock_outline_rounded
+                : Icons.medical_services_outlined,
+            cor,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titulo,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: cor,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  descricao,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    height: 1.6,
+                    color: _secundario,
+                  ),
+                ),
+                if (vinculo != null) ...[
+                  const SizedBox(height: 10),
+                  _selo('Vínculo nº ${vinculo['id']}', cor),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -487,6 +603,8 @@ class _EnfermeiraProntuarioWidgetState
             );
           },
         ),
+        const SizedBox(height: 20),
+        _resumoVinculo(),
         const SizedBox(height: 24),
         if (_registros.isEmpty)
           _estadoVazio(
@@ -496,7 +614,7 @@ class _EnfermeiraProntuarioWidgetState
                 'Os registros de acompanhamento deste paciente '
                 'serão apresentados aqui.',
             acao: 'Registrar atendimento',
-            onPressed: () => _abrirFormulario(),
+            onPressed: _podeRegistrar ? () => _abrirFormulario() : null,
           )
         else ...[
           Wrap(
@@ -514,12 +632,13 @@ class _EnfermeiraProntuarioWidgetState
                   color: _texto,
                 ),
               ),
-              FilledButton.icon(
-                onPressed: () => _abrirFormulario(),
-                icon: const Icon(Icons.add, size: 19),
-                label: const Text('Registrar atendimento'),
-                style: _botao(_verde),
-              ),
+              if (_podeRegistrar)
+                FilledButton.icon(
+                  onPressed: () => _abrirFormulario(),
+                  icon: const Icon(Icons.add, size: 19),
+                  label: const Text('Registrar atendimento'),
+                  style: _botao(_verde),
+                ),
             ],
           ),
           const SizedBox(height: 18),
@@ -536,12 +655,12 @@ class _EnfermeiraProntuarioWidgetState
 
 class _RegistroModal extends StatefulWidget {
   final int usuarioId;
-  final List<Map<String, dynamic>> matriculas;
+  final Map<String, dynamic>? acompanhamento;
   final Map<String, dynamic>? registro;
 
   const _RegistroModal({
     required this.usuarioId,
-    required this.matriculas,
+    required this.acompanhamento,
     this.registro,
   });
 
@@ -565,6 +684,21 @@ class _RegistroModalState extends State<_RegistroModal> {
   String _tipo = 'acompanhamento';
   String _situacao = 'nao_informado';
   int? _matriculaId;
+  int? _acompanhamentoId;
+
+  bool get _posTratamento =>
+      widget.acompanhamento?['status'] == 'pos_tratamento';
+
+  Map<String, String> get _tiposPermitidos {
+    if (_corrigindo) return _tipos;
+
+    if (_posTratamento) {
+      return const {'pos_tratamento': 'Pós-tratamento'};
+    }
+
+    return Map<String, String>.from(_tipos)..remove('pos_tratamento');
+  }
+
   bool _salvando = false;
   String? _erro;
 
@@ -574,9 +708,10 @@ class _RegistroModalState extends State<_RegistroModal> {
   void initState() {
     super.initState();
 
-    if (widget.matriculas.isNotEmpty) {
-      _matriculaId = _inteiro(widget.matriculas.first['id']);
-    } else {
+    _acompanhamentoId = _inteiro(widget.acompanhamento?['id']);
+    _matriculaId = _inteiro(widget.acompanhamento?['matricula_id']);
+
+    if (_posTratamento) {
       _tipo = 'pos_tratamento';
     }
 
@@ -650,8 +785,11 @@ class _RegistroModalState extends State<_RegistroModal> {
       _dia = data;
     }
 
-    if (!_corrigindo && _tipo != 'pos_tratamento' && _matriculaId == null) {
-      setState(() => _erro = 'Selecione uma matrícula ativa.');
+    if (!_corrigindo &&
+        (_acompanhamentoId == null ||
+            !_tiposPermitidos.containsKey(_tipo) ||
+            (!_posTratamento && _matriculaId == null))) {
+      setState(() => _erro = 'Vínculo assistencial inválido.');
       return;
     }
 
@@ -683,7 +821,8 @@ class _RegistroModalState extends State<_RegistroModal> {
           tipoAtendimento: _tipo,
           situacaoTabagismo: _situacao,
           observacoes: _observacoes.text,
-          matriculaId: _tipo == 'pos_tratamento' ? null : _matriculaId,
+          acompanhamentoId: _acompanhamentoId,
+          matriculaId: _posTratamento ? null : _matriculaId,
           cigarrosPorDia: consumo,
           sintomas: _sintomas.text,
           orientacoes: _orientacoes.text,
@@ -705,7 +844,7 @@ class _RegistroModalState extends State<_RegistroModal> {
 
       setState(() {
         _salvando = false;
-        _erro = erro.toString().replaceFirst('Exception: ', '');
+        _erro = 'Não foi possível concluir a operação.';
       });
     }
   }
@@ -875,8 +1014,8 @@ class _RegistroModalState extends State<_RegistroModal> {
                         _selecao(
                           'Tipo de atendimento',
                           _tipo,
-                          _tipos,
-                          _corrigindo
+                          _tiposPermitidos,
+                          _corrigindo || _posTratamento
                               ? null
                               : (valor) {
                                   if (valor != null) {
@@ -884,29 +1023,62 @@ class _RegistroModalState extends State<_RegistroModal> {
                                   }
                                 },
                         ),
-                        if (!_corrigindo && _tipo != 'pos_tratamento')
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: DropdownButtonFormField<int>(
-                              value: _matriculaId,
-                              isExpanded: true,
-                              decoration: _decoracao('Matrícula *'),
-                              items: widget.matriculas.map((item) {
-                                return DropdownMenuItem<int>(
-                                  value: _inteiro(item['id']),
-                                  child: Text(
-                                    _valor(item['turma_horario']),
-                                    overflow: TextOverflow.ellipsis,
+                        if (!_corrigindo)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 16),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: _suave,
+                              border: Border.all(color: _borda),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _posTratamento
+                                      ? 'Vínculo de pós-tratamento'
+                                      : 'Vínculo de tratamento',
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: _texto,
                                   ),
-                                );
-                              }).toList(),
-                              onChanged: _salvando
-                                  ? null
-                                  : (valor) =>
-                                        setState(() => _matriculaId = valor),
-                              validator: (valor) => valor == null
-                                  ? 'Selecione uma matrícula ativa.'
-                                  : null,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Acompanhamento nº ${_acompanhamentoId ?? "-"}',
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 13,
+                                    color: _secundario,
+                                  ),
+                                ),
+                                if (!_posTratamento &&
+                                    _matriculaId != null) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Matrícula nº $_matriculaId',
+                                    style: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13,
+                                      color: _secundario,
+                                    ),
+                                  ),
+                                ],
+                                if (_posTratamento) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Início do pós-tratamento: ${_data(widget.acompanhamento?['data_inicio_pos_tratamento'])}',
+                                    style: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13,
+                                      color: _secundario,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         const Divider(color: _borda),
@@ -1193,7 +1365,14 @@ class _DetalhesModal extends StatelessWidget {
                       registro['enfermeiro_nome'],
                     ),
                     _campo('Unidade', registro['upa_nome']),
-                    _campo('Turma', registro['turma_horario']),
+                    _campo(
+                      'Vínculo assistencial',
+                      registro['acompanhamento_id'] == null
+                          ? 'Sem vínculo identificado'
+                          : 'Nº ${registro['acompanhamento_id']}',
+                    ),
+                    if (registro['tipo_atendimento'] != 'pos_tratamento')
+                      _campo('Turma', registro['turma_horario']),
                     if (registro['numero_aula'] != null)
                       _campo('Aula', registro['numero_aula']),
                     _campo(

@@ -19,8 +19,8 @@ exports.getStats = async (req, res) => {
       totalRegistrosSintomas: totalRegistrosSintomas[0].total,
     });
   } catch (error) {
-    console.error('Erro ao buscar estatísticas:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao buscar estatísticas:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -54,8 +54,8 @@ exports.getUsuarioDetalhes = async (req, res) => {
       matricula: matricula.length > 0 ? matricula[0] : null
     });
   } catch (error) {
-    console.error('Erro ao buscar detalhes do usuário:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao buscar detalhes do usuário:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -66,8 +66,8 @@ exports.getUsuarios = async (req, res) => {
     );
     res.json({ usuarios });
   } catch (error) {
-    console.error('Erro ao buscar usuários:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao buscar usuários:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -88,16 +88,16 @@ exports.atualizarUsuario = async (req, res) => {
     
     res.json({ message: 'Usuário atualizado com sucesso' });
   } catch (error) {
-    console.error('Erro ao atualizar usuário:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao atualizar usuário:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
 exports.getUsuariosPaginados = async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
-    const search = req.query.search || '';
+    const page = Math.min(100000, Math.max(1, parseInt(req.query.page, 10) || 1));
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
+    const search = String(req.query.search || '').trim().slice(0, 150);
     const offset = (page - 1) * limit;
 
     let query = `SELECT id, nome_completo, email, telefone, is_admin, created_at 
@@ -127,8 +127,8 @@ exports.getUsuariosPaginados = async (req, res) => {
       currentPage: page
     });
   } catch (error) {
-    console.error('Erro ao buscar usuários paginados:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao buscar usuários paginados:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -143,8 +143,8 @@ exports.getAdminDashboardStats = async (req, res) => {
     const [maiores18] = await pool.execute('SELECT COUNT(*) as total FROM usuarios WHERE idade >= 18');
     const [menores18] = await pool.execute('SELECT COUNT(*) as total FROM usuarios WHERE idade < 18');
     
-    const [usuariosComCancer] = await pool.execute('SELECT COUNT(*) as total FROM matriculas WHERE comorbidades LIKE "%cancer%" AND comorbidades NOT LIKE "%nenhum%"');
-    const [usuariosComCardiovascular] = await pool.execute('SELECT COUNT(*) as total FROM matriculas WHERE comorbidades LIKE "%cardiovascular%" AND comorbidades NOT LIKE "%nenhum%"');
+    const [usuariosComCancer] = await pool.execute('SELECT COUNT(DISTINCT usuario_id) as total FROM matriculas WHERE comorbidades LIKE "%cancer%" AND comorbidades NOT LIKE "%nenhum%"');
+    const [usuariosComCardiovascular] = await pool.execute('SELECT COUNT(DISTINCT usuario_id) as total FROM matriculas WHERE comorbidades LIKE "%cardiovascular%" AND comorbidades NOT LIKE "%nenhum%"');
     
     const [mediaScoreFagestrom] = await pool.execute('SELECT AVG(score_fagestrom) as media FROM matriculas');
     
@@ -154,7 +154,16 @@ exports.getAdminDashboardStats = async (req, res) => {
     
     const [usuariosPorMes] = await pool.execute('SELECT DATE_FORMAT(created_at, "%Y-%m") as mes, COUNT(*) as total FROM matriculas GROUP BY DATE_FORMAT(created_at, "%Y-%m") ORDER BY mes DESC LIMIT 6');
     
+    const indicadoresAssistenciais = await require('../services/indicadoresService').obterIndicadores();
+    const evolucaoClinica = await require('../services/evolucaoClinicaService').obterEvolucaoClinica();
+    const comparativoUPAs = await require('../services/comparativoUPAsService').obterComparativoUPAs();
+
+    res.set('Cache-Control', 'no-store, private');
+
     res.json({
+      indicadoresAssistenciais,
+      evolucaoClinica,
+      comparativoUPAs,
       totalUsuarios: totalUsuarios[0].total,
       totalEnfermeiras: totalEnfermeiras[0].total,
       totalMatriculas: totalMatriculas[0].total,
@@ -170,119 +179,17 @@ exports.getAdminDashboardStats = async (req, res) => {
       usuariosPorMes: usuariosPorMes,
     });
   } catch (error) {
-    console.error('Erro ao buscar estatísticas do dashboard:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao buscar estatísticas do dashboard:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível consultar os indicadores.' });
   }
 };
 
-exports.getAdminEvolucaoGeral = async (req, res) => {
-  try {
-    const [alunosAtivos] = await pool.execute('SELECT COUNT(DISTINCT u.id) as total FROM usuarios u INNER JOIN matriculas m ON u.id = m.usuario_id WHERE m.status = "matriculado"');
-    
-    const [alunosConcluidos] = await pool.execute('SELECT IFNULL(SUM(total_alunos), 0) as total FROM turmas_concluidas WHERE tipo_encerramento = "concluida"');
-    
-    let fumandoAtivos = 0;
-    let semFumarAtivos = 0;
-    
-    if (alunosAtivos[0].total > 0) {
-      const [fumandoResult] = await pool.execute(
-        `SELECT COUNT(DISTINCT p.matricula_id) as total 
-         FROM presencas p 
-         INNER JOIN matriculas m ON p.matricula_id = m.id 
-         WHERE m.status = "matriculado" 
-         AND p.observacoes = "1- Está fumando" 
-         AND p.data = (SELECT MAX(data) FROM presencas WHERE matricula_id = p.matricula_id AND observacoes IS NOT NULL)`
-      );
-      fumandoAtivos = fumandoResult[0].total || 0;
-      
-      const [semFumarResult] = await pool.execute(
-        `SELECT COUNT(DISTINCT p.matricula_id) as total 
-         FROM presencas p 
-         INNER JOIN matriculas m ON p.matricula_id = m.id 
-         WHERE m.status = "matriculado" 
-         AND p.observacoes = "2- Sem fumar" 
-         AND p.data = (SELECT MAX(data) FROM presencas WHERE matricula_id = p.matricula_id AND observacoes IS NOT NULL)`
-      );
-      semFumarAtivos = semFumarResult[0].total || 0;
-    }
-    
-    let fumandoConcluidos = 0;
-    let semFumarConcluidos = 0;
-    
-    if (alunosConcluidos[0].total > 0) {
-      const [fumandoConcluidosResult] = await pool.execute(
-        `SELECT COUNT(*) as total 
-         FROM alunos_concluidos ac 
-         WHERE ac.evolucao LIKE "%1- Está fumando%"`
-      );
-      fumandoConcluidos = fumandoConcluidosResult[0].total || 0;
-      
-      const [semFumarConcluidosResult] = await pool.execute(
-        `SELECT COUNT(*) as total 
-         FROM alunos_concluidos ac 
-         WHERE ac.evolucao LIKE "%2- Sem fumar%"`
-      );
-      semFumarConcluidos = semFumarConcluidosResult[0].total || 0;
-    }
-    
-    const [evolucaoMensal] = await pool.execute(
-      `SELECT DATE_FORMAT(p.data, "%Y-%m") as mes, 
-              SUM(CASE WHEN p.observacoes = "1- Está fumando" THEN 1 ELSE 0 END) as fumando, 
-              SUM(CASE WHEN p.observacoes = "2- Sem fumar" THEN 1 ELSE 0 END) as sem_fumar 
-       FROM presencas p 
-       INNER JOIN matriculas m ON p.matricula_id = m.id 
-       WHERE m.status = "matriculado" AND p.observacoes IS NOT NULL
-       GROUP BY DATE_FORMAT(p.data, "%Y-%m") 
-       ORDER BY mes ASC 
-       LIMIT 12`
-    );
-    
-    const [alunosDetalhados] = await pool.execute(
-      `SELECT u.id, u.nome_completo, m.turma_horario, 
-        (SELECT observacoes FROM presencas 
-         WHERE matricula_id = m.id AND observacoes IS NOT NULL 
-         ORDER BY data DESC LIMIT 1) as ultima_observacao,
-        IFNULL((SELECT COUNT(*) FROM presencas WHERE matricula_id = m.id AND observacoes = "1- Está fumando"), 0) as semanas_fumando,
-        IFNULL((SELECT COUNT(*) FROM presencas WHERE matricula_id = m.id AND observacoes = "2- Sem fumar"), 0) as semanas_sem_fumar
-       FROM usuarios u 
-       INNER JOIN matriculas m ON u.id = m.usuario_id 
-       WHERE m.status = "matriculado" 
-       ORDER BY u.nome_completo ASC`
-    );
-    
-    const totalAtivos = alunosAtivos[0].total || 0;
-    const totalConcluidos = alunosConcluidos[0].total || 0;
-    
-    const taxaSucessoAtivos = totalAtivos > 0 ? ((semFumarAtivos / totalAtivos) * 100).toFixed(1) : 0;
-    const taxaSucessoConcluidos = totalConcluidos > 0 ? ((semFumarConcluidos / totalConcluidos) * 100).toFixed(1) : 0;
-    
-    res.json({
-      alunos_ativos: {
-        total: totalAtivos,
-        fumando: fumandoAtivos,
-        sem_fumar: semFumarAtivos,
-        taxa_sucesso: parseFloat(taxaSucessoAtivos)
-      },
-      alunos_concluidos: {
-        total: totalConcluidos,
-        fumando: fumandoConcluidos,
-        sem_fumar: semFumarConcluidos,
-        taxa_sucesso: parseFloat(taxaSucessoConcluidos)
-      },
-      evolucao_mensal_ativos: evolucaoMensal,
-      alunos_detalhados: alunosDetalhados
-    });
-  } catch (error) {
-    console.error('Erro ao buscar evolução geral admin:', error);
-    res.status(500).json({ error: error.message });
-  }
-};
 
 exports.getUPAs = async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
-    const search = req.query.search || '';
+    const page = Math.min(100000, Math.max(1, parseInt(req.query.page, 10) || 1));
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
+    const search = String(req.query.search || '').trim().slice(0, 150);
     const offset = (page - 1) * limit;
 
     let query = `SELECT * FROM upas`;
@@ -311,8 +218,8 @@ exports.getUPAs = async (req, res) => {
       currentPage: page
     });
   } catch (error) {
-    console.error('Erro ao buscar UPAs:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao buscar UPAs:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -327,8 +234,8 @@ exports.criarUPA = async (req, res) => {
     
     res.json({ message: 'UPA criada com sucesso', id: result.insertId });
   } catch (error) {
-    console.error('Erro ao criar UPA:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao criar UPA:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -348,28 +255,79 @@ exports.atualizarUPA = async (req, res) => {
     
     res.json({ message: 'UPA atualizada com sucesso' });
   } catch (error) {
-    console.error('Erro ao atualizar UPA:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao atualizar UPA:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
 exports.deletarUPA = async (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Unidade inválida.' });
+  }
+
+  let connection;
+
   try {
-    const { id } = req.params;
-    
-    const [result] = await pool.execute('DELETE FROM upas WHERE id = ?', [id]);
-    
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'UPA não encontrada' });
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    const [upas] = await connection.execute(
+      'SELECT id FROM upas WHERE id = ? FOR UPDATE',
+      [id]
+    );
+
+    if (!upas.length) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'UPA não encontrada.' });
     }
-    
-    res.json({ message: 'UPA deletada com sucesso' });
+
+    const tabelas = [
+      'matriculas',
+      'acompanhamentos',
+      'turmas_concluidas',
+      'prontuario_registros',
+      'enfermeiros',
+      'turmas'
+    ];
+
+    for (const tabela of tabelas) {
+      const [registros] = await connection.execute(
+        `SELECT id FROM ${tabela}
+         WHERE upa_id = ? LIMIT 1 FOR UPDATE`,
+        [id]
+      );
+
+      if (registros.length) {
+        await connection.rollback();
+
+        return res.status(409).json({
+          error: 'Esta unidade possui registros vinculados e não pode ser excluída.'
+        });
+      }
+    }
+
+    await connection.execute(
+      'DELETE FROM upas WHERE id = ?',
+      [id]
+    );
+
+    await connection.commit();
+
+    return res.json({ message: 'UPA excluída com sucesso.' });
   } catch (error) {
-    console.error('Erro ao deletar UPA:', error);
-    res.status(500).json({ error: error.message });
+    if (connection) await connection.rollback();
+
+    console.error('Erro ao excluir UPA:', error.code || error.name);
+
+    return res.status(500).json({
+      error: 'Não foi possível excluir a unidade.'
+    });
+  } finally {
+    if (connection) connection.release();
   }
 };
-
 
 exports.getEnfermeiras = async (req, res) => {
   try {
@@ -381,8 +339,8 @@ exports.getEnfermeiras = async (req, res) => {
     );
     res.json({ enfermeiras });
   } catch (error) {
-    console.error('Erro ao buscar enfermeiras:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao buscar enfermeiras:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -418,8 +376,8 @@ exports.criarEnfermeira = async (req, res) => {
     
     res.json({ message: 'Enfermeira criada com sucesso', id: result.insertId });
   } catch (error) {
-    console.error('Erro ao criar enfermeira:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao criar enfermeira:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -457,8 +415,8 @@ exports.atualizarEnfermeira = async (req, res) => {
     
     res.json({ message: 'Enfermeira atualizada com sucesso' });
   } catch (error) {
-    console.error('Erro ao atualizar enfermeira:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao atualizar enfermeira:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -474,8 +432,8 @@ exports.deletarEnfermeira = async (req, res) => {
     
     res.json({ message: 'Enfermeira deletada com sucesso' });
   } catch (error) {
-    console.error('Erro ao deletar enfermeira:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao deletar enfermeira:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -484,76 +442,9 @@ exports.getUPAsParaEnfermeira = async (req, res) => {
     const [upas] = await pool.execute('SELECT id, nome FROM upas ORDER BY nome');
     res.json({ upas });
   } catch (error) {
-    console.error('Erro ao buscar UPAs:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao buscar UPAs:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
-exports.atualizarMatricula = async (req, res) => {
-  try {
-    const { matriculaId, status, turmaEscolhida } = req.body;
-    
-    await pool.query('START TRANSACTION');
-    
-    const [matricula] = await pool.query(
-      'SELECT usuario_id, upa_id, upa_nome, turma_horario, segunda_opcao_turma, status as status_atual FROM matriculas WHERE id = ?',
-      [matriculaId]
-    );
-    
-    if (matricula.length === 0) {
-      await pool.query('ROLLBACK');
-      return res.status(404).json({ error: 'Matrícula não encontrada' });
-    }
-    
-    let turmaParaAlocar = matricula[0].turma_horario;
-    
-    // Se turmaEscolhida é 'segunda' e existe segunda opção, usa ela
-    if (turmaEscolhida === 'segunda' && matricula[0].segunda_opcao_turma) {
-      turmaParaAlocar = matricula[0].segunda_opcao_turma;
-    }
-    
-    // Se veio o nome da turma diretamente
-    if (turmaEscolhida !== 'primeira' && turmaEscolhida !== 'segunda' && turmaEscolhida !== null) {
-      turmaParaAlocar = turmaEscolhida;
-    }
-    
-    // SÓ atualiza vagas_ocupadas quando mudar de 'em_espera' para 'matriculado'
-    if (status === 'matriculado' && matricula[0].status_atual !== 'matriculado') {
-      const [turma] = await pool.query(
-        `SELECT id FROM turmas 
-         WHERE upa_id = ? AND CONCAT(dia_semana, ' - ', horario) = ?`,
-        [matricula[0].upa_id, turmaParaAlocar]
-      );
-      
-      if (turma.length > 0) {
-        await pool.query(
-          'UPDATE turmas SET vagas_ocupadas = vagas_ocupadas + 1 WHERE id = ?',
-          [turma[0].id]
-        );
-      }
-    }
-    
-    await pool.query(
-      'UPDATE matriculas SET status = ?, turma_horario = ? WHERE id = ?',
-      [status, turmaParaAlocar, matriculaId]
-    );
-    
-    await pool.query('COMMIT');
-    
-    if (status === 'matriculado') {
-      await notificacaoController.criarNotificacao(
-        matricula[0].usuario_id,
-        'Matrícula Confirmada',
-        'Parabéns! Sua matrícula foi confirmada.\n\nUPA: ' + matricula[0].upa_nome + '\n\nTurma: ' + turmaParaAlocar + '\n\nAcesse "Minhas Matrículas" para mais detalhes.',
-        'matricula',
-        '/my-enrollments'
-      );
-    }
-    
-    res.json({ message: 'Status atualizado com sucesso' });
-  } catch (error) {
-    await pool.query('ROLLBACK');
-    console.error('Erro ao atualizar matrícula:', error);
-    res.status(500).json({ error: error.message });
-  }
-};
+exports.atualizarMatricula = require('./matriculaController').atualizarStatusMatricula;

@@ -1,7 +1,7 @@
 const pool = require('../config/database');
 
 async function identificarResponsavel(req) {
-  if (req.userTable === 'usuarios' && req.userTipo === 'comum') {
+  if (req.userTable === 'usuarios' && req.userTipo === 'admin') {
     const [rows] = await pool.execute(
       `SELECT id, nome_completo
        FROM usuarios
@@ -25,7 +25,7 @@ async function identificarResponsavel(req) {
       `SELECT e.id, e.nome_completo, e.upa_id, u.nome AS upa_nome
        FROM enfermeiros e
        LEFT JOIN upas u ON u.id = e.upa_id
-       WHERE e.id = ?`,
+       WHERE e.id = ? AND e.tipo_usuario = 'enfermeira'`,
       [req.userId]
     );
 

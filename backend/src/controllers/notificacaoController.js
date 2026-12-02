@@ -7,7 +7,7 @@ exports.criarNotificacao = async (usuarioId, titulo, mensagem, tipo, acaoUrl) =>
       [usuarioId, titulo, mensagem, tipo, acaoUrl]
     );
   } catch (error) {
-    console.error('Erro ao criar notificação:', error);
+    console.error('Erro ao criar notificação:', error.code || error.name);
   }
 };
 
@@ -30,8 +30,8 @@ exports.getNotificacoes = async (req, res) => {
       naoLidas: naoLidas[0].total
     });
   } catch (error) {
-    console.error('Erro ao buscar notificações:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao buscar notificações:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -47,8 +47,8 @@ exports.marcarComoLida = async (req, res) => {
     
     res.json({ message: 'Notificação marcada como lida' });
   } catch (error) {
-    console.error('Erro ao marcar notificação:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao marcar notificação:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -63,8 +63,8 @@ exports.marcarTodasComoLidas = async (req, res) => {
     
     res.json({ message: 'Todas notificações marcadas como lidas' });
   } catch (error) {
-    console.error('Erro ao marcar notificações:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao marcar notificações:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };
 
@@ -82,7 +82,7 @@ exports.limparTodasNotificacoes = async (req, res) => {
       removidas: result.affectedRows 
     });
   } catch (error) {
-    console.error('Erro ao limpar notificações:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erro ao limpar notificações:', error.code || error.name);
+    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
   }
 };

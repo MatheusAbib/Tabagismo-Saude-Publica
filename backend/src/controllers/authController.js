@@ -5,39 +5,187 @@ const Enfermeiro = require('../models/Enfermeiro');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
+function emailValido(email) {
+  return typeof email === 'string' &&
+    email.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function senhaValida(senha) {
+  return typeof senha === 'string' &&
+    senha.length >= 6 &&
+    Buffer.byteLength(senha, 'utf8') <= 72 &&
+    /[A-Z]/.test(senha) &&
+    /[a-z]/.test(senha) &&
+    /[0-9]/.test(senha) &&
+    /[^A-Za-z0-9\s]/.test(senha);
+}
+
+function cpfValido(cpf) {
+  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) {
+    return false;
+  }
+
+  for (let tamanho = 9; tamanho <= 10; tamanho++) {
+    let soma = 0;
+
+    for (let i = 0; i < tamanho; i++) {
+      soma += Number(cpf[i]) * (tamanho + 1 - i);
+    }
+
+    const resto = (soma * 10) % 11;
+    const digito = resto === 10 ? 0 : resto;
+
+    if (digito !== Number(cpf[tamanho])) return false;
+  }
+
+  return true;
+}
+
 exports.register = async (req, res) => {
   try {
-    console.log('Solicitação de cadastro recebida.');
-    const { email, cpf, telefone } = req.body;
-    
-    const existingUser = await User.findByEmail(email);
-    if (existingUser) {
-      return res.status(400).json({ error: 'Email já cadastrado' });
+    const dados = req.body || {};
+
+    const nomeCompleto = typeof dados.nomeCompleto === 'string'
+      ? dados.nomeCompleto.trim()
+      : '';
+
+    const email = typeof dados.email === 'string'
+      ? dados.email.trim().toLowerCase()
+      : '';
+
+    const cpf = typeof dados.cpf === 'string'
+      ? dados.cpf.replace(/\D/g, '')
+      : '';
+
+    const telefone = typeof dados.telefone === 'string'
+      ? dados.telefone.replace(/\D/g, '')
+      : '';
+
+    const sexo = typeof dados.sexo === 'string'
+      ? dados.sexo.trim()
+      : '';
+
+    const senha = dados.senha;
+
+    if (
+      nomeCompleto.length < 3 ||
+      nomeCompleto.length > 150 ||
+      !emailValido(email) ||
+      !cpfValido(cpf) ||
+      !senhaValida(senha) ||
+      (telefone && telefone.length !== 11) ||
+      sexo.length > 30
+    ) {
+      return res.status(400).json({
+        error: 'Confira os dados informados no cadastro.'
+      });
     }
-    
-    if (cpf) {
-      const existingCpf = await User.findByCpf(cpf);
-      if (existingCpf) {
-        return res.status(400).json({ error: 'CPF já cadastrado' });
+
+    let dataNascimento = null;
+    let idade = null;
+
+    if (dados.dataNascimento) {
+      if (
+        typeof dados.dataNascimento !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(dados.dataNascimento)
+      ) {
+        return res.status(400).json({
+          error: 'Data de nascimento inválida.'
+        });
+      }
+
+      dataNascimento = dados.dataNascimento.split('T')[0];
+
+      const [ano, mes, dia] = dataNascimento.split('-').map(Number);
+      const nascimento = new Date(ano, mes - 1, dia);
+      const hoje = new Date();
+
+      if (
+        ano < 1900 ||
+        nascimento.getFullYear() !== ano ||
+        nascimento.getMonth() !== mes - 1 ||
+        nascimento.getDate() !== dia ||
+        nascimento > hoje
+      ) {
+        return res.status(400).json({
+          error: 'Data de nascimento inválida.'
+        });
+      }
+
+      idade = hoje.getFullYear() - ano;
+
+      if (
+        hoje.getMonth() < mes - 1 ||
+        (hoje.getMonth() === mes - 1 && hoje.getDate() < dia)
+      ) {
+        idade--;
       }
     }
-    
-    const userId = await User.create(req.body);
-    
-    res.status(201).json({ 
+
+    const existente = await User.findByEmail(email);
+    const profissional = await Enfermeiro.findByEmail(email);
+
+    if (existente || profissional) {
+      return res.status(400).json({
+        error: 'Email já cadastrado'
+      });
+    }
+
+    if (await User.findByCpf(cpf)) {
+      return res.status(400).json({
+        error: 'CPF já cadastrado'
+      });
+    }
+
+    const userId = await User.create({
+      nomeCompleto,
+      sexo: sexo || null,
+      dataNascimento,
+      idade,
+      email,
+      senha,
+      cpf,
+      telefone: telefone || null
+    });
+
+    return res.status(201).json({
       message: 'Usuário cadastrado com sucesso',
-      userId 
+      userId
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Erro ao cadastrar usuário' });
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        error: 'Dados já cadastrados.'
+      });
+    }
+
+    console.error('Falha no cadastro:', error.code || error.name);
+
+    return res.status(500).json({
+      message: 'Erro ao cadastrar usuário'
+    });
   }
 };
 
-
 exports.login = async (req, res) => {
   try {
-    const { email, senha } = req.body;
+    const email = typeof req.body?.email === 'string'
+      ? req.body.email.trim().toLowerCase()
+      : '';
+
+    const senha = req.body?.senha;
+
+    if (
+      !emailValido(email) ||
+      typeof senha !== 'string' ||
+      !senha.length ||
+      Buffer.byteLength(senha, 'utf8') > 72
+    ) {
+      return res.status(401).json({
+        message: 'Email ou senha inválidos'
+      });
+    }
     
     let user = await User.findByEmail(email);
     let tipo = 'comum';
@@ -59,7 +207,7 @@ exports.login = async (req, res) => {
 const token = jwt.sign(
   { id: user.id, email: user.email, tipo: tipo, table: tipo === 'enfermeira' ? 'enfermeiros' : 'usuarios' },
   process.env.JWT_SECRET,
-  { expiresIn: '7d' }
+  { expiresIn: '7d', algorithm: 'HS256' }
 );
     
     let userData;
@@ -114,7 +262,7 @@ const token = jwt.sign(
       tipo: tipo
     });
   } catch (error) {
-    console.error(error);
+    console.error('Falha no login:', error.code || error.name);
     res.status(500).json({ message: 'Erro ao fazer login' });
   }
 };
