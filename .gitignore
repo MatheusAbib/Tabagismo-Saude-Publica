@@ -8,7 +8,6 @@
 .pub/
 build/
 coverage/
-pubspec.lock
 
 # ================== ANDROID ==================
 android/.gradle/
