@@ -762,6 +762,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
   Future<void> _confirmarEncerrarTurma(Map<String, dynamic> turma) async {
     String? tipoSelecionado;
     bool isLoading = false;
+    final motivoController = TextEditingController();
 
     await showBlurDialog<void>(
       context: context,
@@ -913,6 +914,57 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                           setModalState(() => tipoSelecionado = 'cancelada');
                         },
                       ),
+                      if (tipoSelecionado == 'cancelada') ...[
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Motivo do cancelamento',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: _textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: motivoController,
+                          minLines: 3,
+                          maxLines: 4,
+                          maxLength: 500,
+                          textCapitalization: TextCapitalization.sentences,
+                          onChanged: (_) => setModalState(() {}),
+                          decoration: InputDecoration(
+                            hintText: 'Descreva o motivo do cancelamento...',
+                            hintStyle: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              color: _textSecondary,
+                            ),
+                            filled: true,
+                            fillColor: _surface,
+                            contentPadding: const EdgeInsets.all(14),
+                            counterStyle: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 10,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(color: _border),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(color: _border),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(
+                                color: _accentColor,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 24),
                       Row(
                         children: [
@@ -937,7 +989,11 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: tipoSelecionado == null || isLoading
+                              onPressed:
+                                  tipoSelecionado == null ||
+                                      isLoading ||
+                                      (tipoSelecionado == 'cancelada' &&
+                                          motivoController.text.trim().isEmpty)
                                   ? null
                                   : () async {
                                       setModalState(() => isLoading = true);
@@ -945,6 +1001,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                                       final sucesso = await _encerrarTurma(
                                         turma,
                                         tipoSelecionado!,
+                                        motivoController.text.trim(),
                                       );
 
                                       if (!dialogContext.mounted) {
@@ -1007,6 +1064,8 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
         );
       },
     );
+
+    motivoController.dispose();
   }
 
   Widget _buildOpcaoEncerramento({
@@ -1082,12 +1141,14 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
   Future<bool> _encerrarTurma(
     Map<String, dynamic> turma,
     String tipoEncerramento,
+    String motivoEncerramento,
   ) async {
     try {
       await AuthService().encerrarTurma(
         widget.upaId,
         turma['nome'],
         tipoEncerramento,
+        motivoEncerramento,
       );
 
       if (!mounted) return false;

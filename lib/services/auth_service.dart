@@ -569,12 +569,14 @@ class AuthService {
     int upaId,
     String turmaHorario,
     String tipoEncerramento,
+    String motivoEncerramento,
   ) async {
     try {
       await _api.post('/enfermeira/encerrar-turma', {
         'upaId': upaId,
         'turmaHorario': turmaHorario,
         'tipoEncerramento': tipoEncerramento,
+        'motivoEncerramento': motivoEncerramento,
       });
     } catch (e) {
       throw Exception('Erro ao encerrar turma: $e');
