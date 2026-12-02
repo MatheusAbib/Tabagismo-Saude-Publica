@@ -1434,7 +1434,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        SelectableText(
                           _texto(usuario['nome_completo'], fallback: 'Aluno'),
                           style: const TextStyle(
                             fontFamily: 'Inter',
@@ -1444,7 +1444,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        SelectableText(
                           _formatarCpf(_texto(usuario['cpf'])),
                           style: const TextStyle(
                             fontFamily: 'Inter',
@@ -1566,7 +1566,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        SelectableText(
                           _texto(usuario['nome_completo'], fallback: 'Aluno'),
                           style: const TextStyle(
                             fontFamily: 'Inter',
@@ -1576,7 +1576,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                           ),
                         ),
                         const SizedBox(height: 5),
-                        Text(
+                        SelectableText(
                           _formatarCpf(_texto(usuario['cpf'])),
                           style: const TextStyle(
                             fontFamily: 'Inter',
@@ -1759,8 +1759,10 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
 
         final opcoes = PopupMenuButton<String>(
           tooltip: 'Opções da turma',
+          position: PopupMenuPosition.under,
+          offset: const Offset(0, 6),
           color: Colors.white,
-          elevation: 2,
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(11),
             side: const BorderSide(color: _border),
@@ -1816,16 +1818,18 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
             ),
           ],
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            height: 44,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: _surface,
+              color: const Color(0xFFE1EDF6),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: _border),
+              border: Border.all(color: const Color(0xFFB8CEDF)),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.more_horiz_rounded, color: _accentColor, size: 20),
+                Icon(Icons.more_horiz_rounded, color: _accentColor, size: 18),
                 SizedBox(width: 7),
                 Text(
                   'Opções',
@@ -1835,6 +1839,12 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                     fontWeight: FontWeight.w600,
                     color: _accentColor,
                   ),
+                ),
+                SizedBox(width: 8),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: _accentColor,
+                  size: 18,
                 ),
               ],
             ),
@@ -1860,7 +1870,12 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
             disabledBackgroundColor: ButtonStates.disabledBackground,
             disabledForegroundColor: ButtonStates.disabledForeground,
             elevation: 0,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            minimumSize: const Size(0, 44),
+            maximumSize: const Size(double.infinity, 44),
+            fixedSize: const Size.fromHeight(44),
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -1883,7 +1898,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
         }
 
         return Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [opcoes, const SizedBox(width: 12), salvar],
         );
       },

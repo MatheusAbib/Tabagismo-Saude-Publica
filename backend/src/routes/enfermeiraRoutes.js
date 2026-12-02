@@ -3,6 +3,7 @@ const express = require('express');
 const prontuarioController = require('../controllers/prontuarioController');
 const acompanhamentoController = require('../controllers/acompanhamentoController');
 const enfermeiraController = require('../controllers/enfermeiraController');
+const enrollmentController = require('../controllers/enrollmentController');
 const turmaController = require('../controllers/turmaController');
 const authMiddleware = require('../middlewares/authMiddleware');
 
@@ -35,6 +36,7 @@ router.post('/encerrar-turma', enfermeiraController.encerrarTurma);
 router.get('/turmas/:upaId', turmaController.getTurmasPorUPA);
 
 router.get('/turmas-cronograma', enfermeiraController.getTurmasComCronograma);
+router.get('/cronograma/:matriculaId', enrollmentController.getCronograma);
 router.post('/cronograma', enfermeiraController.adicionarAulaCronograma);
 router.delete('/cronograma/:id', enfermeiraController.deletarAulaCronograma);
 

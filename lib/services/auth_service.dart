@@ -540,10 +540,26 @@ class AuthService {
     return await _api.get('/enfermeira/presencas/$matriculaId');
   }
 
+  Future<bool> isPacienteLogado() async {
+    if (!await isLoggedIn()) return false;
+
+    final prefs = await SharedPreferences.getInstance();
+
+    return prefs.getString('token') != null &&
+        prefs.getString('tipo_usuario') == 'comum' &&
+        prefs.getInt('is_admin') == 0;
+  }
+
   Future<Map<String, dynamic>> getCronograma(int matriculaId) async {
     try {
-      final response = await _api.get('/enrollment/cronograma/$matriculaId');
-      return response;
+      final prefs = await SharedPreferences.getInstance();
+      final tipoUsuario = prefs.getString('tipo_usuario');
+
+      final endpoint = tipoUsuario == 'enfermeira'
+          ? '/enfermeira/cronograma/$matriculaId'
+          : '/enrollment/cronograma/$matriculaId';
+
+      return await _api.get(endpoint);
     } catch (e) {
       throw Exception('Erro ao carregar cronograma: $e');
     }

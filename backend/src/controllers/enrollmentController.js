@@ -460,9 +460,21 @@ exports.getUserEnrollments = async (req, res) => {
 };
 
 exports.getCronograma = async (req, res) => {
-  if (req.userTable !== 'usuarios' || req.userTipo === 'admin') {
+  const paciente =
+    req.userTable === 'usuarios' &&
+    req.userTipo === 'comum';
+
+  const enfermeira =
+    req.userTipo === 'enfermeira' &&
+    Number.isSafeInteger(Number(req.userUpaId)) &&
+    Number(req.userUpaId) > 0;
+
+  if (!paciente && !enfermeira) {
     return res.status(403).json({ error: 'Acesso não autorizado.' });
   }
+
+  const campoVinculo = enfermeira ? 'upa_id' : 'usuario_id';
+  const vinculoId = enfermeira ? Number(req.userUpaId) : req.userId;
 
   const matriculaId = Number(req.params.matriculaId);
 
@@ -475,8 +487,8 @@ exports.getCronograma = async (req, res) => {
       `SELECT id, upa_id, turma_horario, status,
               turma_concluida_id, data_encerramento
        FROM matriculas
-       WHERE id = ? AND usuario_id = ?`,
-      [matriculaId, req.userId]
+       WHERE id = ? AND ${campoVinculo} = ?`,
+      [matriculaId, vinculoId]
     );
 
     if (!matriculas.length) {

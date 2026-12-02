@@ -69,7 +69,7 @@ class PollingService extends ChangeNotifier {
     bool sessaoValida() => _isRunning && sessao == _sessao;
 
     try {
-      final isLoggedIn = await _authService.isLoggedIn();
+      final isLoggedIn = await _authService.isPacienteLogado();
 
       if (!isLoggedIn || !sessaoValida()) return;
 
@@ -96,6 +96,10 @@ class PollingService extends ChangeNotifier {
       } catch (_) {}
 
       try {
+        if (!await _authService.isPacienteLogado() || !sessaoValida()) {
+          return;
+        }
+
         final response = await _authService.verificarMatriculaAtiva();
 
         if (!sessaoValida()) return;
