@@ -379,13 +379,13 @@ class _AcompanhamentosWidgetState extends State<AcompanhamentosWidget> {
 
     final botao = OutlinedButton.icon(
       onPressed: () => _abrirFicha(paciente),
-      icon: const Icon(Icons.visibility_outlined, size: 17),
-      label: const Text('Ver ficha'),
+      icon: const Icon(Icons.assignment_ind_outlined, size: 18),
+      label: const Text('Ver ficha do paciente'),
       style: OutlinedButton.styleFrom(
         foregroundColor: _accent,
-        side: const BorderSide(color: _border),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+        side: const BorderSide(color: _accent),
+        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
           fontSize: 12,

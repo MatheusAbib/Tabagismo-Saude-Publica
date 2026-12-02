@@ -856,3 +856,134 @@ exports.cancelEnrollment = async (req, res) => {
     if (connection) connection.release();
   }
 };
+
+exports.updateEnrollmentData = async (req, res) => {
+  if (req.userTable !== 'usuarios' || req.userTipo === 'admin') {
+    return res.status(403).json({
+      message: 'Acesso não autorizado.'
+    });
+  }
+
+  const id = Number(req.params.enrollmentId);
+  const userId = req.userId;
+  const { escolaridade, medicamento, comorbidades } = req.body || {};
+
+  const categorias = [
+    'cancer',
+    'cardiovascular',
+    'metabolico',
+    'psiquiatrico',
+    'respiratorio'
+  ];
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({
+      message: 'Matrícula inválida.'
+    });
+  }
+
+  if (
+    !['Fundamental', 'Médio', 'Superior', 'Pós-graduação'].includes(escolaridade) ||
+    typeof medicamento !== 'string' ||
+    !medicamento.trim() ||
+    medicamento.trim().length > 255 ||
+    !comorbidades ||
+    typeof comorbidades !== 'object' ||
+    Array.isArray(comorbidades) ||
+    !categorias.every(categoria => {
+      const itens = comorbidades[categoria];
+
+      return Array.isArray(itens) &&
+        itens.length > 0 &&
+        itens.length <= 30 &&
+        (!itens.some(item => item?.valor === 'nenhum') || itens.length === 1) &&
+        itens.every(item =>
+          item &&
+          typeof item.valor === 'string' &&
+          item.valor.trim() &&
+          item.valor.length <= 100 &&
+          (!['outro', 'outros'].includes(item.valor) ||
+            (typeof item.outroTexto === 'string' &&
+              item.outroTexto.trim() &&
+              item.outroTexto.trim().length <= 500))
+        ) &&
+        new Set(itens.map(item => item.valor)).size === itens.length;
+    })
+  ) {
+    return res.status(400).json({
+      message: 'Preencha todas as informações obrigatórias.'
+    });
+  }
+
+  const dados = {};
+
+  for (const categoria of categorias) {
+    dados[categoria] = comorbidades[categoria].map(item => ({
+      valor: item.valor.trim(),
+      outroTexto: ['outro', 'outros'].includes(item.valor)
+        ? item.outroTexto.trim()
+        : null
+    }));
+  }
+
+  let connection;
+
+  try {
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    const [matriculas] = await connection.execute(
+      `SELECT id, status, data_encerramento, turma_concluida_id
+       FROM matriculas
+       WHERE id = ? AND usuario_id = ?
+       FOR UPDATE`,
+      [id, userId]
+    );
+
+    if (!matriculas.length) {
+      await connection.rollback();
+
+      return res.status(404).json({
+        message: 'Matrícula não encontrada.'
+      });
+    }
+
+    const matricula = matriculas[0];
+
+    if (
+      matricula.data_encerramento ||
+      matricula.turma_concluida_id ||
+      !['em_espera', 'matriculado'].includes(matricula.status)
+    ) {
+      await connection.rollback();
+
+      return res.status(409).json({
+        message: 'Esta matrícula não pode mais ser editada.'
+      });
+    }
+
+    await connection.execute(
+      `UPDATE matriculas
+       SET escolaridade = ?, medicamento = ?, comorbidades = ?
+       WHERE id = ? AND usuario_id = ?`,
+      [escolaridade, medicamento.trim(), JSON.stringify(dados), id, userId]
+    );
+
+    await connection.commit();
+
+    return res.json({
+      success: true,
+      message: 'Dados da matrícula atualizados com sucesso.'
+    });
+  } catch (error) {
+    if (connection) await connection.rollback();
+
+    console.error('Erro ao atualizar dados da matrícula:', error);
+
+    return res.status(500).json({
+      message: 'Não foi possível atualizar os dados da matrícula.'
+    });
+  } finally {
+    if (connection) connection.release();
+  }
+};

@@ -294,8 +294,71 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
     }
   }
 
+  bool _podeEditarMatricula(Map<String, dynamic> enrollment) {
+    return _matriculaAberta(enrollment) &&
+        ['em_espera', 'matriculado'].contains(enrollment['status']);
+  }
+
   void _verDetalhes(Map<String, dynamic> enrollment) {
-    _abrirModalPadronizado(child: _buildDetailsModalContent(enrollment));
+    final dados = Map<String, dynamic>.from(enrollment);
+
+    _abrirModalPadronizado(
+      child: StatefulBuilder(
+        builder: (context, atualizarDetalhes) {
+          return _buildDetailsModalContent(
+            dados,
+            onEdit: () => _editarDadosMatricula(dados, atualizarDetalhes),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _editarDadosMatricula(
+    Map<String, dynamic> enrollment,
+    StateSetter atualizarDetalhes,
+  ) async {
+    if (!_podeEditarMatricula(enrollment)) return;
+
+    await _abrirModalPadronizado(
+      barrierDismissible: false,
+      child: _EditarMatriculaForm(
+        enrollment: enrollment,
+        header: (fechar) => _buildModalHeader(
+          icon: Icons.edit_outlined,
+          title: 'Editar dados da matrícula',
+          subtitle: 'Atualize suas informações',
+          onClose: fechar,
+        ),
+        onSave: (dados) async {
+          final id = int.parse(enrollment['id'].toString());
+
+          final response = await _enrollmentService.updateEnrollmentData(
+            id,
+            dados,
+          );
+
+          if (response['success'] != true) {
+            throw Exception('Não foi possível atualizar a matrícula.');
+          }
+
+          if (!mounted) return;
+
+          atualizarDetalhes(() {
+            enrollment.addAll(dados);
+          });
+
+          await _recarregarSilenciosamente();
+
+          if (!mounted) return;
+
+          ToastService.showSuccess(
+            context,
+            'Dados da matrícula atualizados com sucesso!',
+          );
+        },
+      ),
+    );
   }
 
   String _valorDetalheMatricula(
@@ -430,7 +493,10 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
     );
   }
 
-  Widget _buildDetailsModalContent(Map<String, dynamic> enrollment) {
+  Widget _buildDetailsModalContent(
+    Map<String, dynamic> enrollment, {
+    VoidCallback? onEdit,
+  }) {
     Map<String, dynamic> comorbidades = {};
 
     if (enrollment['comorbidades'] != null) {
@@ -630,6 +696,33 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
             ),
           ),
         ),
+        if (_podeEditarMatricula(enrollment))
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(mobile ? 16 : 22),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFFDF9),
+              border: Border(top: BorderSide(color: Color(0xFFE6E5DF))),
+            ),
+            child: FilledButton.icon(
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Editar dados'),
+              style: FilledButton.styleFrom(
+                backgroundColor: _accentColor,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                textStyle: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -3519,5 +3612,672 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
       ToastService.showError(context, 'Erro ao abandonar matrícula: $e');
       setState(() => _isLoading = false);
     }
+  }
+}
+
+class _EditarMatriculaForm extends StatefulWidget {
+  final Map<String, dynamic> enrollment;
+  final Future<void> Function(Map<String, dynamic>) onSave;
+  final Widget Function(VoidCallback?) header;
+
+  const _EditarMatriculaForm({
+    required this.enrollment,
+    required this.onSave,
+    required this.header,
+  });
+
+  @override
+  State<_EditarMatriculaForm> createState() => _EditarMatriculaFormState();
+}
+
+class _EditarMatriculaFormState extends State<_EditarMatriculaForm> {
+  final Color _accentColor = const Color(0xFF426E8C);
+  String? _escolaridade;
+  String? _medicamento;
+  String? _outroMedicamento;
+  bool _salvando = false;
+  Map<String, List<Map<String, dynamic>>> _comorbidades = {
+    'cancer': [],
+    'cardiovascular': [],
+    'metabolico': [],
+    'psiquiatrico': [],
+    'respiratorio': [],
+  };
+
+  final List<String> _escolaridades = [
+    'Fundamental',
+    'Médio',
+    'Superior',
+    'Pós-graduação',
+  ];
+  final List<String> _medicamentos = [
+    'Nenhum',
+    'Adesivo de nicotina',
+    'Goma de nicotina',
+    'Pastilha de nicotina',
+    'Outro',
+  ];
+
+  final Map<String, List<String>> _opcoesComorbidades = {
+    'cancer': [
+      'bexiga',
+      'útero',
+      'esôfago',
+      'estomago',
+      'faringe',
+      'fígado',
+      'laringe',
+      'leucemia',
+      'pâncreas',
+      'pulmão',
+      'rim',
+      'outros',
+      'nenhum',
+    ],
+    'cardiovascular': ['angina', 'avc', 'HÁ', 'trombose', 'outros', 'nenhum'],
+    'metabolico': ['DM 1', 'DM 2', 'nenhum'],
+    'psiquiatrico': [
+      'depressão',
+      'esquizofrenia',
+      'bipolar',
+      'ansiedade',
+      'outro',
+      'nenhum',
+    ],
+    'respiratorio': [
+      'asma',
+      'bronquite',
+      'enfisema',
+      'infecção respiratória',
+      'covid',
+      'outro',
+      'nenhum',
+    ],
+  };
+
+  void _toggleComorbidade(String categoria, String valor) {
+    setState(() {
+      final lista = _comorbidades[categoria]!;
+      final index = lista.indexWhere((item) => item['valor'] == valor);
+
+      if (valor == 'nenhum') {
+        if (index == -1) {
+          _comorbidades[categoria] = [
+            {'valor': 'nenhum', 'outroTexto': null},
+          ];
+        } else {
+          _comorbidades[categoria] = [];
+        }
+      } else {
+        final hasNenhum = lista.any((item) => item['valor'] == 'nenhum');
+        if (hasNenhum) lista.clear();
+
+        if (index == -1) {
+          lista.add({
+            'valor': valor,
+            'outroTexto': valor == 'outro' || valor == 'outros' ? '' : null,
+          });
+        } else {
+          lista.removeAt(index);
+        }
+      }
+    });
+  }
+
+  bool _isSelected(String categoria, String valor) =>
+      _comorbidades[categoria]!.any((item) => item['valor'] == valor);
+  bool _isNenhumSelected(String categoria) =>
+      _comorbidades[categoria]!.any((item) => item['valor'] == 'nenhum');
+
+  @override
+  void initState() {
+    super.initState();
+
+    final escolaridade = widget.enrollment['escolaridade']?.toString();
+    final medicamento = widget.enrollment['medicamento']?.toString();
+
+    if (_escolaridades.contains(escolaridade)) {
+      _escolaridade = escolaridade;
+    }
+
+    if (medicamento != null && medicamento.trim().isNotEmpty) {
+      if (_medicamentos.contains(medicamento)) {
+        _medicamento = medicamento;
+      } else {
+        _medicamento = 'Outro';
+        _outroMedicamento = medicamento;
+      }
+    }
+
+    try {
+      final raw = widget.enrollment['comorbidades'];
+      final dados = raw is String ? jsonDecode(raw) : raw;
+
+      if (dados is Map) {
+        for (final categoria in _comorbidades.keys.toList()) {
+          final lista = dados[categoria];
+
+          if (lista is List) {
+            _comorbidades[categoria] = lista
+                .map<Map<String, dynamic>>((item) {
+                  if (item is Map) {
+                    return {
+                      'valor': item['valor']?.toString() ?? '',
+                      'outroTexto': item['outroTexto']?.toString(),
+                    };
+                  }
+
+                  return {'valor': item.toString(), 'outroTexto': null};
+                })
+                .where((item) => item['valor'].toString().trim().isNotEmpty)
+                .toList();
+
+            for (final item in _comorbidades[categoria]!) {
+              final valor = item['valor'].toString();
+
+              if (!_opcoesComorbidades[categoria]!.contains(valor)) {
+                _opcoesComorbidades[categoria]!.add(valor);
+              }
+            }
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  bool get _podeSalvar =>
+      !_salvando &&
+      _escolaridade != null &&
+      _medicamento != null &&
+      (_medicamento != 'Outro' ||
+          ((_outroMedicamento?.trim().isNotEmpty ?? false) &&
+              _outroMedicamento!.trim().length <= 255)) &&
+      _comorbidades.values.every(
+        (lista) =>
+            lista.isNotEmpty &&
+            (!lista.any((item) => item['valor'] == 'nenhum') ||
+                lista.length == 1) &&
+            lista.every((item) {
+              final valor = item['valor'];
+              final texto = item['outroTexto']?.toString().trim() ?? '';
+
+              return (valor != 'outro' && valor != 'outros') ||
+                  (texto.isNotEmpty && texto.length <= 500);
+            }),
+      );
+
+  Future<void> _salvar() async {
+    if (!_podeSalvar) return;
+
+    setState(() => _salvando = true);
+
+    try {
+      final dados = <String, dynamic>{
+        'escolaridade': _escolaridade,
+        'medicamento': _medicamento == 'Outro'
+            ? _outroMedicamento!.trim()
+            : _medicamento,
+        'comorbidades': _comorbidades,
+      };
+
+      await widget.onSave(dados);
+
+      if (!mounted) return;
+
+      setState(() => _salvando = false);
+      Navigator.of(context, rootNavigator: true).pop();
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() => _salvando = false);
+      ToastService.showError(
+        context,
+        'Não foi possível atualizar os dados da matrícula.',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mobile = MediaQuery.sizeOf(context).width < 600;
+
+    return PopScope(
+      canPop: !_salvando,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          widget.header(
+            _salvando
+                ? () {}
+                : () => Navigator.of(context, rootNavigator: true).pop(),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              padding: EdgeInsets.all(mobile ? 16 : 22),
+              child: AbsorbPointer(
+                absorbing: _salvando,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildEscolaridadeField(),
+                    const SizedBox(height: 18),
+                    _buildMedicamentoField(),
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Comorbidades',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF333333),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Selecione as condições de saúde em cada categoria.',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: Color(0xFF667078),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _buildComorbidadesGrid(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(mobile ? 16 : 22),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFFDF9),
+              border: Border(top: BorderSide(color: Color(0xFFE6E5DF))),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _salvando
+                        ? null
+                        : () =>
+                              Navigator.of(context, rootNavigator: true).pop(),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF667078),
+                      side: const BorderSide(color: Color(0xFFE6E5DF)),
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text('Cancelar'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _podeSalvar ? _salvar : null,
+                    icon: _salvando
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.save_outlined, size: 17),
+                    label: Text(
+                      _salvando ? 'Salvando...' : 'Salvar alterações',
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF2F7A63),
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: ButtonStates.disabledBackground,
+                      disabledForegroundColor: ButtonStates.disabledForeground,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 15,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      textStyle: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEscolaridadeField() {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Escolaridade',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF0F172A),
+            fontFamily: 'Inter',
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: DropdownButtonFormField<String>(
+            value: _escolaridade,
+            isExpanded: true,
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: isMobile ? 12 : 14,
+              ),
+              hintText: 'Selecione',
+              hintStyle: TextStyle(
+                fontSize: isMobile ? 13 : 14,
+                color: Color(0xFF94A3B8),
+              ),
+            ),
+            icon: Icon(Icons.expand_more, color: _accentColor),
+            dropdownColor: Colors.white,
+            items: _escolaridades.map((item) {
+              return DropdownMenuItem(
+                value: item,
+                child: Text(
+                  item,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: isMobile ? 13 : 14,
+                  ),
+                ),
+              );
+            }).toList(),
+            onChanged: (value) => setState(() => _escolaridade = value),
+            validator: (v) => v == null ? 'Selecione a escolaridade' : null,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMedicamentoField() {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Medicamento',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF0F172A),
+            fontFamily: 'Inter',
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: DropdownButtonFormField<String>(
+            value: _medicamento,
+            isExpanded: true,
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: isMobile ? 12 : 14,
+              ),
+              hintText: 'Selecione',
+              hintStyle: TextStyle(
+                fontSize: isMobile ? 13 : 14,
+                color: Color(0xFF94A3B8),
+              ),
+            ),
+            icon: Icon(Icons.expand_more, color: _accentColor),
+            dropdownColor: Colors.white,
+            items: _medicamentos.map((item) {
+              return DropdownMenuItem(
+                value: item,
+                child: Text(
+                  item,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: isMobile ? 13 : 14,
+                  ),
+                ),
+              );
+            }).toList(),
+            onChanged: (value) {
+              setState(() {
+                _medicamento = value;
+                if (value != 'Outro') _outroMedicamento = null;
+              });
+            },
+            validator: (v) => v == null ? 'Selecione o medicamento' : null,
+          ),
+        ),
+        if (_medicamento == 'Outro')
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: TextFormField(
+                initialValue: _outroMedicamento,
+                maxLength: 255,
+                decoration: InputDecoration(
+                  hintText: 'Digite o medicamento',
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: isMobile ? 12 : 14,
+                  ),
+                ),
+                onChanged: (text) => setState(() => _outroMedicamento = text),
+                validator: (value) {
+                  if (_medicamento == 'Outro' &&
+                      (value == null || value.trim().isEmpty)) {
+                    return 'Digite o nome do medicamento';
+                  }
+                  return null;
+                },
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildComorbidadesGrid() {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
+    final List<Map<String, dynamic>> categorias = [
+      {
+        'titulo': 'Câncer',
+        'categoria': 'cancer',
+        'opcoes': _opcoesComorbidades['cancer']!,
+        'icon': Icons.health_and_safety,
+      },
+      {
+        'titulo': 'Cardiovascular',
+        'categoria': 'cardiovascular',
+        'opcoes': _opcoesComorbidades['cardiovascular']!,
+        'icon': Icons.favorite,
+      },
+      {
+        'titulo': 'Metabólico',
+        'categoria': 'metabolico',
+        'opcoes': _opcoesComorbidades['metabolico']!,
+        'icon': Icons.science,
+      },
+      {
+        'titulo': 'Psiquiátrico',
+        'categoria': 'psiquiatrico',
+        'opcoes': _opcoesComorbidades['psiquiatrico']!,
+        'icon': Icons.psychology,
+      },
+      {
+        'titulo': 'Respiratório',
+        'categoria': 'respiratorio',
+        'opcoes': _opcoesComorbidades['respiratorio']!,
+        'icon': Icons.air,
+      },
+    ];
+
+    return Column(
+      children: categorias.map((cat) {
+        bool temOutroSelecionado = _comorbidades[cat['categoria']]!.any(
+          (item) => item['valor'] == 'outro' || item['valor'] == 'outros',
+        );
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isMobile ? 12 : 14,
+                  vertical: isMobile ? 10 : 14,
+                ),
+                decoration: BoxDecoration(
+                  color: _accentColor.withValues(alpha: 0.05),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(16),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      cat['icon'],
+                      size: isMobile ? 16 : 18,
+                      color: _accentColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      cat['titulo'],
+                      style: TextStyle(
+                        fontSize: isMobile ? 13 : 14,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF0F172A),
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(isMobile ? 10 : 14),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: (cat['opcoes'] as List<String>).map((opcao) {
+                    bool isSelected = _isSelected(cat['categoria'], opcao);
+                    bool isDisabled =
+                        _isNenhumSelected(cat['categoria']) &&
+                        opcao != 'nenhum';
+                    return FilterChip(
+                      label: Text(
+                        opcao,
+                        style: TextStyle(
+                          fontSize: isMobile ? 10 : 12,
+                          fontFamily: 'Inter',
+                        ),
+                      ),
+                      selected: isSelected,
+                      onSelected: isDisabled
+                          ? null
+                          : (selected) =>
+                                _toggleComorbidade(cat['categoria'], opcao),
+                      backgroundColor: Colors.white,
+                      selectedColor: _accentColor.withValues(alpha: 0.15),
+                      checkmarkColor: _accentColor,
+                      side: BorderSide(
+                        color: isSelected
+                            ? _accentColor
+                            : const Color(0xFFE2E8F0),
+                        width: 1,
+                      ),
+                      shape: const StadiumBorder(),
+                    );
+                  }).toList(),
+                ),
+              ),
+              if (temOutroSelecionado)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: TextFormField(
+                      key: ValueKey(cat['categoria']),
+                      initialValue: _comorbidades[cat['categoria']]!
+                          .firstWhere(
+                            (item) =>
+                                item['valor'] == 'outro' ||
+                                item['valor'] == 'outros',
+                          )['outroTexto']
+                          ?.toString(),
+                      maxLength: 500,
+                      decoration: const InputDecoration(
+                        hintText: 'Especifique...',
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                      ),
+                      onChanged: (text) {
+                        final item = _comorbidades[cat['categoria']]!
+                            .firstWhere(
+                              (item) =>
+                                  item['valor'] == 'outro' ||
+                                  item['valor'] == 'outros',
+                            );
+                        item['outroTexto'] = text;
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
   }
 }

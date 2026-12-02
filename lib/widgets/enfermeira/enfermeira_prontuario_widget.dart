@@ -407,8 +407,6 @@ class _EnfermeiraProntuarioWidgetState
                         'Não informado',
                     cor,
                   ),
-                  if (registro['acompanhamento_id'] != null)
-                    _selo('Vínculo nº ${registro['acompanhamento_id']}', _azul),
                   if (registro['tipo_atendimento'] == 'pos_tratamento')
                     _selo('Pós-tratamento', const Color(0xFF8564A7)),
                   if (corrigido) _selo('Versão anterior', _secundario),
@@ -512,10 +510,6 @@ class _EnfermeiraProntuarioWidgetState
                     color: _secundario,
                   ),
                 ),
-                if (vinculo != null) ...[
-                  const SizedBox(height: 10),
-                  _selo('Vínculo nº ${vinculo['id']}', cor),
-                ],
               ],
             ),
           ),
@@ -774,6 +768,34 @@ class _RegistroModalState extends State<_RegistroModal> {
     return data;
   }
 
+  bool get _podeSalvar {
+    if (_salvando || _observacoes.text.trim().isEmpty) return false;
+
+    if (_corrigindo && _motivo.text.trim().isEmpty) return false;
+
+    if (!_corrigindo) {
+      if (_interpretarData(_dataController.text) == null ||
+          _acompanhamentoId == null ||
+          !_tiposPermitidos.containsKey(_tipo) ||
+          (!_posTratamento && _matriculaId == null)) {
+        return false;
+      }
+    }
+
+    if (_cigarros.text.isNotEmpty) {
+      final numero = int.tryParse(_cigarros.text);
+
+      if (numero == null ||
+          numero < 0 ||
+          numero > 2147483647 ||
+          (_situacao == 'sem_fumar' && numero > 0)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   Future<void> _salvar() async {
     if (_salvando || !_form.currentState!.validate()) return;
 
@@ -963,6 +985,7 @@ class _RegistroModalState extends State<_RegistroModal> {
                   padding: const EdgeInsets.all(24),
                   child: Form(
                     key: _form,
+                    onChanged: () => setState(() {}),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -1044,15 +1067,6 @@ class _RegistroModalState extends State<_RegistroModal> {
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: _texto,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Acompanhamento nº ${_acompanhamentoId ?? "-"}',
-                                  style: const TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 13,
-                                    color: _secundario,
                                   ),
                                 ),
                                 if (!_posTratamento &&
@@ -1202,21 +1216,41 @@ class _RegistroModalState extends State<_RegistroModal> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: FilledButton(
-                        onPressed: _salvando ? null : _salvar,
-                        style: _botao(_verde),
-                        child: _salvando
+                      child: FilledButton.icon(
+                        onPressed: _podeSalvar ? _salvar : null,
+                        style: _botao(_verde).copyWith(
+                          backgroundColor: WidgetStateProperty.resolveWith(
+                            (states) => states.contains(WidgetState.disabled)
+                                ? const Color(0xFFE0E0E0)
+                                : _verde,
+                          ),
+                          foregroundColor: const WidgetStatePropertyAll(
+                            Colors.white,
+                          ),
+                          iconColor: const WidgetStatePropertyAll(Colors.white),
+                        ),
+                        icon: _salvando
                             ? const SizedBox(
-                                width: 19,
-                                height: 19,
+                                width: 18,
+                                height: 18,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   color: Colors.white,
                                 ),
                               )
-                            : Text(
-                                _corrigindo ? 'Salvar correção' : 'Registrar',
+                            : Icon(
+                                _corrigindo
+                                    ? Icons.save_outlined
+                                    : Icons.add_rounded,
+                                size: 20,
                               ),
+                        label: Text(
+                          _salvando
+                              ? 'Salvando...'
+                              : _corrigindo
+                              ? 'Salvar correção'
+                              : 'Registrar',
+                        ),
                       ),
                     ),
                   ],
@@ -1365,12 +1399,6 @@ class _DetalhesModal extends StatelessWidget {
                       registro['enfermeiro_nome'],
                     ),
                     _campo('Unidade', registro['upa_nome']),
-                    _campo(
-                      'Vínculo assistencial',
-                      registro['acompanhamento_id'] == null
-                          ? 'Sem vínculo identificado'
-                          : 'Nº ${registro['acompanhamento_id']}',
-                    ),
                     if (registro['tipo_atendimento'] != 'pos_tratamento')
                       _campo('Turma', registro['turma_horario']),
                     if (registro['numero_aula'] != null)

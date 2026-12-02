@@ -377,30 +377,10 @@ class _AdminUsuarioDetalhesScreenState
     }
   }
 
-  Map<String, List<String>> _obterComorbidades() {
-    if (_matricula == null) return {};
-
-    final raw = _matricula!['comorbidades'];
-
-    if (raw == null) return {};
-
-    Map<String, dynamic> dados;
-
-    try {
-      if (raw is String) {
-        final decoded = jsonDecode(raw);
-
-        if (decoded is! Map) return {};
-
-        dados = Map<String, dynamic>.from(decoded);
-      } else if (raw is Map) {
-        dados = Map<String, dynamic>.from(raw);
-      } else {
-        return {};
-      }
-    } catch (_) {
-      return {};
-    }
+  Map<String, List<String>> _obterComorbidades([
+    Map<String, dynamic>? matricula,
+  ]) {
+    final raw = (matricula ?? _matricula)?['comorbidades'];
 
     const categorias = {
       'cancer': 'Câncer',
@@ -410,36 +390,43 @@ class _AdminUsuarioDetalhesScreenState
       'respiratorio': 'Respiratório',
     };
 
+    Map dados = {};
+
+    try {
+      final decoded = raw is String ? jsonDecode(raw) : raw;
+      if (decoded is Map) dados = decoded;
+    } catch (_) {}
+
     final resultado = <String, List<String>>{};
 
     for (final entry in categorias.entries) {
       final lista = dados[entry.key];
-
-      if (lista is! List) continue;
-
       final valores = <String>[];
 
-      for (final item in lista) {
-        dynamic valor;
+      if (lista is List) {
+        for (final item in lista) {
+          final valor = item is Map ? item['valor'] : item;
+          final texto = valor?.toString().trim() ?? '';
 
-        if (item is Map) {
-          valor = item['valor'];
-        } else {
-          valor = item;
-        }
+          if (texto.isEmpty || texto.toLowerCase() == 'null') continue;
 
-        final texto = valor?.toString().trim() ?? '';
+          final normalizado = texto.toLowerCase();
 
-        if (texto.isNotEmpty &&
-            texto.toLowerCase() != 'nenhum' &&
-            texto.toLowerCase() != 'null') {
-          valores.add(texto);
+          if (normalizado == 'nenhum') {
+            valores.add('Nenhum');
+          } else if (normalizado == 'outro' || normalizado == 'outros') {
+            final detalhe = item is Map
+                ? item['outroTexto']?.toString().trim() ?? ''
+                : '';
+
+            valores.add(detalhe.isEmpty ? 'Outros' : 'Outros: $detalhe');
+          } else {
+            valores.add(texto[0].toUpperCase() + texto.substring(1));
+          }
         }
       }
 
-      if (valores.isNotEmpty) {
-        resultado[entry.value] = valores;
-      }
+      resultado[entry.value] = valores.isEmpty ? ['Não informado'] : valores;
     }
 
     return resultado;
@@ -1226,7 +1213,7 @@ class _AdminUsuarioDetalhesScreenState
                                   ),
                                   const SizedBox(height: 5),
                                   Text(
-                                    'Vínculo nº $acompanhamentoId · Pós-tratamento',
+                                    'Pós-tratamento',
                                     style: const TextStyle(
                                       fontFamily: 'Inter',
                                       fontSize: 12,
@@ -1560,15 +1547,6 @@ class _AdminUsuarioDetalhesScreenState
                         color: cor,
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Acompanhamento nº ${_valor(item['id'])}',
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        color: _secondary,
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -1719,6 +1697,45 @@ class _AdminUsuarioDetalhesScreenState
                               _formatarData(item['data_encerramento']),
                               Icons.event_available_outlined,
                             ),
+                          ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            childrenPadding: const EdgeInsets.only(top: 8),
+                            title: const Text(
+                              'Dados da inscrição',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: _accent,
+                              ),
+                            ),
+                            children: [
+                              _buildDetail(
+                                'Escolaridade',
+                                _valor(item['escolaridade']),
+                                Icons.school_outlined,
+                              ),
+                              _buildDetail(
+                                'Score Fagerström',
+                                _valor(item['score_fagestrom']),
+                                Icons.monitor_heart_outlined,
+                              ),
+                              _buildDetail(
+                                'Medicamento',
+                                _valor(item['medicamento']),
+                                Icons.medication_outlined,
+                              ),
+                              if (item['status'] == 'em_espera' &&
+                                  item['data_encerramento'] == null &&
+                                  item['segunda_opcao_turma'] != null)
+                                _buildDetail(
+                                  'Segunda opção de turma',
+                                  _valor(item['segunda_opcao_turma']),
+                                  Icons.swap_horiz_rounded,
+                                ),
+                              _buildComorbidades(item),
+                            ],
+                          ),
                         ],
                       ),
                     );
@@ -1920,14 +1937,24 @@ class _AdminUsuarioDetalhesScreenState
           cor: _success,
           acao: _mostrarFrequenciaPaciente,
         ),
-        botao(
-          titulo: 'Ver detalhes',
-          icone: Icons.visibility_outlined,
-          cor: _accent,
-          acao: _mostrarDetalhesMatricula,
-        ),
       ],
     );
+  }
+
+  String _statusMatricula(dynamic status) {
+    switch (status) {
+      case 'matriculado':
+        return 'Matriculado';
+      case 'em_espera':
+        return 'Em espera';
+      case 'concluida':
+        return 'Concluída';
+      case 'cancelada':
+      case 'cancelado':
+        return 'Cancelada';
+      default:
+        return _valor(status);
+    }
   }
 
   Widget _buildMatricula() {
@@ -1956,6 +1983,33 @@ class _AdminUsuarioDetalhesScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildDetail(
+            'Número da matrícula',
+            _valor(_matricula!['id']),
+            Icons.assignment_ind_outlined,
+          ),
+          _buildDetail(
+            'Situação da matrícula',
+            _statusMatricula(_matricula!['status']),
+            Icons.info_outline_rounded,
+          ),
+          _buildDetail(
+            'Data da inscrição',
+            _formatarData(_matricula!['created_at']),
+            Icons.calendar_today_outlined,
+          ),
+          if (_matricula!['data_encerramento'] != null)
+            _buildDetail(
+              'Data de encerramento',
+              _formatarData(_matricula!['data_encerramento']),
+              Icons.event_available_outlined,
+            ),
+          _buildDetail(
+            'Escolaridade',
+            _valor(_matricula!['escolaridade']),
+            Icons.school_outlined,
+          ),
+
+          _buildDetail(
             'Unidade de atendimento',
             _valor(_matricula!['upa_nome']),
             Icons.local_hospital_outlined,
@@ -1980,8 +2034,32 @@ class _AdminUsuarioDetalhesScreenState
               'Segunda opção',
               _valor(segundaOpcao),
               Icons.swap_horiz_rounded,
-              last: !emEspera,
+              last: false,
             ),
+          const SizedBox(height: 18),
+          const Divider(color: _border),
+          const SizedBox(height: 16),
+          const Text(
+            'Comorbidades',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: _primary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Condições de saúde informadas na inscrição.',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              color: _secondary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          _buildComorbidades(),
+
           if (emEspera) ...[
             const SizedBox(height: 6),
             const Divider(color: _border),
@@ -2355,133 +2433,6 @@ class _AdminUsuarioDetalhesScreenState
     );
   }
 
-  void _mostrarDetalhesMatricula() {
-    if (_matricula == null) return;
-
-    showBlurDialog(
-      context: context,
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          insetPadding: const EdgeInsets.all(16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560, maxHeight: 650),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 12, 14),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.assignment_outlined,
-                        color: _accent,
-                        size: 21,
-                      ),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'Detalhes da matrícula',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.4,
-                            color: _primary,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Fechar',
-                        onPressed: () => Navigator.pop(dialogContext),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1, color: _border),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildDialogDetail(
-                          'UPA',
-                          _valor(_matricula?['upa_nome']),
-                        ),
-                        _buildDialogDetail(
-                          'Escolaridade',
-                          _valor(_matricula?['escolaridade']),
-                        ),
-                        _buildDialogDetail(
-                          'Score Fagerström',
-                          _valor(_matricula?['score_fagestrom']),
-                        ),
-                        _buildDialogDetail(
-                          'Medicamento',
-                          _valor(_matricula?['medicamento']),
-                        ),
-                        _buildDialogDetail(
-                          'Turma',
-                          _valor(_matricula?['turma_horario']),
-                        ),
-                        if (_podeAlocarMatricula &&
-                            _matricula?['segunda_opcao_turma'] != null)
-                          _buildDialogDetail(
-                            'Segunda opção',
-                            _valor(_matricula?['segunda_opcao_turma']),
-                          ),
-                        const SizedBox(height: 20),
-                        const Text(
-                          'Comorbidades',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.4,
-                            color: _primary,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        _buildComorbidades(),
-                      ],
-                    ),
-                  ),
-                ),
-                const Divider(height: 1, color: _border),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_podeAlocarMatricula) ...[
-                        _buildDialogMatriculaActions(dialogContext),
-                        const SizedBox(height: 9),
-                      ],
-                      OutlinedButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _primary,
-                          side: const BorderSide(color: _border),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        child: const Text('Fechar'),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   Widget _buildDialogMatriculaActions(BuildContext dialogContext) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -2567,8 +2518,8 @@ class _AdminUsuarioDetalhesScreenState
     );
   }
 
-  Widget _buildComorbidades() {
-    final dados = _obterComorbidades();
+  Widget _buildComorbidades([Map<String, dynamic>? matricula]) {
+    final dados = _obterComorbidades(matricula);
 
     if (dados.isEmpty) {
       return _buildEmpty(

@@ -10,6 +10,7 @@ router.use(authMiddleware);
 router.post('/create', pacienteMiddleware, enrollmentController.createEnrollment);
 router.get('/my-enrollments', pacienteMiddleware, enrollmentController.getUserEnrollments);
 router.put('/:enrollmentId/status', enrollmentController.updateEnrollmentStatus);
+router.put('/:enrollmentId/dados', pacienteMiddleware, enrollmentController.updateEnrollmentData);
 router.delete('/:enrollmentId/cancel', pacienteMiddleware, enrollmentController.cancelEnrollment);
 
 router.get('/minhas-presencas', pacienteMiddleware, enrollmentController.getMinhasPresencas);

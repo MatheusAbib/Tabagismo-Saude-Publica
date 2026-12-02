@@ -98,7 +98,7 @@ class HeaderActionsWidget extends StatelessWidget {
                 ),
                 child: const Icon(
                   Icons.person_outline_rounded,
-                  color: _accent,
+                  color: Color(0xFF315D7A),
                   size: 17,
                 ),
               ),
@@ -156,10 +156,13 @@ class HeaderActionsWidget extends StatelessWidget {
                     color: _buttonBackground,
                     borderRadius: BorderRadius.circular(9),
                   ),
-                  child: const Icon(
-                    Icons.account_circle_outlined,
-                    color: _accent,
-                    size: 18,
+                  child: const IconTheme(
+                    data: IconThemeData(color: Color(0xFF315D7A), opacity: 1.0),
+                    child: Icon(
+                      Icons.account_circle_outlined,
+                      color: Color(0xFF315D7A),
+                      size: 18,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),

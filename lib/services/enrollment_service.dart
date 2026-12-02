@@ -52,4 +52,11 @@ class EnrollmentService {
       rethrow;
     }
   }
+
+  Future<Map<String, dynamic>> updateEnrollmentData(
+    int enrollmentId,
+    Map<String, dynamic> data,
+  ) async {
+    return await _api.put('/enrollment/$enrollmentId/dados', data);
+  }
 }
