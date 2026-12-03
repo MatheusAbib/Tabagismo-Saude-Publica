@@ -380,7 +380,15 @@ exports.listar = async (req, res) => {
     );
 
     const [acompanhamentos] = await pool.execute(
-      `SELECT id, matricula_id, turma_concluida_id, status,
+      `SELECT id, matricula_id, turma_concluida_id, status, motivo_encerramento, origem_interrupcao,
+              solicitacao_encerramento_id,
+              (SELECT s.motivo
+               FROM solicitacoes_pos_tratamento s
+               WHERE s.id = acompanhamentos.solicitacao_encerramento_id
+                 AND s.acompanhamento_id = acompanhamentos.id
+                 AND s.tipo = 'encerramento'
+                 AND s.status = 'atendida') AS motivo_paciente,
+              (SELECT nome_completo FROM enfermeiros WHERE id = acompanhamentos.enfermeiro_encerramento_id) AS enfermeiro_encerramento_nome,
               DATE_FORMAT(data_inicio, '%Y-%m-%d') AS data_inicio,
               DATE_FORMAT(
                 data_inicio_pos_tratamento,
@@ -397,6 +405,10 @@ exports.listar = async (req, res) => {
       [usuarioId, profissional.upa_id]
     );
 
+    for (const a of acompanhamentos) {
+      const [historico] = await pool.execute(`SELECT i.*, DATE_FORMAT(i.data_encerramento,'%Y-%m-%d') AS data_encerramento, e.nome_completo AS profissional, (SELECT s.motivo FROM solicitacoes_pos_tratamento s WHERE s.id = i.solicitacao_encerramento_id AND s.acompanhamento_id = i.acompanhamento_id AND s.tipo = 'encerramento' AND s.status = 'atendida') AS motivo_paciente FROM interrupcoes_pos_tratamento i LEFT JOIN enfermeiros e ON e.id = i.enfermeiro_id WHERE i.acompanhamento_id = ? ORDER BY i.id DESC`, [a.id]);
+      a.interrupcoes = historico;
+    }
     res.set('Cache-Control', 'no-store');
 
     return res.json({
@@ -564,7 +576,55 @@ exports.criar = async (req, res) => {
         contexto.numeroAula = aulas[0].numero_aula;
       }
 
+      let agendamentoId = null;
+
+      if (body.agendamentoId != null) {
+        if (!posTratamento) {
+          falhar(400, 'Somente atendimentos de pós-tratamento podem ser vinculados a retornos.');
+        }
+
+        agendamentoId = validarId(body.agendamentoId, 'Agendamento');
+
+        const [agendamentos] = await db.execute(
+          `SELECT id, status,
+                  DATE_FORMAT(data_agendamento, '%Y-%m-%d') AS data_agendamento
+           FROM agendamentos_pos_tratamento
+           WHERE id = ? AND acompanhamento_id = ?
+           FOR UPDATE`,
+          [agendamentoId, acompanhamento.id]
+        );
+
+        if (!agendamentos.length) {
+          falhar(404, 'Agendamento não encontrado neste acompanhamento.');
+        }
+
+        const agendamento = agendamentos[0];
+
+        if (agendamento.status !== 'agendado') {
+          falhar(409, 'Este retorno não está mais disponível.');
+        }
+
+        if (agendamento.data_agendamento !== dados.data) {
+          falhar(400, 'A data do atendimento deve corresponder à data agendada.');
+        }
+      }
+
       const registroId = await inserirRegistro(db, contexto, dados);
+
+      if (agendamentoId !== null) {
+        const [resultado] = await db.execute(
+          `UPDATE agendamentos_pos_tratamento
+           SET status = 'realizado',
+               prontuario_registro_id = ?,
+               updated_at = NOW()
+           WHERE id = ? AND status = 'agendado'`,
+          [registroId, agendamentoId]
+        );
+
+        if (resultado.affectedRows !== 1) {
+          falhar(409, 'Não foi possível finalizar o retorno.');
+        }
+      }
 
       await notificarPaciente(db, usuarioId);
 
@@ -689,6 +749,8 @@ exports.listarMeuProntuario = async (req, res) => {
       `SELECT
          p.id,
          p.enfermeiro_nome,
+         DATE_FORMAT(p.created_at, '%Y-%m-%d') AS data_registro,
+         DATE_FORMAT(p.created_at, '%H:%i') AS horario_registro,
          p.acompanhamento_id,
          p.upa_nome,
          p.turma_horario,
@@ -714,6 +776,81 @@ exports.listarMeuProntuario = async (req, res) => {
        ORDER BY p.data_atendimento DESC, p.id DESC`,
       [usuarioId]
     );
+
+    const [agendamentos] = await pool.execute(
+      `SELECT
+         g.id,
+         g.acompanhamento_id,
+         g.prontuario_registro_id,
+         DATE_FORMAT(g.data_agendamento, '%Y-%m-%d') AS data_agendamento,
+         TIME_FORMAT(g.horario, '%H:%i') AS horario
+       FROM agendamentos_pos_tratamento g
+       INNER JOIN acompanhamentos a
+         ON a.id = g.acompanhamento_id
+       WHERE a.usuario_id = ?
+         AND g.status = 'realizado'
+         AND g.prontuario_registro_id IS NOT NULL`,
+      [usuarioId]
+    );
+
+    const registrosPorId = new Map(
+      registros.map(registro => [Number(registro.id), registro])
+    );
+
+    const agendamentosPorRegistro = new Map(
+      agendamentos.map(agendamento => [
+        Number(agendamento.prontuario_registro_id),
+        agendamento
+      ])
+    );
+
+    for (const registro of registros) {
+      let atual = registro;
+      let agendamento = null;
+      const visitados = new Set();
+
+      while (atual && !visitados.has(Number(atual.id))) {
+        visitados.add(Number(atual.id));
+
+        const vinculo = agendamentosPorRegistro.get(Number(atual.id));
+
+        if (
+          vinculo &&
+          Number(vinculo.acompanhamento_id) === Number(registro.acompanhamento_id)
+        ) {
+          agendamento = vinculo;
+          break;
+        }
+
+        atual = registrosPorId.get(Number(atual.registro_anterior_id));
+      }
+
+      let original = registro;
+      const anteriores = new Set();
+
+      while (
+        original.registro_anterior_id != null &&
+        !anteriores.has(Number(original.id))
+      ) {
+        anteriores.add(Number(original.id));
+
+        const anterior = registrosPorId.get(
+          Number(original.registro_anterior_id)
+        );
+
+        if (!anterior) break;
+
+        original = anterior;
+      }
+
+      registro.data_registro_original = original.data_registro;
+      registro.horario_registro_original = original.horario_registro;
+      registro.profissional_original = original.enfermeiro_nome;
+
+      registro.agendamento_id = agendamento?.id ?? null;
+      registro.data_agendamento = agendamento?.data_agendamento ?? null;
+      registro.horario_agendamento = agendamento?.horario ?? null;
+    }
 
     const vigentes = registros.filter(
       registro => Number(registro.possui_correcao) === 0

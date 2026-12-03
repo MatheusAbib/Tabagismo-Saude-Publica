@@ -795,8 +795,11 @@ class _Ilustracao extends StatelessWidget {
           Container(
             width: 54,
             height: 54,
-            decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
-            child: Icon(icone, color: Colors.white, size: 27),
+            decoration: BoxDecoration(
+              color: cor.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icone, color: cor, size: 27),
           ),
         ],
       ),

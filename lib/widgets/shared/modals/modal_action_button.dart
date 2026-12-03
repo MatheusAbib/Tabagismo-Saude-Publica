@@ -6,7 +6,7 @@ enum ModalButtonVariant { primary, secondary, success, danger, warning }
 
 class ModalActionButton extends StatelessWidget {
   final String label;
-  final IconData icon;
+  final IconData? icon;
   final VoidCallback? onPressed;
   final ModalButtonVariant variant;
   final bool loading;
@@ -15,7 +15,7 @@ class ModalActionButton extends StatelessWidget {
   const ModalActionButton({
     super.key,
     required this.label,
-    required this.icon,
+    this.icon,
     required this.onPressed,
     this.variant = ModalButtonVariant.primary,
     this.loading = false,
@@ -57,9 +57,9 @@ class ModalActionButton extends StatelessWidget {
               color: secondary ? _color : Colors.white,
             ),
           )
-        else
+        else if (icon != null)
           Icon(icon, size: 18),
-        const SizedBox(width: 8),
+        if (loading || icon != null) const SizedBox(width: 8),
         Flexible(child: Text(label, textAlign: TextAlign.center)),
       ],
     );

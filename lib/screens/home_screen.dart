@@ -3,6 +3,7 @@ import 'package:tabagismo_app/services/enrollment_service.dart';
 import 'package:tabagismo_app/services/sintoma_service.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:tabagismo_app/widgets/shared/solicitacoes_pos_tratamento_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/polling_service.dart';
@@ -925,7 +926,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _heroIcon(IconData icon, Color foreground, Color background) {
     final iconBackground = foreground == Colors.white
         ? background
-        : Color.alphaBlend(Colors.white.withValues(alpha: 0.18), foreground);
+        : foreground.withValues(alpha: 0.12);
 
     return Container(
       width: 36,
@@ -935,7 +936,7 @@ class _HomeScreenState extends State<HomeScreen> {
         color: iconBackground,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(icon, size: 20, color: Colors.white),
+      child: Icon(icon, size: 20, color: foreground),
     );
   }
 
@@ -1369,6 +1370,50 @@ class _HomeScreenState extends State<HomeScreen> {
             ? const Color(0xFFE1EDF6)
             : const Color(0xFFF2E2D7),
         accent: encerrado ? _heroBlue : _terra700,
+        extra:
+            !encerrado &&
+                int.tryParse(
+                      '${_heroFollowUp?['acompanhamento_id'] ?? _heroFollowUp?['id']}',
+                    ) !=
+                    null
+            ? FilledButton.icon(
+                icon: const Icon(Icons.restart_alt_rounded, size: 20),
+                label: const Text('Solicitar reabertura'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _terra700,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () async {
+                  final id = int.parse(
+                    '${_heroFollowUp?['acompanhamento_id'] ?? _heroFollowUp?['id']}',
+                  );
+                  await showDialog<void>(
+                    context: context,
+                    builder: (context) => Dialog(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 600),
+                        child: SingleChildScrollView(
+                          child: SolicitacoesPosTratamentoWidget(
+                            acompanhamentoId: id,
+                            interrompido: true,
+                            onAtualizar: _loadHeroEnrollment,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                  if (mounted) await _loadHeroEnrollment();
+                },
+              )
+            : null,
         onTap: _openMyCareRecords,
       );
     }

@@ -8,6 +8,7 @@ const upaRoutes = require('./routes/upaRoutes');
 const enrollmentRoutes = require('./routes/enrollmentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const enfermeiraRoutes = require('./routes/enfermeiraRoutes');
+const agendamentoPosTratamentoRoutes = require('./routes/agendamentoPosTratamentoRoutes');
 
 const app = express();
 
@@ -61,6 +62,7 @@ app.use('/api/upa', upaRoutes);
 app.use('/api/enrollment', enrollmentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/enfermeira', enfermeiraRoutes);
+app.use('/api/agendamentos-pos-tratamento', agendamentoPosTratamentoRoutes);
 
 app.get('/', (req, res) => {
   res.json({ message: 'API Tabagismo App' });

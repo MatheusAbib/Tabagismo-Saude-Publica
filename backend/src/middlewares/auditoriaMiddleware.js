@@ -20,6 +20,13 @@ const regras = {
     ['GET', '/auditoria', 'consultar_auditoria', 'auditoria', 'Consulta do histórico de auditoria']
   ],
   enfermeira: [
+    ['GET', '/solicitacoes', 'consultar_solicitacoes_pos', 'acompanhamento', 'Consulta de solicitações de pós-tratamento'],
+    ['POST', '/solicitacoes/:id/resolver', 'resolver_solicitacao_pos', 'solicitacao', 'Resolução de solicitação de pós-tratamento'],
+    ['GET', '/acompanhamentos/:acompanhamentoId/agendamentos', 'consultar_agendamentos', 'acompanhamento', 'Consulta de retornos'],
+    ['POST', '/acompanhamentos/:acompanhamentoId/agendamentos', 'criar_agendamento', 'agendamento', 'Agendamento de retorno'],
+    ['POST', '/agendamentos/:id/reagendar', 'reagendar_retorno', 'agendamento', 'Reagendamento de retorno'],
+    ['POST', '/agendamentos/:id/cancelar', 'cancelar_agendamento', 'agendamento', 'Cancelamento de retorno'],
+    ['POST', '/agendamentos/:id/falta', 'registrar_falta_retorno', 'agendamento', 'Registro de nao comparecimento'],
     ['GET', '/usuarios/:id', 'consultar_ficha', 'usuario', 'Consulta da ficha do paciente'],
     ['GET', '/acompanhamentos', 'consultar_acompanhamentos', 'acompanhamento', 'Consulta dos acompanhamentos assistenciais'],
     ['GET', '/acompanhamentos/contadores', 'consultar_indicadores_assistenciais', 'acompanhamento', 'Consulta dos indicadores assistenciais'],
@@ -132,6 +139,7 @@ function protegerEAuditar(area) {
       let entidadeId = auditoria.validarId(
         regra.parametros.id ??
         regra.parametros.usuarioId ??
+        regra.parametros.acompanhamentoId ??
         regra.parametros.matriculaId ??
         (regra.entidade === 'matricula' ? body.matriculaId : null)
       );

@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const { turmaDentroDoFuncionamento } = require('../services/turmaService');
 
 exports.getTurmasPorUPA = async (req, res) => {
   try {
@@ -63,18 +64,73 @@ exports.atualizarVagas = async (req, res) => {
 };
 
 exports.criarTurma = async (req, res) => {
+  const { upaId, diaSemana, horario, vagasTotais } = req.body;
+  const id = Number(upaId);
+  const vagas = Number(vagasTotais ?? 4);
+
+  if (!Number.isSafeInteger(id) || id <= 0 ||
+      !Number.isSafeInteger(vagas) || vagas <= 0) {
+    return res.status(400).json({ error: 'Dados da turma inválidos.' });
+  }
+
+  let connection;
+
   try {
-    const { upaId, diaSemana, horario, vagasTotais } = req.body;
-    
-    const [result] = await pool.execute(
-      'INSERT INTO turmas (upa_id, dia_semana, horario, vagas_totais) VALUES (?, ?, ?, ?)',
-      [upaId, diaSemana, horario, vagasTotais || 4]
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    const [upas] = await connection.execute(
+      'SELECT horario FROM upas WHERE id = ? FOR UPDATE',
+      [id]
     );
-    
-    res.status(201).json({ message: 'Turma criada com sucesso', id: result.insertId });
+
+    if (!upas.length) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Unidade não encontrada.' });
+    }
+
+    if (!turmaDentroDoFuncionamento(upas[0].horario, diaSemana, horario)) {
+      await connection.rollback();
+
+      return res.status(400).json({
+        error: 'Horário inválido ou fora do funcionamento da unidade.'
+      });
+    }
+
+    const [duplicadas] = await connection.execute(
+      'SELECT id FROM turmas WHERE upa_id = ? AND dia_semana = ? AND horario = ? FOR UPDATE',
+      [id, diaSemana, horario]
+    );
+
+    if (duplicadas.length) {
+      await connection.rollback();
+
+      return res.status(409).json({
+        error: 'Já existe uma turma neste horário.'
+      });
+    }
+
+    const [result] = await connection.execute(
+      'INSERT INTO turmas (upa_id, dia_semana, horario, vagas_totais) VALUES (?, ?, ?, ?)',
+      [id, diaSemana, horario, vagas]
+    );
+
+    await connection.commit();
+
+    return res.status(201).json({
+      message: 'Turma criada com sucesso',
+      id: result.insertId
+    });
   } catch (error) {
-    console.error('Falha na operação:', error.code || error.name);
-    res.status(500).json({ message: 'Erro ao criar turma' });
+    if (connection) await connection.rollback();
+
+    console.error('Erro ao criar turma:', error.code || error.name);
+
+    return res.status(500).json({
+      error: 'Não foi possível criar a turma.'
+    });
+  } finally {
+    if (connection) connection.release();
   }
 };
 
@@ -125,6 +181,22 @@ exports.atualizarTurma = async (req, res) => {
       return res.status(409).json({
         error: 'Não é possível alterar o horário de uma turma com registros vinculados.'
       });
+    }
+
+    if (mudouHorario) {
+      const [upas] = await connection.execute(
+        'SELECT horario FROM upas WHERE id = ? FOR UPDATE',
+        [turma.upa_id]
+      );
+
+      if (!upas.length ||
+          !turmaDentroDoFuncionamento(upas[0].horario, diaSemana, horario)) {
+        await connection.rollback();
+
+        return res.status(400).json({
+          error: 'Horário inválido ou fora do funcionamento da unidade.'
+        });
+      }
     }
 
     const [duplicadas] = await connection.execute(

@@ -3,6 +3,7 @@ import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_masked_text2/flutter_masked_text2.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/cep_service.dart';
@@ -198,7 +199,565 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     return valor.isEmpty ? 'Não informado' : valor;
   }
 
+  String _formatarFuncionamento(String funcionamento) {
+    if (funcionamento == '24 horas') {
+      return 'Domingo a Domingo: 24 horas';
+    }
+
+    if (funcionamento.contains(':') &&
+        RegExp(r'[A-Za-zÀ-ÿ]').hasMatch(funcionamento.split(':').first) &&
+        !RegExp(r'^\d').hasMatch(funcionamento)) {
+      return funcionamento;
+    }
+
+    return 'Dias não informados: $funcionamento';
+  }
+
+  bool _funcionamentoPersonalizado(String funcionamento) {
+    return funcionamento.startsWith('Personalizado: ');
+  }
+
+  Map<String, String> _lerFuncionamentoPersonalizado(String funcionamento) {
+    final resultado = <String, String>{};
+
+    if (!_funcionamentoPersonalizado(funcionamento)) {
+      return resultado;
+    }
+
+    for (final trecho in funcionamento.substring(15).split('; ')) {
+      final separador = trecho.indexOf(': ');
+
+      if (separador < 0) continue;
+
+      final dia = trecho.substring(0, separador);
+      final horario = trecho.substring(separador + 2);
+
+      if (_diasSemana.contains(dia)) {
+        resultado[dia] = horario;
+      }
+    }
+
+    return resultado;
+  }
+
+  int? _minutosFuncionamento(String valor) {
+    if (!RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(valor)) {
+      return null;
+    }
+
+    final partes = valor.split(':');
+
+    return int.parse(partes.first) * 60 + int.parse(partes.last);
+  }
+
+  String? _periodoFuncionamento(String funcionamento, String dia) {
+    if (funcionamento.isEmpty) return null;
+
+    if (_funcionamentoPersonalizado(funcionamento)) {
+      return _lerFuncionamentoPersonalizado(funcionamento)[dia];
+    }
+
+    if (!_getDiasPermitidos(funcionamento).contains(dia)) return null;
+
+    if (funcionamento.contains('24 horas')) return '24 horas';
+
+    final match = RegExp(
+      r'(\d{1,2})h\s*às\s*(\d{1,2})h',
+    ).firstMatch(funcionamento);
+
+    if (match == null) return null;
+
+    return '${match.group(1)!.padLeft(2, '0')}:00 - ${match.group(2)!.padLeft(2, '0')}:00';
+  }
+
+  bool _turmaDentroDoFuncionamento(
+    String funcionamento,
+    String dia,
+    String horario,
+  ) {
+    final turma = horario.split(' - ');
+
+    if (turma.length != 2) return false;
+
+    final inicio = _minutosFuncionamento(turma.first);
+    final fim = _minutosFuncionamento(turma.last);
+
+    if (inicio == null || fim == null || inicio >= fim) return false;
+
+    final periodo = _periodoFuncionamento(funcionamento, dia);
+
+    if (periodo == null) return false;
+    if (periodo == '24 horas') return true;
+
+    final limites = periodo.split(' - ');
+
+    if (limites.length != 2) return false;
+
+    final abertura = _minutosFuncionamento(limites.first);
+    final fechamento = _minutosFuncionamento(limites.last);
+
+    if (abertura == null || fechamento == null || abertura == fechamento)
+      return false;
+
+    if (fechamento < abertura) {
+      return inicio >= abertura;
+    }
+
+    return inicio >= abertura && fim <= fechamento;
+  }
+
+  Future<String?> _adicionarHorarioPersonalizado(
+    BuildContext context,
+    String funcionamento,
+    String dia,
+    List<String> existentes,
+  ) async {
+    final inicio = MaskedTextController(mask: '00:00');
+    final fim = MaskedTextController(mask: '00:00');
+
+    try {
+      return await showBlurDialog<String>(
+        context: context,
+        barrierDismissible: true,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, atualizar) {
+            final horario = '${inicio.text} - ${fim.text}';
+            final preenchido = inicio.text.length == 5 && fim.text.length == 5;
+            final duplicado = existentes.contains(horario);
+            final valido =
+                _turmaDentroDoFuncionamento(funcionamento, dia, horario) &&
+                !duplicado;
+
+            Widget campo(String titulo, MaskedTextController controller) {
+              return TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(4),
+                ],
+                onChanged: (_) => atualizar(() {}),
+                decoration: _decoration(
+                  titulo,
+                  Icons.schedule_outlined,
+                  hint: '00:00',
+                ),
+              );
+            }
+
+            return AppModal(
+              maxWidth: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ModalHeader(
+                    icon: Icons.schedule_outlined,
+                    title: 'Horário personalizado',
+                    subtitle: dia,
+                    onClose: () => Navigator.pop(dialogContext),
+                  ),
+                  Flexible(
+                    child: ModalBody(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: _accentSoft,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              'Funcionamento: ${_periodoFuncionamento(funcionamento, dia)}',
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
+                                color: _accent,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final primeiro = campo('Início', inicio);
+                              final segundo = campo('Término', fim);
+
+                              if (constraints.maxWidth < 300) {
+                                return Column(
+                                  children: [
+                                    primeiro,
+                                    const SizedBox(height: 12),
+                                    segundo,
+                                  ],
+                                );
+                              }
+
+                              return Row(
+                                children: [
+                                  Expanded(child: primeiro),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: segundo),
+                                ],
+                              );
+                            },
+                          ),
+                          if (preenchido && !valido) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              duplicado
+                                  ? 'Já existe uma turma neste horário.'
+                                  : 'Informe um intervalo válido dentro do funcionamento da unidade.',
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
+                                color: _danger,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1, color: _border),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ModalActionButton(
+                        label: 'Adicionar horário',
+                        icon: Icons.add_rounded,
+                        variant: ModalButtonVariant.primary,
+                        onPressed: valido
+                            ? () => Navigator.pop(dialogContext, horario)
+                            : null,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    } finally {
+      inicio.dispose();
+      fim.dispose();
+    }
+  }
+
+  Future<String?> _configurarFuncionamentoPersonalizado(
+    BuildContext context,
+    String funcionamento,
+  ) async {
+    final salvo = _lerFuncionamentoPersonalizado(funcionamento);
+
+    final ativos = <String>{...salvo.keys};
+
+    final integrais = <String>{
+      ...salvo.entries.where((e) => e.value == '24 horas').map((e) => e.key),
+    };
+
+    final aberturas = <String, MaskedTextController>{};
+    final fechamentos = <String, MaskedTextController>{};
+
+    for (final dia in _diasSemana) {
+      final periodo = salvo[dia]?.split(' - ');
+
+      aberturas[dia] = MaskedTextController(
+        mask: '00:00',
+        text: periodo?.length == 2 ? periodo!.first : '08:00',
+      );
+
+      fechamentos[dia] = MaskedTextController(
+        mask: '00:00',
+        text: periodo?.length == 2 ? periodo!.last : '18:00',
+      );
+    }
+
+    bool valido() {
+      return ativos.isNotEmpty &&
+          ativos.every((dia) {
+            if (integrais.contains(dia)) return true;
+
+            final inicio = _minutosFuncionamento(aberturas[dia]!.text);
+            final fim = _minutosFuncionamento(fechamentos[dia]!.text);
+
+            return inicio != null && fim != null && inicio != fim;
+          });
+    }
+
+    try {
+      return await showBlurDialog<String>(
+        context: context,
+        barrierDismissible: true,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, atualizar) {
+            Widget campoHorario(String label, MaskedTextController controller) {
+              return TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(4),
+                ],
+                onChanged: (_) => atualizar(() {}),
+                decoration:
+                    _decoration(
+                      label,
+                      Icons.schedule_outlined,
+                      hint: '00:00',
+                    ).copyWith(
+                      errorText: _minutosFuncionamento(controller.text) == null
+                          ? 'Horário inválido'
+                          : null,
+                    ),
+              );
+            }
+
+            return AppModal(
+              maxWidth: 620,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ModalHeader(
+                    icon: Icons.schedule_outlined,
+                    title: 'Funcionamento personalizado',
+                    subtitle: 'Configure cada dia individualmente.',
+                    onClose: () => Navigator.pop(dialogContext),
+                  ),
+                  Flexible(
+                    child: ModalBody(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final dia in _diasSemana)
+                            MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  atualizar(() {
+                                    if (ativos.contains(dia)) {
+                                      ativos.remove(dia);
+                                    } else {
+                                      ativos.add(dia);
+                                    }
+                                  });
+                                },
+                                child: Container(
+                                  width: double.infinity,
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: ativos.contains(dia)
+                                        ? const Color(0xFFF0F6FA)
+                                        : Colors.white,
+                                    border: Border.all(
+                                      color: ativos.contains(dia)
+                                          ? const Color(0xFFB5CFDF)
+                                          : _border,
+                                    ),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Checkbox(
+                                            value: ativos.contains(dia),
+                                            activeColor: _accent,
+                                            onChanged: (valor) {
+                                              atualizar(() {
+                                                if (valor == true) {
+                                                  ativos.add(dia);
+                                                } else {
+                                                  ativos.remove(dia);
+                                                }
+                                              });
+                                            },
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              dia,
+                                              style: TextStyle(
+                                                fontFamily: 'Inter',
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                color: ativos.contains(dia)
+                                                    ? _accent
+                                                    : _primary,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          if (ativos.contains(dia))
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Checkbox(
+                                                  value: integrais.contains(
+                                                    dia,
+                                                  ),
+                                                  activeColor: _accent,
+                                                  onChanged: (valor) {
+                                                    atualizar(() {
+                                                      if (valor == true) {
+                                                        integrais.add(dia);
+                                                      } else {
+                                                        integrais.remove(dia);
+                                                      }
+                                                    });
+                                                  },
+                                                ),
+                                                const Text(
+                                                  '24 horas',
+                                                  style: TextStyle(
+                                                    fontFamily: 'Inter',
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ],
+                                            )
+                                          else
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 6,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFF2EFE7),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                              child: const Text(
+                                                'Fechado',
+                                                style: TextStyle(
+                                                  fontFamily: 'Inter',
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w500,
+                                                  color: _secondary,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      if (ativos.contains(dia) &&
+                                          !integrais.contains(dia)) ...[
+                                        const SizedBox(height: 10),
+                                        LayoutBuilder(
+                                          builder: (context, constraints) {
+                                            final abertura = campoHorario(
+                                              'Abertura',
+                                              aberturas[dia]!,
+                                            );
+
+                                            final fechamento = campoHorario(
+                                              'Fechamento',
+                                              fechamentos[dia]!,
+                                            );
+
+                                            if (constraints.maxWidth < 360) {
+                                              return Column(
+                                                children: [
+                                                  abertura,
+                                                  const SizedBox(height: 10),
+                                                  fechamento,
+                                                ],
+                                              );
+                                            }
+
+                                            return Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Expanded(child: abertura),
+                                                const SizedBox(width: 10),
+                                                Expanded(child: fechamento),
+                                              ],
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: valido()
+                            ? () {
+                                final periodos = _diasSemana
+                                    .where(ativos.contains)
+                                    .map((dia) {
+                                      final periodo = integrais.contains(dia)
+                                          ? '24 horas'
+                                          : '${aberturas[dia]!.text} - ${fechamentos[dia]!.text}';
+
+                                      return '$dia: $periodo';
+                                    })
+                                    .join('; ');
+
+                                Navigator.pop(
+                                  dialogContext,
+                                  'Personalizado: $periodos',
+                                );
+                              }
+                            : null,
+                        icon: const Icon(Icons.check),
+                        label: const Text('Aplicar funcionamento'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _accent,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          minimumSize: const Size(0, 46),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    } finally {
+      for (final controller in aberturas.values) {
+        controller.dispose();
+      }
+
+      for (final controller in fechamentos.values) {
+        controller.dispose();
+      }
+    }
+  }
+
   List<String> _getDiasPermitidos(String funcionamento) {
+    if (_funcionamentoPersonalizado(funcionamento)) {
+      return _lerFuncionamentoPersonalizado(funcionamento).keys.toList();
+    }
+
     if (funcionamento.contains('Segunda a Sexta')) {
       return _diasSemana.take(5).toList();
     }
@@ -879,7 +1438,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
 
     final turmasFuture = AuthService().getTurmasPorUPA(upa['id']);
 
-    await showBlurDialog<void>(
+    final editar = await showBlurDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AppModal(
@@ -931,11 +1490,100 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                 'Telefone',
                                 _formatarTelefone(upa['telefone']),
                               ),
-                              _detalheLinha(
-                                'Funcionamento',
-                                _texto(upa['horario']),
-                                ultimo: true,
+                              const Divider(height: 24, color: _border),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.schedule_outlined,
+                                    size: 17,
+                                    color: _accent,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Text(
+                                    'Funcionamento',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: _primary,
+                                    ),
+                                  ),
+                                ],
                               ),
+                              const SizedBox(height: 12),
+                              if (_funcionamentoPersonalizado(
+                                _texto(upa['horario']),
+                              ))
+                                for (final dia in _diasSemana)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        border: Border.all(color: _border),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              dia,
+                                              style: const TextStyle(
+                                                fontFamily: 'Inter',
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w500,
+                                                color: _primary,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            _lerFuncionamentoPersonalizado(
+                                                  _texto(upa['horario']),
+                                                )[dia] ??
+                                                'Fechado',
+                                            style: TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color:
+                                                  _lerFuncionamentoPersonalizado(
+                                                    _texto(upa['horario']),
+                                                  ).containsKey(dia)
+                                                  ? _accent
+                                                  : _secondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                              else
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    border: Border.all(color: _border),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    _formatarFuncionamento(
+                                      _texto(upa['horario']),
+                                    ),
+                                    style: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: _accent,
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -1001,6 +1649,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                             }
 
                             return Container(
+                              width: double.infinity,
                               padding: const EdgeInsets.all(13),
                               decoration: BoxDecoration(
                                 color: _background,
@@ -1008,6 +1657,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                 border: Border.all(color: _border),
                               ),
                               child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: agrupadas.entries.map((entry) {
                                   return Padding(
                                     padding: const EdgeInsets.symmetric(
@@ -1017,14 +1667,34 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text(
-                                          entry.key,
-                                          style: const TextStyle(
-                                            fontFamily: 'Inter',
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: _primary,
-                                          ),
+                                        Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.calendar_today_outlined,
+                                              size: 15,
+                                              color: _accent,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                entry.key,
+                                                style: const TextStyle(
+                                                  fontFamily: 'Inter',
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: _primary,
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              '${entry.value.length} ${entry.value.length == 1 ? 'turma' : 'turmas'}',
+                                              style: const TextStyle(
+                                                fontFamily: 'Inter',
+                                                fontSize: 11,
+                                                color: _secondary,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                         const SizedBox(height: 8),
                                         Wrap(
@@ -1038,6 +1708,11 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                             );
                                           }).toList(),
                                         ),
+                                        if (entry.key != agrupadas.keys.last)
+                                          const Divider(
+                                            height: 24,
+                                            color: _border,
+                                          ),
                                       ],
                                     ),
                                   );
@@ -1132,16 +1807,17 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                     ),
                   ),
                 ),
+
                 const Divider(height: 1, color: _border),
                 Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(18),
                   child: SizedBox(
                     width: double.infinity,
                     child: ModalActionButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      label: 'Fechar',
-                      icon: Icons.close,
-                      variant: ModalButtonVariant.secondary,
+                      label: 'Editar unidade',
+                      icon: Icons.edit_outlined,
+                      variant: ModalButtonVariant.primary,
+                      onPressed: () => Navigator.pop(dialogContext, true),
                     ),
                   ),
                 ),
@@ -1151,6 +1827,10 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
         );
       },
     );
+
+    if (editar == true && mounted) {
+      await _abrirModalUPA(upa: upa);
+    }
   }
 
   Widget _detalheLinha(String titulo, String valor, {bool ultimo = false}) {
@@ -1193,6 +1873,7 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     required bool selecionado,
     required VoidCallback? onTap,
     bool permitido = true,
+    bool bloqueado = false,
   }) {
     final cor = !permitido
         ? _secondary
@@ -1220,7 +1901,11 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (selecionado && permitido) ...[
-              const Icon(Icons.check_rounded, size: 13, color: _accent),
+              Icon(
+                bloqueado ? Icons.lock_outline : Icons.check_rounded,
+                size: 13,
+                color: _accent,
+              ),
               const SizedBox(width: 5),
             ],
             Text(
@@ -1284,11 +1969,17 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
 
     String? horarioSelecionado = upa?['horario']?.toString();
 
-    if (horarioSelecionado != null &&
-        horarioSelecionado.isNotEmpty &&
-        !_horariosPadrao.contains(horarioSelecionado)) {
+    if (horarioSelecionado?.trim().isEmpty ?? true) {
       horarioSelecionado = null;
     }
+
+    final opcoesFuncionamento = <String>{
+      ..._horariosPadrao,
+      if (horarioSelecionado != null &&
+          !_funcionamentoPersonalizado(horarioSelecionado!))
+        horarioSelecionado!,
+      'Personalizado',
+    }.toList();
 
     List<Map<String, dynamic>> turmasSelecionadas = [];
 
@@ -1318,6 +2009,13 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     final cidadeOriginal = cidadeController.text.trim();
     final telefoneOriginal = _numeros(telefoneController.text);
     final horarioOriginal = horarioSelecionado;
+
+    final horariosBloqueados = turmasSelecionadas
+        .where((t) => _toInt(t['vagas_ocupadas']) > 0)
+        .map((t) => '${t['dia_semana']}|${t['horario']}')
+        .toSet();
+
+    final funcionamentoBloqueado = editando && horariosBloqueados.isNotEmpty;
 
     final turmasOriginais = turmasSelecionadas
         .map((t) => '${t['dia_semana']}|${t['horario']}|${t['vagas_totais']}')
@@ -1467,11 +2165,34 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
               }
             }
 
-            final diasPermitidos = _getDiasPermitidos(horarioSelecionado ?? '');
+            final funcionamento = horarioSelecionado ?? '';
+            final personalizado = _funcionamentoPersonalizado(funcionamento);
+            final diasPermitidos = _getDiasPermitidos(funcionamento);
 
-            final horariosPermitidos = _getHorariosPermitidos(
-              horarioSelecionado ?? '',
-            );
+            List<String> horariosVisiveis(String dia) {
+              final horarios = <String>{
+                ..._horariosTurmas.where(
+                  (horario) =>
+                      !personalizado ||
+                      _turmaDentroDoFuncionamento(funcionamento, dia, horario),
+                ),
+                ...turmasSelecionadas
+                    .where((t) => t['dia_semana'] == dia)
+                    .map((t) => t['horario'].toString()),
+              }.toList()..sort();
+
+              return horarios;
+            }
+
+            final diasVisiveis = personalizado
+                ? _diasSemana
+                      .where(
+                        (dia) =>
+                            diasPermitidos.contains(dia) ||
+                            horariosVisiveis(dia).isNotEmpty,
+                      )
+                      .toList()
+                : _diasSemana;
 
             final podeSalvar =
                 formularioValido() &&
@@ -1640,17 +2361,24 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                             ),
                             const SizedBox(height: 14),
                             DropdownButtonFormField<String>(
-                              value: horarioSelecionado,
+                              value:
+                                  _funcionamentoPersonalizado(
+                                    horarioSelecionado ?? '',
+                                  )
+                                  ? 'Personalizado'
+                                  : horarioSelecionado,
                               isExpanded: true,
                               decoration: _decoration(
                                 'Funcionamento',
                                 Icons.schedule_outlined,
                               ),
-                              items: _horariosPadrao.map((horario) {
+                              items: opcoesFuncionamento.map((horario) {
                                 return DropdownMenuItem(
                                   value: horario,
                                   child: Text(
-                                    horario,
+                                    horario == 'Personalizado'
+                                        ? horario
+                                        : _formatarFuncionamento(horario),
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontFamily: 'Inter',
@@ -1660,181 +2388,486 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                                   ),
                                 );
                               }).toList(),
-                              onChanged: carregando
+                              onChanged: carregando || funcionamentoBloqueado
                                   ? null
-                                  : (value) {
+                                  : (value) async {
+                                      String? novo = value;
+
+                                      if (value == 'Personalizado') {
+                                        novo =
+                                            await _configurarFuncionamentoPersonalizado(
+                                              dialogContext,
+                                              horarioSelecionado ?? '',
+                                            );
+
+                                        if (novo == null ||
+                                            !dialogContext.mounted)
+                                          return;
+                                      }
+
                                       atualizarModal(() {
-                                        horarioSelecionado = value;
+                                        horarioSelecionado = novo;
+
+                                        turmasSelecionadas.removeWhere(
+                                          (t) =>
+                                              !horariosBloqueados.contains(
+                                                '${t['dia_semana']}|${t['horario']}',
+                                              ) &&
+                                              !_turmaDentroDoFuncionamento(
+                                                novo ?? '',
+                                                t['dia_semana'].toString(),
+                                                t['horario'].toString(),
+                                              ),
+                                        );
                                       });
                                     },
                             ),
-                            const SizedBox(height: 24),
-                            _tituloSecao(
-                              'Turmas disponíveis para matrícula',
-                              descricao:
-                                  'Selecione os dias e horários oferecidos pela unidade.',
-                            ),
-                            const SizedBox(height: 14),
-                            Container(
-                              padding: const EdgeInsets.all(13),
-                              decoration: BoxDecoration(
-                                color: _background,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: _border),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  for (final dia in _diasSemana) ...[
-                                    Builder(
-                                      builder: (context) {
-                                        final permitido = diasPermitidos
-                                            .contains(dia);
-
-                                        final quantidade = turmasSelecionadas
-                                            .where(
-                                              (t) => t['dia_semana'] == dia,
-                                            )
-                                            .length;
-
-                                        return Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 10,
+                            if (_funcionamentoPersonalizado(
+                              horarioSelecionado ?? '',
+                            )) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  border: Border.all(color: _border),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (final periodo
+                                        in _lerFuncionamentoPersonalizado(
+                                          horarioSelecionado!,
+                                        ).entries) ...[
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 10,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.calendar_today_outlined,
+                                              size: 15,
+                                              color: _accent,
+                                            ),
+                                            const SizedBox(width: 9),
+                                            Expanded(
+                                              child: Text(
+                                                periodo.key,
+                                                style: const TextStyle(
+                                                  fontFamily: 'Inter',
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w500,
+                                                  color: _primary,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 7,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: _accentSoft,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                periodo.value,
+                                                style: const TextStyle(
+                                                  fontFamily: 'Inter',
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: _accent,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const Divider(height: 1, color: _border),
+                                    ],
+                                    const SizedBox(height: 12),
+                                    if (!funcionamentoBloqueado)
+                                      OutlinedButton.icon(
+                                        style: OutlinedButton.styleFrom(
+                                          minimumSize: const Size(
+                                            double.infinity,
+                                            42,
                                           ),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Row(
-                                                children: [
-                                                  Icon(
-                                                    permitido
-                                                        ? Icons
-                                                              .calendar_today_outlined
-                                                        : Icons.block_outlined,
-                                                    size: 15,
-                                                    color: permitido
-                                                        ? _accent
-                                                        : _secondary,
-                                                  ),
-                                                  const SizedBox(width: 8),
-                                                  Expanded(
-                                                    child: Text(
-                                                      dia,
-                                                      style: TextStyle(
-                                                        fontFamily: 'Inter',
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color: permitido
-                                                            ? _primary
-                                                            : _secondary,
-                                                      ),
+                                          foregroundColor: _accent,
+                                          side: const BorderSide(
+                                            color: _border,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                        ),
+                                        onPressed: carregando
+                                            ? null
+                                            : () async {
+                                                final novo =
+                                                    await _configurarFuncionamentoPersonalizado(
+                                                      dialogContext,
+                                                      horarioSelecionado!,
+                                                    );
+
+                                                if (novo == null ||
+                                                    !dialogContext.mounted)
+                                                  return;
+
+                                                atualizarModal(() {
+                                                  horarioSelecionado = novo;
+
+                                                  turmasSelecionadas.removeWhere(
+                                                    (t) =>
+                                                        !horariosBloqueados
+                                                            .contains(
+                                                              '${t['dia_semana']}|${t['horario']}',
+                                                            ) &&
+                                                        !_turmaDentroDoFuncionamento(
+                                                          novo,
+                                                          t['dia_semana']
+                                                              .toString(),
+                                                          t['horario']
+                                                              .toString(),
+                                                        ),
+                                                  );
+                                                });
+                                              },
+                                        icon: const Icon(Icons.edit_outlined),
+                                        label: const Text(
+                                          'Editar funcionamento',
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            if (funcionamentoBloqueado) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF5E5),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: const Color(0xFFE8D4AD),
+                                  ),
+                                ),
+                                child: const Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.lock_outline,
+                                      size: 18,
+                                      color: Color(0xFFB87935),
+                                    ),
+                                    SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        'O funcionamento está bloqueado porque existem turmas com pacientes matriculados. Os horários das turmas vazias continuam editáveis.',
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 12,
+                                          height: 1.5,
+                                          color: Color(0xFF94652D),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            if (funcionamento.trim().isNotEmpty) ...[
+                              const SizedBox(height: 24),
+                              _tituloSecao(
+                                'Turmas disponíveis para matrícula',
+                                descricao:
+                                    'Selecione os dias e horários oferecidos pela unidade.',
+                              ),
+                              const SizedBox(height: 14),
+                              Container(
+                                padding: const EdgeInsets.all(13),
+                                decoration: BoxDecoration(
+                                  color: _background,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: _border),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (final dia in diasVisiveis) ...[
+                                      Builder(
+                                        builder: (context) {
+                                          final permitido = diasPermitidos
+                                              .contains(dia);
+
+                                          final quantidade = turmasSelecionadas
+                                              .where(
+                                                (t) => t['dia_semana'] == dia,
+                                              )
+                                              .length;
+
+                                          return Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 10,
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Icon(
+                                                      permitido
+                                                          ? Icons
+                                                                .calendar_today_outlined
+                                                          : Icons
+                                                                .block_outlined,
+                                                      size: 15,
+                                                      color: permitido
+                                                          ? _accent
+                                                          : _secondary,
                                                     ),
-                                                  ),
-                                                  if (quantidade > 0)
-                                                    Container(
-                                                      padding:
-                                                          const EdgeInsets.symmetric(
-                                                            horizontal: 8,
-                                                            vertical: 4,
-                                                          ),
-                                                      decoration: BoxDecoration(
-                                                        color: _accentSoft,
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              7,
-                                                            ),
-                                                      ),
+                                                    const SizedBox(width: 8),
+                                                    Expanded(
                                                       child: Text(
-                                                        '$quantidade',
-                                                        style: const TextStyle(
+                                                        dia,
+                                                        style: TextStyle(
                                                           fontFamily: 'Inter',
-                                                          fontSize: 10,
+                                                          fontSize: 12,
                                                           fontWeight:
                                                               FontWeight.w600,
-                                                          color: _accent,
+                                                          color: permitido
+                                                              ? _primary
+                                                              : _secondary,
                                                         ),
                                                       ),
                                                     ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 10),
-                                              Wrap(
-                                                spacing: 7,
-                                                runSpacing: 7,
-                                                children: _horariosTurmas.map((
-                                                  horario,
-                                                ) {
-                                                  final habilitado =
-                                                      permitido &&
-                                                      horariosPermitidos
-                                                          .contains(horario);
+                                                    if (quantidade > 0)
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets.symmetric(
+                                                              horizontal: 8,
+                                                              vertical: 4,
+                                                            ),
+                                                        decoration: BoxDecoration(
+                                                          color: _accentSoft,
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                7,
+                                                              ),
+                                                        ),
+                                                        child: Text(
+                                                          '$quantidade',
+                                                          style:
+                                                              const TextStyle(
+                                                                fontFamily:
+                                                                    'Inter',
+                                                                fontSize: 10,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                                color: _accent,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 10),
+                                                Wrap(
+                                                  spacing: 7,
+                                                  runSpacing: 7,
+                                                  children: [
+                                                    ...horariosVisiveis(
+                                                      dia,
+                                                    ).map((horario) {
+                                                      final habilitado =
+                                                          _turmaDentroDoFuncionamento(
+                                                            horarioSelecionado ??
+                                                                '',
+                                                            dia,
+                                                            horario,
+                                                          );
 
-                                                  final selecionado =
-                                                      turmasSelecionadas.any(
-                                                        (t) =>
-                                                            t['dia_semana'] ==
-                                                                dia &&
-                                                            t['horario'] ==
-                                                                horario,
-                                                      );
+                                                      final selecionado =
+                                                          turmasSelecionadas.any(
+                                                            (t) =>
+                                                                t['dia_semana'] ==
+                                                                    dia &&
+                                                                t['horario'] ==
+                                                                    horario,
+                                                          );
 
-                                                  return _horarioChip(
-                                                    horario,
-                                                    selecionado: selecionado,
-                                                    permitido: habilitado,
-                                                    onTap:
-                                                        carregando ||
-                                                            !habilitado
-                                                        ? null
-                                                        : () {
-                                                            atualizarModal(() {
-                                                              if (selecionado) {
-                                                                turmasSelecionadas.removeWhere(
-                                                                  (t) =>
-                                                                      t['dia_semana'] ==
-                                                                          dia &&
-                                                                      t['horario'] ==
+                                                      final bloqueado =
+                                                          horariosBloqueados
+                                                              .contains(
+                                                                '$dia|$horario',
+                                                              );
+
+                                                      return _horarioChip(
+                                                        horario,
+                                                        selecionado:
+                                                            selecionado,
+                                                        permitido:
+                                                            habilitado ||
+                                                            bloqueado ||
+                                                            selecionado,
+                                                        bloqueado: bloqueado,
+                                                        onTap:
+                                                            carregando ||
+                                                                bloqueado ||
+                                                                (!habilitado &&
+                                                                    !selecionado)
+                                                            ? null
+                                                            : () {
+                                                                atualizarModal(() {
+                                                                  if (selecionado) {
+                                                                    turmasSelecionadas.removeWhere(
+                                                                      (t) =>
+                                                                          t['dia_semana'] ==
+                                                                              dia &&
+                                                                          t['horario'] ==
+                                                                              horario,
+                                                                    );
+                                                                  } else {
+                                                                    turmasSelecionadas.add({
+                                                                      'dia_semana':
+                                                                          dia,
+                                                                      'horario':
                                                                           horario,
-                                                                );
-                                                              } else {
-                                                                turmasSelecionadas.add({
-                                                                  'dia_semana':
-                                                                      dia,
-                                                                  'horario':
-                                                                      horario,
-                                                                  'vagas_totais':
-                                                                      4,
-                                                                  'vagas_ocupadas':
-                                                                      0,
+                                                                      'vagas_totais':
+                                                                          4,
+                                                                      'vagas_ocupadas':
+                                                                          0,
+                                                                    });
+                                                                  }
                                                                 });
-                                                              }
-                                                            });
-                                                          },
-                                                  );
-                                                }).toList(),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                    if (dia != _diasSemana.last)
-                                      const Divider(height: 1, color: _border),
+                                                              },
+                                                      );
+                                                    }),
+                                                    if (_periodoFuncionamento(
+                                                          funcionamento,
+                                                          dia,
+                                                        ) !=
+                                                        null)
+                                                      OutlinedButton.icon(
+                                                        onPressed: carregando
+                                                            ? null
+                                                            : () async {
+                                                                final horario = await _adicionarHorarioPersonalizado(
+                                                                  dialogContext,
+                                                                  funcionamento,
+                                                                  dia,
+                                                                  turmasSelecionadas
+                                                                      .where(
+                                                                        (t) =>
+                                                                            t['dia_semana'] ==
+                                                                            dia,
+                                                                      )
+                                                                      .map(
+                                                                        (
+                                                                          t,
+                                                                        ) => t['horario']
+                                                                            .toString(),
+                                                                      )
+                                                                      .toList(),
+                                                                );
+
+                                                                if (horario ==
+                                                                        null ||
+                                                                    !dialogContext
+                                                                        .mounted)
+                                                                  return;
+
+                                                                atualizarModal(() {
+                                                                  turmasSelecionadas.add({
+                                                                    'dia_semana':
+                                                                        dia,
+                                                                    'horario':
+                                                                        horario,
+                                                                    'vagas_totais':
+                                                                        4,
+                                                                    'vagas_ocupadas':
+                                                                        0,
+                                                                  });
+                                                                });
+                                                              },
+                                                        icon: const Icon(
+                                                          Icons.add_rounded,
+                                                          size: 14,
+                                                        ),
+                                                        label: const Text(
+                                                          'Personalizado',
+                                                        ),
+                                                        style: OutlinedButton.styleFrom(
+                                                          foregroundColor:
+                                                              _accent,
+                                                          side:
+                                                              const BorderSide(
+                                                                color: _accent,
+                                                              ),
+                                                          minimumSize:
+                                                              const Size(0, 32),
+                                                          padding:
+                                                              const EdgeInsets.symmetric(
+                                                                horizontal: 10,
+                                                                vertical: 8,
+                                                              ),
+                                                          tapTargetSize:
+                                                              MaterialTapTargetSize
+                                                                  .shrinkWrap,
+                                                          shape: RoundedRectangleBorder(
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  8,
+                                                                ),
+                                                          ),
+                                                          textStyle:
+                                                              const TextStyle(
+                                                                fontFamily:
+                                                                    'Inter',
+                                                                fontSize: 10,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w500,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      if (dia != diasVisiveis.last)
+                                        const Divider(
+                                          height: 1,
+                                          color: _border,
+                                        ),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              '${turmasSelecionadas.length} horários selecionados',
-                              style: const TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 11,
-                                color: _secondary,
+                              const SizedBox(height: 10),
+                              Text(
+                                '${turmasSelecionadas.length} horários selecionados',
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  color: _secondary,
+                                ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       ),

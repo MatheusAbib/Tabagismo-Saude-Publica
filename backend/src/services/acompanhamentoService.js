@@ -107,7 +107,9 @@ const finalizar = async (
   upaId,
   enfermeiroId,
   status,
-  motivo
+  motivo,
+  origem = 'enfermeira',
+  solicitacaoEncerramentoId = null
 ) => {
   if (!['encerrado', 'interrompido'].includes(status)) {
     throw new Error('Situação de encerramento inválida.');
@@ -123,16 +125,63 @@ const finalizar = async (
          data_encerramento = CURDATE(),
          enfermeiro_encerramento_id = ?,
          motivo_encerramento = ?,
+         origem_interrupcao = ?,
+         solicitacao_encerramento_id = ?,
          updated_at = NOW()
      WHERE id = ?
        AND upa_id = ?
        AND status = 'pos_tratamento'`,
-    [status, enfermeiroId, motivo.trim(), acompanhamentoId, upaId]
+    [status, enfermeiroId, motivo.trim(), status === 'interrompido' ? origem : null, solicitacaoEncerramentoId, acompanhamentoId, upaId]
   );
 
   if (resultado.affectedRows !== 1) {
     throw new Error('Acompanhamento indisponível para encerramento.');
   }
+
+  const [profissionais] = await connection.execute(
+    'SELECT nome_completo FROM enfermeiros WHERE id = ?',
+    [enfermeiroId]
+  );
+
+  await connection.execute(
+    `UPDATE agendamentos_pos_tratamento
+     SET status = 'cancelado',
+         motivo_cancelamento = ?,
+         cancelado_por_tipo = 'enfermeira',
+         cancelado_por_id = ?,
+         cancelado_por_nome = ?,
+         data_cancelamento = NOW(),
+         updated_at = NOW()
+     WHERE acompanhamento_id = ?
+       AND status = 'agendado'`,
+    [
+      'Cancelamento automático devido à finalização do acompanhamento.',
+      enfermeiroId,
+      profissionais[0]?.nome_completo || null,
+      acompanhamentoId
+    ]
+  );
+
+  await connection.execute(
+    `UPDATE solicitacoes_pos_tratamento
+     SET status = CASE
+           WHEN tipo = 'encerramento' AND ? = 'paciente' THEN 'atendida'
+           ELSE 'cancelada'
+         END,
+         enfermeiro_id = ?,
+         enfermeiro_nome = ?,
+         justificativa_resolucao = ?,
+         data_resolucao = NOW(),
+         updated_at = NOW()
+     WHERE acompanhamento_id = ? AND status = 'pendente'`,
+    [
+      origem,
+      enfermeiroId,
+      profissionais[0]?.nome_completo || null,
+      motivo.trim(),
+      acompanhamentoId
+    ]
+  );
 
   return acompanhamentoId;
 };

@@ -84,10 +84,10 @@ class IndicadoresAssistenciaisWidget extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: _accent,
+                  color: _accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(icon, color: Colors.white, size: 21),
+                child: Icon(icon, color: _accent, size: 21),
               ),
               const SizedBox(width: 12),
               Expanded(

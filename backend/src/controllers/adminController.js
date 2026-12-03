@@ -240,23 +240,64 @@ exports.criarUPA = async (req, res) => {
 };
 
 exports.atualizarUPA = async (req, res) => {
+  const id = Number(req.params.id);
+  const { nome, endereco, cidade, telefone, horario } = req.body;
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Unidade inválida.' });
+  }
+
+  let connection;
+
   try {
-    const { id } = req.params;
-    const { nome, endereco, cidade, telefone, horario } = req.body;
-    
-    const [result] = await pool.execute(
-      'UPDATE upas SET nome = ?, endereco = ?, cidade = ?, telefone = ?, horario = ? WHERE id = ?',
-      [nome, endereco, cidade, telefone, horario, id]
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    const [upas] = await connection.execute(
+      'SELECT id, horario FROM upas WHERE id = ? FOR UPDATE',
+      [id]
     );
-    
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'UPA não encontrada' });
+
+    if (!upas.length) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'UPA não encontrada.' });
     }
-    
-    res.json({ message: 'UPA atualizada com sucesso' });
+
+    const [turmas] = await connection.execute(
+      'SELECT id FROM turmas WHERE upa_id = ? AND vagas_ocupadas > 0 FOR UPDATE',
+      [id]
+    );
+
+    const novoHorario = horario === undefined
+      ? upas[0].horario
+      : horario || null;
+
+    if (turmas.length && novoHorario !== upas[0].horario) {
+      await connection.rollback();
+
+      return res.status(409).json({
+        error: 'Não é possível alterar o funcionamento de uma unidade com pacientes matriculados em turmas.'
+      });
+    }
+
+    await connection.execute(
+      'UPDATE upas SET nome = ?, endereco = ?, cidade = ?, telefone = ?, horario = ? WHERE id = ?',
+      [nome, endereco, cidade, telefone, novoHorario, id]
+    );
+
+    await connection.commit();
+
+    return res.json({ message: 'UPA atualizada com sucesso.' });
   } catch (error) {
+    if (connection) await connection.rollback();
+
     console.error('Erro ao atualizar UPA:', error.code || error.name);
-    res.status(500).json({ error: 'Não foi possível processar a solicitação.' });
+
+    return res.status(500).json({
+      error: 'Não foi possível atualizar a unidade.'
+    });
+  } finally {
+    if (connection) connection.release();
   }
 };
 
@@ -344,14 +385,50 @@ exports.getEnfermeiras = async (req, res) => {
   }
 };
 
+const normalizarCpfEnfermeira = valor => {
+  if (typeof valor !== 'string') return null;
+
+  const texto = valor.trim();
+
+  if (!/^(\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(texto)) {
+    return null;
+  }
+
+  const cpf = texto.replace(/\D/g, '');
+
+  if (/^(\d)\1{10}$/.test(cpf)) return null;
+
+  const digitos = cpf.split('').map(Number);
+
+  for (let tamanho = 9; tamanho <= 10; tamanho++) {
+    let soma = 0;
+
+    for (let i = 0; i < tamanho; i++) {
+      soma += digitos[i] * (tamanho + 1 - i);
+    }
+
+    const resto = soma % 11;
+    const verificador = resto < 2 ? 0 : 11 - resto;
+
+    if (digitos[tamanho] !== verificador) return null;
+  }
+
+  return cpf;
+};
+
 exports.criarEnfermeira = async (req, res) => {
   try {
-    const { nomeCompleto, email, senha, telefone, cpf, upaId } = req.body;
+    const { nomeCompleto, email, senha, telefone, cpf: cpfRecebido, upaId } = req.body;
+    const cpf = normalizarCpfEnfermeira(cpfRecebido);
+
+    if (!cpf) {
+      return res.status(400).json({ error: 'CPF inválido' });
+    }
     
     
     if (cpf) {
       const [existing] = await pool.execute(
-        'SELECT id FROM enfermeiros WHERE cpf = ?',
+        "SELECT id FROM enfermeiros WHERE REPLACE(REPLACE(TRIM(cpf), '.', ''), '-', '') = ?",
         [cpf]
       );
       if (existing.length > 0) {
@@ -384,11 +461,16 @@ exports.criarEnfermeira = async (req, res) => {
 exports.atualizarEnfermeira = async (req, res) => {
   try {
     const { id } = req.params;
-    const { nomeCompleto, email, telefone, cpf, upaId } = req.body;
+    const { nomeCompleto, email, telefone, cpf: cpfRecebido, upaId } = req.body;
+    const cpf = normalizarCpfEnfermeira(cpfRecebido);
+
+    if (!cpf) {
+      return res.status(400).json({ error: 'CPF inválido' });
+    }
     
     if (cpf) {
       const [existing] = await pool.execute(
-        'SELECT id FROM enfermeiros WHERE cpf = ? AND id != ?',
+        "SELECT id FROM enfermeiros WHERE REPLACE(REPLACE(TRIM(cpf), '.', ''), '-', '') = ? AND id != ?",
         [cpf, id]
       );
       if (existing.length > 0) {

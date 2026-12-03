@@ -116,7 +116,6 @@ exports.createEnrollment = async (req, res) => {
     }
 
     if (
-      !perfil.data_fagerstrom ||
       perfil.score_fagestrom === null ||
       Number(perfil.score_fagestrom) !== scoreFagestrom
     ) {

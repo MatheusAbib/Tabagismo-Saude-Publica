@@ -1497,11 +1497,7 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
       if (!mounted) return;
 
       setState(() {
-        _scoreFagestrom =
-            userData['dataFagerstrom'] != null &&
-                score != null &&
-                score >= 0 &&
-                score <= 10
+        _scoreFagestrom = score != null && score >= 0 && score <= 10
             ? score
             : null;
       });

@@ -578,12 +578,12 @@ class _AdminUsuarioDetalhesScreenState
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: _accent,
+              color: _accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
               Icons.person_outline_rounded,
-              color: Colors.white,
+              color: _accent,
               size: 21,
             ),
           ),
@@ -877,7 +877,10 @@ class _AdminUsuarioDetalhesScreenState
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
           ),
           const SizedBox(width: 8),
           Text(
@@ -950,10 +953,10 @@ class _AdminUsuarioDetalhesScreenState
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: item.color,
+                        color: item.color.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(item.icon, color: Colors.white, size: 22),
+                      child: Icon(item.icon, color: item.color, size: 22),
                     ),
                     const SizedBox(height: 15),
                     Text(
@@ -1124,10 +1127,10 @@ class _AdminUsuarioDetalhesScreenState
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: _accent,
+                    color: _accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(icon, color: Colors.white, size: 21),
+                  child: Icon(icon, color: _accent, size: 21),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1943,10 +1946,10 @@ class _AdminUsuarioDetalhesScreenState
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: _accent,
+              color: _accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 18, color: Colors.white),
+            child: Icon(icon, color: _accent, size: 18),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -2572,8 +2575,11 @@ class _AdminUsuarioDetalhesScreenState
               child: Container(
                 width: 54,
                 height: 54,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                child: Icon(icon, color: Colors.white, size: 26),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color, size: 26),
               ),
             ),
           ),

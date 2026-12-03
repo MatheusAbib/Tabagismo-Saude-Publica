@@ -91,6 +91,31 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
     return value.replaceAll(RegExp(r'\D'), '');
   }
 
+  bool _cpfValido(String cpf) {
+    final numeros = _somenteNumeros(cpf);
+
+    if (numeros.length != 11 || numeros.split('').toSet().length == 1) {
+      return false;
+    }
+
+    final digitos = numeros.split('').map(int.parse).toList();
+
+    for (var tamanho = 9; tamanho <= 10; tamanho++) {
+      var soma = 0;
+
+      for (var i = 0; i < tamanho; i++) {
+        soma += digitos[i] * (tamanho + 1 - i);
+      }
+
+      final resto = soma % 11;
+      final verificador = resto < 2 ? 0 : 11 - resto;
+
+      if (digitos[tamanho] != verificador) return false;
+    }
+
+    return true;
+  }
+
   String _formatarCpf(String cpf) {
     final numeros = _somenteNumeros(cpf);
 
@@ -558,12 +583,25 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              onPressed: () => _abrirModalEnfermeira(enfermeira: enfermeira),
-              tooltip: 'Editar enfermeira',
-              icon: const Icon(Icons.edit_outlined, size: 19),
+              onPressed: () => _visualizarEnfermeira(enfermeira),
+              tooltip: 'Visualizar enfermeira',
+              icon: const Icon(Icons.visibility_outlined, size: 19),
               color: _accent,
               style: IconButton.styleFrom(
                 backgroundColor: _accentSoft,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(9),
+                ),
+              ),
+            ),
+            const SizedBox(width: 5),
+            IconButton(
+              onPressed: () => _abrirModalEnfermeira(enfermeira: enfermeira),
+              tooltip: 'Editar enfermeira',
+              icon: const Icon(Icons.edit_outlined, size: 19),
+              color: _success,
+              style: IconButton.styleFrom(
+                backgroundColor: const Color(0xFFEAF4EF),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(9),
                 ),
@@ -780,6 +818,177 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
     }
   }
 
+  Widget _detalheEnfermeira(String titulo, String valor, IconData icone) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: _accentSoft,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icone, size: 18, color: _accent),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titulo,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    color: _secondary,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                SelectableText(
+                  valor.trim().isEmpty ? 'Não informado' : valor,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: _primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _visualizarEnfermeira(Map<String, dynamic> enfermeira) async {
+    final editar = await showBlurDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return AppModal(
+          maxWidth: 510,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ModalHeader(
+                icon: Icons.medical_services_outlined,
+                title: enfermeira['nome_completo']?.toString() ?? 'Enfermeira',
+                subtitle: 'Informações da profissional',
+                onClose: () => Navigator.pop(dialogContext),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'DADOS PESSOAIS',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: _secondary,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: _background,
+                          border: Border.all(color: _border),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Column(
+                          children: [
+                            _detalheEnfermeira(
+                              'Nome completo',
+                              enfermeira['nome_completo']?.toString() ?? '',
+                              Icons.person_outline_rounded,
+                            ),
+                            const Divider(height: 1, color: _border),
+                            _detalheEnfermeira(
+                              'CPF',
+                              _formatarCpf(enfermeira['cpf']?.toString() ?? ''),
+                              Icons.badge_outlined,
+                            ),
+                            const Divider(height: 1, color: _border),
+                            _detalheEnfermeira(
+                              'E-mail',
+                              enfermeira['email']?.toString() ?? '',
+                              Icons.mail_outline_rounded,
+                            ),
+                            const Divider(height: 1, color: _border),
+                            _detalheEnfermeira(
+                              'Telefone',
+                              enfermeira['telefone']?.toString() ?? '',
+                              Icons.phone_outlined,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      const Text(
+                        'VÍNCULO PROFISSIONAL',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: _secondary,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: _background,
+                          border: Border.all(color: _border),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: _detalheEnfermeira(
+                          'Unidade vinculada',
+                          _getUpaNome(_toInt(enfermeira['upa_id'])),
+                          Icons.local_hospital_outlined,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Divider(height: 1, color: _border),
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ModalActionButton(
+                    label: 'Editar enfermeira',
+                    icon: Icons.edit_outlined,
+                    variant: ModalButtonVariant.primary,
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (editar == true && mounted) {
+      await _abrirModalEnfermeira(enfermeira: enfermeira);
+    }
+  }
+
   Future<void> _abrirModalEnfermeira({Map<String, dynamic>? enfermeira}) async {
     final isEditing = enfermeira != null;
 
@@ -825,7 +1034,7 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
         return false;
       }
 
-      if (_somenteNumeros(cpfController.text).length != 11) {
+      if (!_cpfValido(cpfController.text)) {
         return false;
       }
 
@@ -937,10 +1146,18 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                               enabled: !isLoading,
                               keyboardType: TextInputType.number,
                               onChanged: (_) => setDialogState(() {}),
-                              decoration: _inputDecoration(
-                                label: 'CPF',
-                                icon: Icons.badge_outlined,
-                              ),
+                              decoration:
+                                  _inputDecoration(
+                                    label: 'CPF',
+                                    icon: Icons.badge_outlined,
+                                  ).copyWith(
+                                    hintText: '000.000.000-00',
+                                    errorText:
+                                        cpfController.text.isNotEmpty &&
+                                            !_cpfValido(cpfController.text)
+                                        ? 'Informe um CPF válido'
+                                        : null,
+                                  ),
                             ),
                             const SizedBox(height: 13),
                             TextField(

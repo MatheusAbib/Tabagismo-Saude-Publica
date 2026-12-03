@@ -279,10 +279,10 @@ class _AdminAuditoriaWidgetState extends State<AdminAuditoriaWidget> {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color,
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(11),
       ),
-      child: Icon(icon, color: Colors.white, size: 21),
+      child: Icon(icon, color: color, size: 21),
     );
   }
 
@@ -695,10 +695,13 @@ class _AdminAuditoriaWidgetState extends State<AdminAuditoriaWidget> {
               child: Container(
                 width: 54,
                 height: 54,
-                decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: cor.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
                 child: Icon(
                   erro ? Icons.error_outline : Icons.history_rounded,
-                  color: Colors.white,
+                  color: cor,
                   size: 27,
                 ),
               ),

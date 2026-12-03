@@ -1,7 +1,6 @@
 import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/prontuario_service.dart';
-import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 
 const _azul = Color(0xFF426E8C);
 const _verde = Color(0xFF2F7A63);
@@ -39,6 +38,24 @@ String _data(dynamic valor) {
 
   return '${data.day.toString().padLeft(2, '0')}/'
       '${data.month.toString().padLeft(2, '0')}/${data.year}';
+}
+
+bool _temAgendamento(Map<String, dynamic> registro) {
+  return registro['agendamento_id'] != null;
+}
+
+String _origemAtendimento(Map<String, dynamic> registro) {
+  if (!registro.containsKey('agendamento_id')) {
+    return 'Vínculo não informado';
+  }
+
+  return _temAgendamento(registro)
+      ? 'Atendimento agendado'
+      : 'Atendimento espontâneo';
+}
+
+String _dataAgendamento(Map<String, dynamic> registro) {
+  return '${_data(registro['data_agendamento'])} às ${_valor(registro['horario_agendamento'])}';
 }
 
 bool _corrigido(Map<String, dynamic> registro) {
@@ -92,9 +109,20 @@ ButtonStyle _botao(Color cor) {
 class MeuAcompanhamentoModal extends StatefulWidget {
   const MeuAcompanhamentoModal({super.key});
 
+  static Future<void> showDetalhes(
+    BuildContext context,
+    Map<String, dynamic> registro,
+  ) async {
+    await AppModal.show<void>(
+      context,
+      barrierDismissible: true,
+      builder: (_) => _DetalhesAtendimento(registro: registro),
+    );
+  }
+
   static Future<void> show(BuildContext context) async {
-    await showBlurDialog<void>(
-      context: context,
+    await AppModal.show<void>(
+      context,
       barrierDismissible: true,
       builder: (_) => const MeuAcompanhamentoModal(),
     );
@@ -160,11 +188,7 @@ class _MeuAcompanhamentoModalState extends State<MeuAcompanhamentoModal> {
       _registros.where(_corrigido).toList();
 
   Future<void> _abrirDetalhes(Map<String, dynamic> registro) async {
-    await showBlurDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (_) => _DetalhesAtendimento(registro: registro),
-    );
+    await MeuAcompanhamentoModal.showDetalhes(context, registro);
   }
 
   Widget _indicador(String titulo, String valor, IconData icone, Color cor) {
@@ -266,8 +290,11 @@ class _MeuAcompanhamentoModalState extends State<MeuAcompanhamentoModal> {
               child: Container(
                 width: 54,
                 height: 54,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: cor),
-                child: Icon(icone, color: Colors.white, size: 27),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: cor.withValues(alpha: 0.12),
+                ),
+                child: Icon(icone, color: cor, size: 27),
               ),
             ),
           ),
@@ -361,6 +388,11 @@ class _MeuAcompanhamentoModalState extends State<MeuAcompanhamentoModal> {
                 _situacoes[situacao] ?? 'Não informado',
                 _corSituacao(situacao),
               ),
+              if (registro['tipo_atendimento'] == 'pos_tratamento')
+                _etiqueta(
+                  _origemAtendimento(registro),
+                  _temAgendamento(registro) ? _azul : _secundario,
+                ),
               if (anterior)
                 _etiqueta('Versão anterior', _secundario)
               else if (registro['registro_anterior_id'] != null)
@@ -377,6 +409,14 @@ class _MeuAcompanhamentoModalState extends State<MeuAcompanhamentoModal> {
             Icons.person_outline,
             _valor(registro['enfermeiro_nome']),
           ),
+          if (registro['tipo_atendimento'] == 'pos_tratamento' &&
+              _temAgendamento(registro)) ...[
+            const SizedBox(height: 8),
+            _informacao(
+              Icons.event_available_outlined,
+              'Agendamento: ${_dataAgendamento(registro)}',
+            ),
+          ],
           const SizedBox(height: 16),
           const Divider(height: 1, color: _borda),
           const SizedBox(height: 14),
@@ -444,7 +484,7 @@ class _MeuAcompanhamentoModalState extends State<MeuAcompanhamentoModal> {
             ),
             child: SwitchListTile(
               value: _mostrarAnteriores,
-              activeColor: _azul,
+              activeThumbColor: _azul,
               title: Text(
                 'Histórico de correções',
                 style: _estilo(14, peso: FontWeight.w600),
@@ -527,6 +567,11 @@ class _DetalhesAtendimento extends StatelessWidget {
           _campo('Registro', '#${registro['id']}'),
           _campo('Data do atendimento', _data(registro['data_atendimento'])),
           _campo('Tipo de atendimento', _tipos[registro['tipo_atendimento']]),
+          if (registro['tipo_atendimento'] == 'pos_tratamento') ...[
+            _campo('Origem do atendimento', _origemAtendimento(registro)),
+            if (_temAgendamento(registro))
+              _campo('Agendamento vinculado', _dataAgendamento(registro)),
+          ],
           _campo('Profissional responsável', registro['enfermeiro_nome']),
           _campo('Unidade de atendimento', registro['upa_nome']),
           if (registro['turma_horario'] != null)

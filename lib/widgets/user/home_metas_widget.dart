@@ -251,8 +251,7 @@ class _HomeMetasWidgetState extends State<HomeMetasWidget> {
             return;
           }
 
-          if (cigarettesController.text.trim().isNotEmpty &&
-              (parsedCigarettes == null || parsedCigarettes <= 0)) {
+          if (parsedCigarettes == null || parsedCigarettes <= 0) {
             ToastService.showWarning(
               context,
               'Informe uma quantidade válida de cigarros por dia.',
@@ -260,10 +259,9 @@ class _HomeMetasWidgetState extends State<HomeMetasWidget> {
             return;
           }
 
-          if (priceController.text.trim().isNotEmpty &&
-              (parsedPrice == null ||
-                  !parsedPrice.isFinite ||
-                  parsedPrice <= 0)) {
+          if (parsedPrice == null ||
+              !parsedPrice.isFinite ||
+              parsedPrice <= 0) {
             ToastService.showWarning(
               context,
               'Informe um preço válido para o maço de cigarros.',
@@ -403,7 +401,7 @@ class _HomeMetasWidgetState extends State<HomeMetasWidget> {
                         ),
                         const SizedBox(height: 8),
                         const Text(
-                          'Informe seu consumo anterior e o preço de um maço para calcular os cigarros evitados e o dinheiro economizado. Estes campos são opcionais.',
+                          'Informe seu consumo anterior e o preço de um maço para calcular os cigarros evitados e o dinheiro economizado.',
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 13,
@@ -503,10 +501,8 @@ class _HomeMetasWidgetState extends State<HomeMetasWidget> {
                         date != null &&
                         target != null &&
                         target > 0 &&
-                        (cigarettesController.text.trim().isEmpty ||
-                            (cigarettes != null && cigarettes > 0)) &&
-                        (priceController.text.trim().isEmpty ||
-                            (price != null && price.isFinite && price > 0));
+                        (cigarettes != null && cigarettes > 0) &&
+                        (price != null && price.isFinite && price > 0);
 
                     return ModalFooter(
                       actions: [

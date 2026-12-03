@@ -188,13 +188,10 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: Color.alphaBlend(
-              Colors.white.withValues(alpha: 0.18),
-              color,
-            ),
+            color: color.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(icon, color: Colors.white, size: 20),
+          child: Icon(icon, color: color, size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -273,13 +270,10 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
                 width: 39,
                 height: 39,
                 decoration: BoxDecoration(
-                  color: Color.alphaBlend(
-                    Colors.white.withValues(alpha: 0.18),
-                    color,
-                  ),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 20, color: Colors.white),
+                child: Icon(icon, size: 20, color: color),
               ),
               const Spacer(),
               Icon(Icons.north_east_rounded, color: _border, size: 17),
@@ -393,13 +387,10 @@ class _AdminDashboardWidgetState extends State<AdminDashboardWidget> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: Color.alphaBlend(
-                Colors.white.withValues(alpha: 0.18),
-                color,
-              ),
+              color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(icon, color: Colors.white, size: 18),
+            child: Icon(icon, color: color, size: 18),
           ),
           const SizedBox(width: 12),
           Expanded(

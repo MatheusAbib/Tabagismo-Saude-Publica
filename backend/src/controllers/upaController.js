@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const { validarTurmas, turmaDentroDoFuncionamento } = require('../services/turmaService');
 
 exports.searchUPA = async (req, res) => {
   try {
@@ -65,33 +66,54 @@ exports.getUPAs = async (req, res) => {
 };
 
 exports.criarUPAComTurmas = async (req, res) => {
+  const { nome, endereco, cep, cidade, telefone, horario, turmas = [] } = req.body;
+
+  if (!nome || !endereco || !cidade || !horario) {
+    return res.status(400).json({ error: 'Dados da unidade inválidos.' });
+  }
+
+  const erro = validarTurmas(horario, turmas);
+
+  if (erro) {
+    return res.status(400).json({ error: erro });
+  }
+
+  let connection;
+
   try {
-    const { nome, endereco, cep, cidade, telefone, horario, turmas } = req.body;
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
 
-    console.log('Dados recebidos:', { nome, endereco, cep, cidade, telefone, horario });
-    console.log('Turmas:', turmas);
-
-    const [result] = await pool.execute(
+    const [result] = await connection.execute(
       'INSERT INTO upas (nome, endereco, cep, cidade, telefone, horario) VALUES (?, ?, ?, ?, ?, ?)',
-      [nome, endereco, cep || null, cidade, telefone || null, horario || null]
+      [nome, endereco, cep || null, cidade, telefone || null, horario]
     );
 
     const upaId = result.insertId;
 
-    if (turmas && turmas.length > 0) {
-      for (const turma of turmas) {
-        console.log('Inserindo turma:', turma);
-        await pool.execute(
-          'INSERT INTO turmas (upa_id, dia_semana, horario, vagas_totais) VALUES (?, ?, ?, ?)',
-          [upaId, turma.dia_semana, turma.horario, turma.vagas_totais || 4]
-        );
-      }
+    for (const turma of turmas) {
+      await connection.execute(
+        'INSERT INTO turmas (upa_id, dia_semana, horario, vagas_totais) VALUES (?, ?, ?, ?)',
+        [upaId, turma.dia_semana, turma.horario, Number(turma.vagas_totais ?? 4)]
+      );
     }
 
-    res.status(201).json({ message: 'UPA criada com sucesso', id: upaId });
+    await connection.commit();
+
+    return res.status(201).json({
+      message: 'UPA criada com sucesso',
+      id: upaId
+    });
   } catch (error) {
-    console.error('Erro detalhado:', error.code || error.name);
-    res.status(500).json({ message: 'Erro ao criar UPA', error: 'Não foi possível processar a solicitação.' });
+    if (connection) await connection.rollback();
+
+    console.error('Erro ao criar UPA:', error.code || error.name);
+
+    return res.status(500).json({
+      error: 'Não foi possível criar a unidade.'
+    });
+  } finally {
+    if (connection) connection.release();
   }
 };
 
@@ -112,13 +134,68 @@ exports.atualizarUPAComTurmas = async (req, res) => {
     await connection.beginTransaction();
 
     const [upas] = await connection.execute(
-      'SELECT id FROM upas WHERE id = ? FOR UPDATE',
+      'SELECT id, horario FROM upas WHERE id = ? FOR UPDATE',
       [id]
     );
 
     if (!upas.length) {
       await connection.rollback();
       return res.status(404).json({ error: 'UPA não encontrada.' });
+    }
+
+    const [turmasCadastradas] = await connection.execute(
+      'SELECT id, dia_semana, horario FROM turmas WHERE upa_id = ? AND vagas_ocupadas > 0 FOR UPDATE',
+      [id]
+    );
+
+    if (turmasCadastradas.length > 0) {
+      if ((horario || null) !== (upas[0].horario || null)) {
+        await connection.rollback();
+
+        return res.status(409).json({
+          error: 'Não é possível alterar o funcionamento de uma unidade com pacientes matriculados em turmas.'
+        });
+      }
+
+      if (Array.isArray(turmas)) {
+        const preservadas = turmasCadastradas.every(existente =>
+          turmas.some(turma =>
+            turma.dia_semana === existente.dia_semana &&
+            turma.horario === existente.horario
+          )
+        );
+
+        if (!preservadas) {
+          await connection.rollback();
+
+          return res.status(409).json({
+            error: 'Não é possível remover ou alterar os dias e horários das turmas com pacientes matriculados.'
+          });
+        }
+      }
+    }
+
+    if (Array.isArray(turmas) &&
+        turmas.some(turma => !turma || typeof turma !== 'object')) {
+      await connection.rollback();
+      return res.status(400).json({ error: 'Dados de turma inválidos.' });
+    }
+
+    if (!Array.isArray(turmas) && horario !== upas[0].horario) {
+      const [existentes] = await connection.execute(
+        'SELECT dia_semana, horario FROM turmas WHERE upa_id = ? FOR UPDATE',
+        [id]
+      );
+
+      if (existentes.some(turma =>
+        !turmaDentroDoFuncionamento(horario, turma.dia_semana, turma.horario)
+      )) {
+        await connection.rollback();
+
+        return res.status(400).json({
+          error: 'Existem turmas fora do novo funcionamento da unidade.'
+        });
+      }
     }
 
     await connection.execute(
@@ -171,6 +248,15 @@ exports.atualizarUPAComTurmas = async (req, res) => {
         recebidas.add(identificador);
 
         const existente = mapa.get(identificador);
+
+        if ((!existente || horario !== upas[0].horario) &&
+            !turmaDentroDoFuncionamento(horario, dia, hora)) {
+          await connection.rollback();
+
+          return res.status(400).json({
+            error: `O horário ${hora} de ${dia} está inválido ou fora do funcionamento da unidade.`
+          });
+        }
 
         if (existente) {
           if (vagas < Number(existente.vagas_ocupadas)) {

@@ -106,11 +106,11 @@ class _FrequenciaModalState extends State<FrequenciaModal> {
                         height: 54,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: _accentColor,
+                          color: _accentColor.withValues(alpha: 0.12),
                         ),
                         child: const Icon(
                           Icons.event_available_outlined,
-                          color: Colors.white,
+                          color: _accentColor,
                           size: 27,
                         ),
                       ),

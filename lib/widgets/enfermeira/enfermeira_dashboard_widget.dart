@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/solicitacoes_pos_tratamento_widget.dart';
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/indicadores_assistenciais_widget.dart';
 import 'dart:math' as math;
@@ -232,6 +233,8 @@ class _DashboardWidgetState extends State<DashboardWidget> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const SolicitacoesPosTratamentoWidget(enfermeira: true),
+                  const SizedBox(height: 24),
                   _buildPageHeader(mobile),
                   const SizedBox(height: 28),
                   _buildStatsRow(),
@@ -492,13 +495,10 @@ class _DashboardWidgetState extends State<DashboardWidget> {
             height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Color.alphaBlend(
-                Colors.white.withValues(alpha: 0.18),
-                stat.color,
-              ),
+              color: stat.color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(stat.icon, color: Colors.white, size: 23),
+            child: Icon(stat.icon, color: stat.color, size: 23),
           ),
           const SizedBox(height: 20),
           Text(
@@ -548,10 +548,10 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                   height: 44,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF63889F),
+                    color: const Color(0xFF63889F).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(11),
                   ),
-                  child: Icon(icon, color: Colors.white, size: 21),
+                  child: Icon(icon, color: const Color(0xFF63889F), size: 21),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -960,13 +960,10 @@ class _DashboardWidgetState extends State<DashboardWidget> {
             height: 39,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Color.alphaBlend(
-                Colors.white.withValues(alpha: 0.18),
-                color,
-              ),
+              color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: Colors.white, size: 20),
+            child: Icon(icon, color: color, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
