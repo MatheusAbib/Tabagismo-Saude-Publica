@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'dart:async';
@@ -708,15 +709,12 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
     await showBlurDialog<void>(
       context: context,
       builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
+        return AppModal(
+          maxWidth: 530,
+          maxHeightFactor: 1.0,
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 13,
             vertical: 20,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: _border),
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -726,46 +724,13 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 12, 16),
-                  child: Row(
-                    children: [
-                      _icone(Icons.person_outline_rounded),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _texto(usuario['nome_completo']),
-                              style: const TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: _primary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _texto(usuario['email']),
-                              style: const TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 11,
-                                color: _secondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        icon: const Icon(Icons.close_rounded),
-                        color: _secondary,
-                      ),
-                    ],
-                  ),
+                ModalHeader(
+                  icon: Icons.person_outline_rounded,
+                  title: _texto(usuario['nome_completo']),
+                  subtitle: _texto(usuario['email']),
+                  closeEnabled: true,
+                  onClose: () => Navigator.of(dialogContext).pop(),
                 ),
-                const Divider(height: 1, color: _border),
                 Flexible(
                   child: FutureBuilder<dynamic>(
                     future: detalhesFuture,
@@ -890,17 +855,11 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                   padding: const EdgeInsets.all(16),
                   child: SizedBox(
                     width: double.infinity,
-                    child: OutlinedButton(
+                    child: ModalActionButton(
                       onPressed: () => Navigator.pop(dialogContext),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _secondary,
-                        side: const BorderSide(color: _border),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: const Text('Fechar'),
+                      label: 'Fechar',
+                      icon: Icons.close,
+                      variant: ModalButtonVariant.secondary,
                     ),
                   ),
                 ),
@@ -1020,15 +979,12 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
               }
             }
 
-            return Dialog(
-              backgroundColor: const Color(0xFFFFFDF9),
+            return AppModal(
+              maxWidth: 530,
+              maxHeightFactor: 1.0,
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 13,
                 vertical: 20,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(color: _border),
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -1038,48 +994,13 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 12, 16),
-                      child: Row(
-                        children: [
-                          _icone(Icons.edit_outlined),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Editar usuário',
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w600,
-                                    color: _primary,
-                                  ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'Atualize as informações cadastrais.',
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 11,
-                                    color: _secondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: salvando
-                                ? null
-                                : () => Navigator.pop(dialogContext),
-                            icon: const Icon(Icons.close_rounded),
-                            color: _secondary,
-                          ),
-                        ],
-                      ),
+                    ModalHeader(
+                      icon: Icons.edit_outlined,
+                      title: 'Editar usuário',
+                      subtitle: 'Atualize as informações cadastrais.',
+                      closeEnabled: !salvando,
+                      onClose: () => Navigator.of(dialogContext).pop(),
                     ),
-                    const Divider(height: 1, color: _border),
                     Flexible(
                       child: FutureBuilder<dynamic>(
                         future: detalhesFuture,
@@ -1188,27 +1109,19 @@ class _AdminUsuariosWidgetState extends State<AdminUsuariosWidget> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton(
+                            child: ModalActionButton(
                               onPressed: salvando
                                   ? null
                                   : () => Navigator.pop(dialogContext),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: _secondary,
-                                side: const BorderSide(color: _border),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              child: const Text('Cancelar'),
+                              label: 'Cancelar',
+                              icon: Icons.close,
+                              variant: ModalButtonVariant.secondary,
                             ),
                           ),
                           const SizedBox(width: 11),
                           Expanded(
-                            child: _botaoPrincipal(
-                              texto: 'Salvar alterações',
+                            child: ModalActionButton(
+                              label: 'Salvar alterações',
                               icon: Icons.check_rounded,
                               onPressed:
                                   formularioValido() &&

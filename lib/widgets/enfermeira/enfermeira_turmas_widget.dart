@@ -1,15 +1,26 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
-import 'package:tabagismo_app/widgets/cronograma_modal_widget.dart';
+import 'package:tabagismo_app/widgets/enfermeira/enfermeira_cronograma_sidebar.dart';
 import 'package:tabagismo_app/widgets/enfermeira/modals/presenca_historico_modal_widget.dart';
 
 class ListaPresencaWidget extends StatefulWidget {
   final int upaId;
+  final bool ativo;
+  final int versao;
 
-  const ListaPresencaWidget({super.key, required this.upaId});
+  final bool integrado;
+
+  const ListaPresencaWidget({
+    super.key,
+    required this.upaId,
+    this.ativo = true,
+    this.versao = 0,
+    this.integrado = false,
+  });
 
   @override
   State<ListaPresencaWidget> createState() => _ListaPresencaWidgetState();
@@ -33,6 +44,36 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
 
   late Future<Map<String, dynamic>> _presencasFuture;
   final Set<String> _turmasSalvando = {};
+  bool _comParticipantes = true;
+  String? _diaFiltro;
+  String? _horarioFiltro;
+
+  bool _possuiParticipantes(Map<String, dynamic> turma) {
+    return _usuarios(
+      turma,
+    ).any((usuario) => usuario['status_matricula'] != 'cancelada');
+  }
+
+  String _diaTurma(Map<String, dynamic> turma) {
+    return _texto(
+      turma['dia_semana'],
+      fallback: _texto(turma['nome']).split(' - ').first,
+    );
+  }
+
+  String _horarioTurma(Map<String, dynamic> turma) {
+    final nome = _texto(turma['nome']).split(' - ');
+    final horario = _texto(
+      turma['horario'],
+      fallback: nome.length > 1 ? nome.last : '',
+    );
+
+    final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(horario);
+
+    if (match == null) return horario;
+
+    return '${match.group(1)!.padLeft(2, '0')}:${match.group(2)}';
+  }
 
   @override
   void initState() {
@@ -40,8 +81,80 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
     _presencasFuture = _buscarPresencas();
   }
 
+  @override
+  void didUpdateWidget(covariant ListaPresencaWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (widget.ativo &&
+        (!oldWidget.ativo ||
+            oldWidget.versao != widget.versao ||
+            oldWidget.upaId != widget.upaId)) {
+      _recarregar();
+    }
+  }
+
   Future<Map<String, dynamic>> _buscarPresencas() async {
-    return await AuthService().getUsuariosMatriculadosComPresencas();
+    final service = AuthService();
+
+    final respostas = await Future.wait([
+      service.getUsuariosMatriculadosComPresencas(),
+      service.getTurmasComCronograma(),
+    ]);
+
+    final presencas = respostas[0];
+    final cronogramas = respostas[1];
+
+    final turmasPresenca = (presencas['turmas'] as List? ?? [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+
+    final turmasCadastradas = (cronogramas['turmas'] as List? ?? [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+
+    String normalizar(dynamic valor) {
+      return (valor?.toString() ?? '').trim().toLowerCase().replaceAll(
+        RegExp(r'\s+'),
+        ' ',
+      );
+    }
+
+    final turmas = <Map<String, dynamic>>[];
+
+    for (final cadastrada in turmasCadastradas) {
+      final nome = normalizar(cadastrada['nome']);
+
+      final correspondentes = turmasPresenca.where(
+        (turma) => normalizar(turma['nome']) == nome,
+      );
+
+      final encontrada = correspondentes.isEmpty
+          ? <String, dynamic>{}
+          : correspondentes.first;
+
+      turmas.add({
+        ...cadastrada,
+        ...encontrada,
+        'id': cadastrada['id'],
+        'cronograma_editavel': true,
+        'nome': cadastrada['nome'],
+        'vagas_totais': cadastrada['vagas_totais'],
+        'aulas': cadastrada['aulas'] ?? <dynamic>[],
+        'usuarios': encontrada['usuarios'] ?? <dynamic>[],
+      });
+    }
+
+    for (final turma in turmasPresenca) {
+      final nome = normalizar(turma['nome']);
+
+      if (!turmas.any((item) => normalizar(item['nome']) == nome)) {
+        turmas.add(turma);
+      }
+    }
+
+    return {...presencas, 'turmas': turmas};
   }
 
   Future<void> _recarregar() async {
@@ -96,12 +209,12 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
 
     const ordem = [
       'segunda',
-      'terÃ§a',
+      'terça',
       'terca',
       'quarta',
       'quinta',
       'sexta',
-      'sÃ¡bado',
+      'sábado',
       'sabado',
       'domingo',
     ];
@@ -158,9 +271,63 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
 
           final todasTurmas = grupos.values.expand((grupo) => grupo).toList();
 
+          final comParticipantes = todasTurmas
+              .where(_possuiParticipantes)
+              .toList();
+
+          final semParticipantes = todasTurmas
+              .where((turma) => !_possuiParticipantes(turma))
+              .toList();
+
+          final diasDisponiveis = todasTurmas
+              .map(_diaTurma)
+              .where((dia) => dia.isNotEmpty)
+              .toSet()
+              .toList();
+
+          final diaSelecionado = diasDisponiveis.contains(_diaFiltro)
+              ? _diaFiltro
+              : null;
+
+          final horariosDisponiveis =
+              todasTurmas
+                  .where(
+                    (turma) =>
+                        diaSelecionado == null ||
+                        _diaTurma(turma) == diaSelecionado,
+                  )
+                  .map(_horarioTurma)
+                  .where((horario) => horario.isNotEmpty)
+                  .toSet()
+                  .toList()
+                ..sort();
+
+          final horarioSelecionado =
+              horariosDisponiveis.contains(_horarioFiltro)
+              ? _horarioFiltro
+              : null;
+
+          final turmasFiltradas =
+              (_comParticipantes ? comParticipantes : semParticipantes).where((
+                turma,
+              ) {
+                return (diaSelecionado == null ||
+                        _diaTurma(turma) == diaSelecionado) &&
+                    (horarioSelecionado == null ||
+                        _horarioTurma(turma) == horarioSelecionado);
+              }).toList();
+
+          final gruposFiltrados = _agruparTurmasPorDia(turmasFiltradas);
+
           final totalAlunos = todasTurmas.fold<int>(
             0,
-            (total, turma) => total + _usuarios(turma).length,
+            (total, turma) =>
+                total +
+                _usuarios(turma)
+                    .where(
+                      (usuario) => usuario['status_matricula'] != 'cancelada',
+                    )
+                    .length,
           );
 
           final totalVagas = todasTurmas.fold<int>(
@@ -173,6 +340,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
             color: _accentColor,
             onRefresh: _recarregar,
             child: SingleChildScrollView(
+              key: const PageStorageKey('rolagem-turmas'),
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.symmetric(
                 horizontal: width < 400 ? 12 : (mobile ? 16 : 28),
@@ -184,7 +352,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildHeader(mobile),
+                      if (!widget.integrado) _buildHeader(mobile),
                       const SizedBox(height: 26),
                       _buildIndicadores(
                         turmas: todasTurmas.length,
@@ -193,16 +361,28 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                         dias: grupos.length,
                       ),
                       const SizedBox(height: 28),
+                      _buildAbasTurmas(
+                        comParticipantes.length,
+                        semParticipantes.length,
+                      ),
+                      const SizedBox(height: 16),
+                      _buildFiltrosTurmas(
+                        diasDisponiveis,
+                        horariosDisponiveis,
+                        diaSelecionado,
+                        horarioSelecionado,
+                      ),
+                      const SizedBox(height: 28),
                       _buildSectionHeader(),
                       const SizedBox(height: 16),
-                      if (carregando)
+                      if (carregando && response == null)
                         _buildLoading()
                       else if (snapshot.hasError)
                         _buildErro(snapshot.error)
-                      else if (grupos.isEmpty)
+                      else if (gruposFiltrados.isEmpty)
                         _buildVazio()
                       else
-                        ...grupos.entries.map(
+                        ...gruposFiltrados.entries.map(
                           (entry) => _buildDiaCard(entry.key, entry.value),
                         ),
                       const SizedBox(height: 24),
@@ -222,7 +402,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'ACOMPANHAMENTO DOS PARTICIPANTES',
+          'GEST\u00c3O DE TURMAS',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 10,
@@ -233,7 +413,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
         ),
         const SizedBox(height: 9),
         Text(
-          'Lista de presenÃ§a',
+          'Turmas',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: mobile ? 30 : 42,
@@ -244,7 +424,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
         ),
         const SizedBox(height: 7),
         const Text(
-          'Registre a participaÃ§Ã£o dos alunos e acompanhe as atividades de cada turma.',
+          'Gerencie os cronogramas, participantes e presen\u00e7as das turmas.',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 13,
@@ -311,7 +491,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
         _successSoft,
       ),
       _PresencaIndicador(
-        'Vagas disponÃ­veis',
+        'Vagas disponíveis',
         (vagas - alunos).clamp(0, vagas),
         Icons.person_add_alt_outlined,
         _warningColor,
@@ -386,6 +566,241 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
     );
   }
 
+  Widget _buildAbasTurmas(int com, int sem) {
+    Widget aba(bool possui, String titulo, int total, IconData icon) {
+      final selecionada = _comParticipantes == possui;
+
+      return Expanded(
+        child: Material(
+          color: selecionada ? _accentSoft : _surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: selecionada ? _accentColor : _border),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => setState(() {
+              _comParticipantes = possui;
+            }),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: _accentColor, size: 18),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      titulo,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _accentColor,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selecionada ? _surface : _accentSoft,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      '$total',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: _accentColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        aba(true, 'Com participantes', com, Icons.groups_outlined),
+        const SizedBox(width: 10),
+        aba(false, 'Sem participantes', sem, Icons.person_off_outlined),
+      ],
+    );
+  }
+
+  Widget _buildFiltrosTurmas(
+    List<String> dias,
+    List<String> horarios,
+    String? diaSelecionado,
+    String? horarioSelecionado,
+  ) {
+    Widget campo({
+      required String titulo,
+      required String todos,
+      required List<String> opcoes,
+      required String? valor,
+      required IconData icon,
+      required ValueChanged<String?> onChanged,
+    }) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            titulo,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: _textPrimary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 52,
+            child: DropdownButtonFormField<String>(
+              key: ValueKey('$titulo-${valor ?? ''}-${opcoes.join('|')}'),
+              initialValue: valor ?? '',
+              isExpanded: true,
+              dropdownColor: _surface,
+              icon: const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: _accentColor,
+              ),
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                color: _textPrimary,
+              ),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: _surface,
+                prefixIcon: Icon(icon, size: 18, color: _accentColor),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: _border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: _border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: _accentColor),
+                ),
+              ),
+              items: [
+                DropdownMenuItem<String>(value: '', child: Text(todos)),
+                ...opcoes.map(
+                  (opcao) => DropdownMenuItem<String>(
+                    value: opcao,
+                    child: Text(opcao, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+              ],
+              onChanged: (value) => onChanged(value == '' ? null : value),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final dia = campo(
+      titulo: 'Dia da semana',
+      todos: 'Todos os dias',
+      opcoes: dias,
+      valor: diaSelecionado,
+      icon: Icons.calendar_today_outlined,
+      onChanged: (value) => setState(() {
+        _diaFiltro = value;
+        _horarioFiltro = null;
+      }),
+    );
+
+    final horario = campo(
+      titulo: 'Hor\u00e1rio',
+      todos: 'Todos os hor\u00e1rios',
+      opcoes: horarios,
+      valor: horarioSelecionado,
+      icon: Icons.schedule_outlined,
+      onChanged: (value) => setState(() {
+        _horarioFiltro = value;
+      }),
+    );
+
+    final limpar = SizedBox(
+      height: 48,
+      child: OutlinedButton.icon(
+        onPressed: diaSelecionado == null && horarioSelecionado == null
+            ? null
+            : () => setState(() {
+                _diaFiltro = null;
+                _horarioFiltro = null;
+              }),
+        icon: const Icon(Icons.filter_alt_off_outlined, size: 17),
+        label: const Text('Limpar filtros'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _accentColor,
+          side: const BorderSide(color: _border),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _cardDecoration(radius: 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 620) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                dia,
+                const SizedBox(height: 14),
+                horario,
+                const SizedBox(height: 14),
+                limpar,
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: dia),
+              const SizedBox(width: 14),
+              Expanded(child: horario),
+              const SizedBox(width: 14),
+              Padding(padding: const EdgeInsets.only(bottom: 4), child: limpar),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildSectionHeader() {
     return Row(
       children: [
@@ -409,7 +824,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Controle de frequÃªncia',
+                'Controle de frequência',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 22,
@@ -420,7 +835,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
               ),
               SizedBox(height: 4),
               Text(
-                'Selecione a presenÃ§a e a observaÃ§Ã£o de cada aluno',
+                'Selecione a presença e a observação de cada aluno',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 11,
@@ -459,7 +874,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
           ),
           const SizedBox(height: 14),
           const Text(
-            'NÃ£o foi possÃ­vel carregar as presenÃ§as',
+            'Não foi possível carregar as presenças',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',
@@ -504,7 +919,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
           Icon(Icons.people_outline_rounded, size: 48, color: _accentColor),
           SizedBox(height: 18),
           Text(
-            'Nenhum usuÃ¡rio matriculado',
+            'Nenhuma turma encontrada',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',
@@ -515,7 +930,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
           ),
           SizedBox(height: 8),
           Text(
-            'Aguardando matrÃ­culas na sua UPA.',
+            'Nenhuma turma corresponde aos filtros e \u00e0 aba selecionada.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',
@@ -641,12 +1056,12 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
 
       if (!mounted) return false;
 
-      ToastService.showSuccess(context, 'PresenÃ§as salvas com sucesso!');
+      ToastService.showSuccess(context, 'Presenças salvas com sucesso!');
 
       return true;
     } catch (e) {
       if (mounted) {
-        ToastService.showError(context, 'Erro ao salvar presenÃ§as: $e');
+        ToastService.showError(context, 'Erro ao salvar presenças: $e');
       }
 
       return false;
@@ -656,7 +1071,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
   }
 
   String _formatarCpf(String cpf) {
-    if (cpf.isEmpty) return 'NÃ£o informado';
+    if (cpf.isEmpty) return 'Não informado';
 
     final numeros = cpf.replaceAll(RegExp(r'[^\d]'), '');
 
@@ -667,56 +1082,15 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
     return cpf;
   }
 
-  void _verCronogramaTurma(Map<String, dynamic> turma) {
-    final usuarios = turma['usuarios'];
-
-    if (usuarios is! List || usuarios.isEmpty) return;
-
-    final primeiro = usuarios.first;
-
-    if (primeiro is! Map) return;
-
-    final matriculaId = _inteiro(primeiro['matricula_id']);
-
-    if (matriculaId <= 0) return;
-
-    _verCronograma(matriculaId, _texto(turma['nome']));
-  }
-
-  void _verCronograma(int matriculaId, String turmaHorario) {
-    showBlurDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (dialogContext) {
-        final size = MediaQuery.sizeOf(dialogContext);
-        final mobile = size.width < 700;
-
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          elevation: 0,
-          clipBehavior: Clip.antiAlias,
-          insetPadding: EdgeInsets.symmetric(
-            horizontal: mobile ? 10 : 24,
-            vertical: 20,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: _border),
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: 700,
-              maxHeight: size.height * 0.88,
-            ),
-            child: SizedBox(
-              width: 700,
-              child: CronogramaModal(
-                matriculaId: matriculaId,
-                turmaHorario: turmaHorario,
-              ),
-            ),
-          ),
-        );
+  Future<void> _verCronogramaTurma(Map<String, dynamic> turma) async {
+    final id = _inteiro(turma['id']);
+    if (turma['cronograma_editavel'] != true || id <= 0) return;
+    await abrirCronogramaTurma(
+      context,
+      turmaId: id,
+      nome: _texto(turma['nome']),
+      onAlterado: () {
+        if (mounted) _recarregar();
       },
     );
   }
@@ -729,17 +1103,12 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
         final size = MediaQuery.sizeOf(dialogContext);
         final mobile = size.width < 700;
 
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          elevation: 0,
-          clipBehavior: Clip.antiAlias,
+        return AppModal(
+          maxWidth: 1100,
+          maxHeightFactor: 1.0,
           insetPadding: EdgeInsets.symmetric(
             horizontal: mobile ? 10 : 24,
             vertical: 20,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: _border),
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -773,17 +1142,12 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
             final size = MediaQuery.sizeOf(dialogContext);
             final compact = size.width < 450;
 
-            return Dialog(
-              backgroundColor: const Color(0xFFFFFDF9),
-              elevation: 0,
-              clipBehavior: Clip.antiAlias,
+            return AppModal(
+              maxWidth: 460,
+              maxHeightFactor: 1.0,
               insetPadding: EdgeInsets.symmetric(
                 horizontal: compact ? 12 : 24,
                 vertical: 20,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-                side: const BorderSide(color: _border),
               ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
@@ -793,56 +1157,12 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: _warningSoft,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(
-                              Icons.warning_amber_rounded,
-                              color: _warningColor,
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Encerrar turma',
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.4,
-                                    color: _textPrimary,
-                                  ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'FinalizaÃ§Ã£o das atividades',
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 11,
-                                    color: _textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: isLoading
-                                ? null
-                                : () => Navigator.pop(dialogContext),
-                            icon: const Icon(Icons.close_rounded, size: 20),
-                          ),
-                        ],
+                      ModalHeader(
+                        icon: Icons.warning_amber_rounded,
+                        title: 'Encerrar turma',
+                        subtitle: 'Finalização das atividades',
+                        closeEnabled: !isLoading,
+                        onClose: () => Navigator.of(dialogContext).pop(),
                       ),
                       const SizedBox(height: 20),
                       Container(
@@ -890,7 +1210,7 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                       ),
                       const SizedBox(height: 12),
                       _buildOpcaoEncerramento(
-                        titulo: 'Turma concluÃ­da',
+                        titulo: 'Turma concluída',
                         descricao: 'O programa foi finalizado com sucesso.',
                         valor: 'concluida',
                         selecionado: tipoSelecionado,
@@ -969,26 +1289,18 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                       Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton(
+                            child: ModalActionButton(
                               onPressed: isLoading
                                   ? null
                                   : () => Navigator.pop(dialogContext),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: _textSecondary,
-                                side: const BorderSide(color: _border),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              child: const Text('Cancelar'),
+                              label: 'Cancelar',
+                              icon: Icons.close,
+                              variant: ModalButtonVariant.secondary,
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: ElevatedButton(
+                            child: ModalActionButton(
                               onPressed:
                                   tipoSelecionado == null ||
                                       isLoading ||
@@ -1014,43 +1326,14 @@ class _ListaPresencaWidgetState extends State<ListaPresencaWidget> {
                                         setModalState(() => isLoading = false);
                                       }
                                     },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: tipoSelecionado == 'concluida'
-                                    ? _successColor
-                                    : _dangerColor,
-                                foregroundColor: Colors.white,
-                                disabledBackgroundColor:
-                                    ButtonStates.disabledBackground,
-                                disabledForegroundColor:
-                                    ButtonStates.disabledForeground,
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              child: isLoading
-                                  ? const SizedBox(
-                                      width: 17,
-                                      height: 17,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : Text(
-                                      tipoSelecionado == 'concluida'
-                                          ? 'Concluir'
-                                          : 'Cancelar turma',
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontFamily: 'Inter',
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
+                              label: tipoSelecionado == 'concluida'
+                                  ? 'Concluir'
+                                  : 'Cancelar turma',
+                              icon: Icons.check,
+                              variant: tipoSelecionado == 'concluida'
+                                  ? ModalButtonVariant.success
+                                  : ModalButtonVariant.danger,
+                              loading: isLoading,
                             ),
                           ),
                         ],
@@ -1202,6 +1485,69 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
 
   late List<Map<String, dynamic>> _usuarios;
   bool _salvando = false;
+  bool _expandido = true;
+
+  List<Map<String, dynamic>> get _ativos {
+    return _usuarios
+        .where((usuario) => usuario['status_matricula'] != 'cancelada')
+        .toList();
+  }
+
+  bool get _todosPresentes {
+    return _ativos.isNotEmpty &&
+        _ativos.every((usuario) => usuario['presenca_status'] == 'presente');
+  }
+
+  void _marcarTodosPresentes() {
+    if (_salvando || _ativos.isEmpty) return;
+
+    setState(() {
+      for (final usuario in _ativos) {
+        usuario['presenca_status'] = 'presente';
+      }
+    });
+  }
+
+  List<Map<String, dynamic>> get _aulas {
+    return (widget.turma['aulas'] as List? ?? [])
+        .whereType<Map>()
+        .map((aula) => Map<String, dynamic>.from(aula))
+        .toList();
+  }
+
+  DateTime? _dataAula(Map<String, dynamic> aula) {
+    final data = DateTime.tryParse(_texto(aula['data']));
+
+    if (data == null) return null;
+
+    final horario = _texto(
+      aula['horario'],
+      fallback: _texto(widget.turma['horario']),
+    );
+
+    final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(horario);
+
+    return DateTime(
+      data.year,
+      data.month,
+      data.day,
+      int.tryParse(match?.group(1) ?? '') ?? 0,
+      int.tryParse(match?.group(2) ?? '') ?? 0,
+    );
+  }
+
+  Map<String, dynamic>? get _proximaAula {
+    final agora = DateTime.now();
+
+    final futuras = _aulas.where((aula) {
+      final data = _dataAula(aula);
+      return data != null && !data.isBefore(agora);
+    }).toList();
+
+    futuras.sort((a, b) => _dataAula(a)!.compareTo(_dataAula(b)!));
+
+    return futuras.isEmpty ? null : futuras.first;
+  }
 
   @override
   void initState() {
@@ -1235,7 +1581,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
   }
 
   String _formatarCpf(String cpf) {
-    if (cpf.isEmpty) return 'NÃ£o informado';
+    if (cpf.isEmpty) return 'Não informado';
 
     final numeros = cpf.replaceAll(RegExp(r'[^\d]'), '');
 
@@ -1288,6 +1634,9 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
     final width = MediaQuery.sizeOf(context).width;
     final mobile = width < 700;
     final nome = _texto(widget.turma['nome'], fallback: 'Turma');
+    final totalAtivos = _usuarios
+        .where((usuario) => usuario['status_matricula'] != 'cancelada')
+        .length;
     final vagas =
         int.tryParse(widget.turma['vagas_totais']?.toString() ?? '') ?? 4;
 
@@ -1341,7 +1690,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            '${_usuarios.length}/$vagas vagas ocupadas',
+                            '$totalAtivos/$vagas vagas ocupadas',
                             style: const TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 11,
@@ -1356,11 +1705,29 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
 
                 final progresso = _buildProgresso();
 
+                final expandir = IconButton(
+                  tooltip: _expandido ? 'Recolher turma' : 'Expandir turma',
+                  onPressed: () => setState(() {
+                    _expandido = !_expandido;
+                  }),
+                  color: _accentColor,
+                  icon: AnimatedRotation(
+                    turns: _expandido ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: const Icon(Icons.keyboard_arrow_down_rounded),
+                  ),
+                );
+
                 if (compact) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      identificacao,
+                      Row(
+                        children: [
+                          Expanded(child: identificacao),
+                          expandir,
+                        ],
+                      ),
                       const SizedBox(height: 15),
                       progresso,
                     ],
@@ -1372,35 +1739,210 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                     Expanded(child: identificacao),
                     const SizedBox(width: 18),
                     SizedBox(width: 180, child: progresso),
+                    const SizedBox(width: 10),
+                    expandir,
                   ],
                 );
               },
             ),
           ),
-          const Divider(color: _border, height: 1),
           Padding(
-            padding: EdgeInsets.all(mobile ? 12 : 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_usuarios.isEmpty)
-                  _buildSemAlunos()
-                else if (mobile)
-                  _buildListaMobile()
-                else
-                  _buildTabelaDesktop(),
-                const SizedBox(height: 16),
-                _buildAcoes(),
-              ],
+            padding: EdgeInsets.fromLTRB(
+              mobile ? 12 : 18,
+              0,
+              mobile ? 12 : 18,
+              14,
             ),
+            child: _buildResumoCronograma(),
           ),
+          if (_expandido) ...[
+            const Divider(color: _border, height: 1),
+            Padding(
+              padding: EdgeInsets.all(mobile ? 12 : 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_ativos.isNotEmpty) ...[
+                    _buildAcaoTodosPresentes(),
+                    const SizedBox(height: 12),
+                  ],
+                  if (_usuarios.isEmpty)
+                    _buildSemAlunos()
+                  else if (mobile)
+                    _buildListaMobile()
+                  else
+                    _buildTabelaDesktop(),
+                  const SizedBox(height: 16),
+                  _buildAcoes(),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
+  Widget _buildAcaoTodosPresentes() {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: OutlinedButton.icon(
+        onPressed: _salvando || _todosPresentes ? null : _marcarTodosPresentes,
+        icon: const Icon(Icons.done_all_rounded, size: 18),
+        label: Text(
+          _todosPresentes ? 'Todos presentes' : 'Marcar todos como presentes',
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _successColor,
+          disabledForegroundColor: _successColor.withValues(alpha: 0.65),
+          side: BorderSide(color: _successColor.withValues(alpha: 0.35)),
+          backgroundColor: const Color(0xFFE7F2EC),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildResumoCronograma() {
+    final aulas = _aulas;
+    final proxima = _proximaAula;
+    final pendente = aulas.isEmpty;
+    final cor = pendente ? _warningColor : _accentColor;
+
+    String titulo;
+    String descricao;
+
+    if (pendente) {
+      titulo = 'Cronograma pendente';
+      descricao = 'Nenhuma aula cadastrada para esta turma.';
+    } else if (proxima == null) {
+      titulo = 'Nenhuma aula futura';
+      descricao = '${aulas.length} aulas cadastradas.';
+    } else {
+      final data = _dataAula(proxima)!;
+      final dia = data.day.toString().padLeft(2, '0');
+      final mes = data.month.toString().padLeft(2, '0');
+      final hora = data.hour.toString().padLeft(2, '0');
+      final minuto = data.minute.toString().padLeft(2, '0');
+      final numero = _texto(proxima['numero_aula'], fallback: '-');
+
+      titulo = 'Pr\u00f3xima aula';
+      descricao =
+          'Aula $numero \u00b7 $dia/$mes/${data.year} \u00e0s $hora:$minuto';
+    }
+
+    final informacao = Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: cor.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(
+            pendente
+                ? Icons.event_busy_outlined
+                : Icons.event_available_outlined,
+            color: cor,
+            size: 19,
+          ),
+        ),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titulo,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: cor,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                descricao,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  height: 1.4,
+                  color: _textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final acao = TextButton.icon(
+      onPressed: widget.turma['cronograma_editavel'] == true
+          ? widget.onCronograma
+          : null,
+      icon: Icon(
+        pendente ? Icons.add_rounded : Icons.calendar_month_outlined,
+        size: 16,
+      ),
+      label: Text(pendente ? 'Cadastrar aulas' : 'Gerenciar cronograma'),
+      style: TextButton.styleFrom(
+        foregroundColor: cor,
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: pendente ? const Color(0xFFFFF8ED) : _surfaceSoft,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: pendente ? _warningColor.withValues(alpha: 0.22) : _border,
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 450) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                informacao,
+                const SizedBox(height: 8),
+                Align(alignment: Alignment.centerRight, child: acao),
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              Expanded(child: informacao),
+              const SizedBox(width: 12),
+              acao,
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildProgresso() {
-    final total = _usuarios.length;
+    final total = _usuarios
+        .where((usuario) => usuario['status_matricula'] != 'cancelada')
+        .length;
     final progresso = total == 0 ? 0.0 : _marcados / total;
 
     return Column(
@@ -1410,7 +1952,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
           children: [
             const Expanded(
               child: Text(
-                'PresenÃ§as preenchidas',
+                'Presenças preenchidas',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 10,
@@ -1457,7 +1999,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
           Icon(Icons.person_off_outlined, size: 32, color: _textSecondary),
           SizedBox(height: 10),
           Text(
-            'Nenhum aluno nesta turma',
+            'Nenhum participante nesta turma',
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 12,
@@ -1592,7 +2134,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                 Expanded(
                   flex: 2,
                   child: Text(
-                    'PRESENÃ‡A',
+                    'PRESENÇA',
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 10,
@@ -1606,7 +2148,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                 Expanded(
                   flex: 2,
                   child: Text(
-                    'OBSERVAÃ‡ÃƒO',
+                    'OBSERVAÇÃO',
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 10,
@@ -1698,6 +2240,16 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
+                                  'Respons\u00e1vel: ${_texto(usuario['cancelado_por_nome'], fallback: 'N\u00e3o identificado')}',
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: _dangerColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
                                   _texto(
                                     usuario['motivo_encerramento'],
                                     fallback: 'Matrícula cancelada.',
@@ -1759,11 +2311,11 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
         : _textSecondary;
 
     return _buildDropdown(
-      label: mostrarLabel ? 'PresenÃ§a' : null,
+      label: mostrarLabel ? 'Presença' : null,
       value: valor,
       options: options,
       color: cor,
-      onChanged: _salvando
+      onChanged: _salvando || usuario['status_matricula'] == 'cancelada'
           ? null
           : (value) {
               setState(() {
@@ -1781,24 +2333,24 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
 
     const options = {
       '': 'Selecionar',
-      '1- EstÃ¡ fumando': 'Fumando',
+      '1- Está fumando': 'Fumando',
       '2- Sem fumar': 'Sem fumar',
     };
 
     final valor = options.containsKey(observacao) ? observacao : '';
 
-    final cor = valor == '1- EstÃ¡ fumando'
+    final cor = valor == '1- Está fumando'
         ? _warningColor
         : valor == '2- Sem fumar'
         ? _accentColor
         : _textSecondary;
 
     return _buildDropdown(
-      label: mostrarLabel ? 'ObservaÃ§Ã£o' : null,
+      label: mostrarLabel ? 'Observação' : null,
       value: valor,
       options: options,
       color: cor,
-      onChanged: _salvando
+      onChanged: _salvando || usuario['status_matricula'] == 'cancelada'
           ? null
           : (value) {
               setState(() {
@@ -1890,7 +2442,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
         final compact = constraints.maxWidth < 470;
 
         final opcoes = PopupMenuButton<String>(
-          tooltip: 'OpÃ§Ãµes da turma',
+          tooltip: 'Opções da turma',
           position: PopupMenuPosition.under,
           offset: const Offset(0, 6),
           color: Colors.white,
@@ -1901,9 +2453,6 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
           ),
           onSelected: (value) {
             switch (value) {
-              case 'cronograma':
-                widget.onCronograma();
-                break;
               case 'historico':
                 widget.onHistorico();
                 break;
@@ -1914,26 +2463,12 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
           },
           itemBuilder: (context) => const [
             PopupMenuItem<String>(
-              value: 'cronograma',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.calendar_month_outlined,
-                    color: _accentColor,
-                    size: 19,
-                  ),
-                  SizedBox(width: 12),
-                  Text('Cronograma'),
-                ],
-              ),
-            ),
-            PopupMenuItem<String>(
               value: 'historico',
               child: Row(
                 children: [
                   Icon(Icons.history_rounded, color: _accentColor, size: 19),
                   SizedBox(width: 12),
-                  Text('HistÃ³rico'),
+                  Text('Histórico'),
                 ],
               ),
             ),
@@ -1964,7 +2499,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                 Icon(Icons.more_horiz_rounded, color: _accentColor, size: 18),
                 SizedBox(width: 7),
                 Text(
-                  'OpÃ§Ãµes',
+                  'Opções',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 12,
@@ -1995,7 +2530,7 @@ class _TurmaPresencaCardState extends State<_TurmaPresencaCard> {
                   ),
                 )
               : const Icon(Icons.save_outlined, size: 18),
-          label: Text(_salvando ? 'Salvando...' : 'Marcar presenÃ§as'),
+          label: Text(_salvando ? 'Salvando...' : 'Marcar presenças'),
           style: ElevatedButton.styleFrom(
             backgroundColor: _successColor,
             foregroundColor: Colors.white,

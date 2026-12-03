@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/api_service.dart';
@@ -78,15 +79,10 @@ class _RecuperarSenhaModalState extends State<RecuperarSenhaModal> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: _fundo,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
+    return AppModal(
+      maxWidth: 460,
+      maxHeightFactor: 1.0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: _borda),
-      ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 460,
@@ -763,63 +759,12 @@ class _Cabecalho extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: _borda)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: _suave,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icone, color: _azul, size: 23),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  titulo,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: _texto,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitulo,
-                  style: const TextStyle(fontSize: 12, color: _secundario),
-                ),
-              ],
-            ),
-          ),
-          if (fechar != null)
-            InkWell(
-              onTap: fechar,
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  border: Border.all(color: _borda),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.close_rounded,
-                  size: 19,
-                  color: _secundario,
-                ),
-              ),
-            ),
-        ],
-      ),
+    return ModalHeader(
+      icon: icone,
+      title: titulo,
+      subtitle: subtitulo,
+      showClose: fechar != null,
+      onClose: fechar,
     );
   }
 }
@@ -913,43 +858,11 @@ class _Botao extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 46,
-      child: ElevatedButton(
-        onPressed: carregando ? null : acao,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: _verde,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: carregando
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icone, size: 19),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      texto,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+      child: ModalActionButton(
+        label: texto,
+        icon: icone,
+        onPressed: acao,
+        loading: carregando,
       ),
     );
   }

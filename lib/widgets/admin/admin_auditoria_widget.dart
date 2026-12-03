@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/api_service.dart';
@@ -960,16 +961,12 @@ class _AdminAuditoriaWidgetState extends State<AdminAuditoriaWidget> {
           _campoDetalhe('Identificador do registro', '#${registro['id']}'),
         ];
 
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          elevation: 0,
+        return AppModal(
+          maxWidth: 700,
+          maxHeightFactor: 1.0,
           insetPadding: EdgeInsets.symmetric(
             horizontal: mobile ? 12 : 24,
             vertical: 20,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: _border),
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -981,58 +978,12 @@ class _AdminAuditoriaWidgetState extends State<AdminAuditoriaWidget> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: mobile ? 16 : 22,
-                      vertical: 18,
-                    ),
-                    decoration: const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: _border)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: _accentSoft,
-                            borderRadius: BorderRadius.circular(11),
-                          ),
-                          child: const Icon(
-                            Icons.assignment_outlined,
-                            color: _accent,
-                          ),
-                        ),
-                        const SizedBox(width: 13),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Detalhes da atividade',
-                                style: _style(
-                                  size: mobile ? 16 : 18,
-                                  weight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Registro de auditoria',
-                                style: _style(size: 12, color: _secondary),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Fechar',
-                          onPressed: () => Navigator.of(modalContext).pop(),
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            color: _secondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                  ModalHeader(
+                    icon: Icons.assignment_outlined,
+                    title: 'Detalhes da atividade',
+                    subtitle: 'Registro de auditoria',
+                    closeEnabled: true,
+                    onClose: () => Navigator.of(modalContext).pop(),
                   ),
                   Flexible(
                     child: SingleChildScrollView(

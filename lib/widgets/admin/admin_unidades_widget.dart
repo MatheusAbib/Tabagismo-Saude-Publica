@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'dart:async';
@@ -775,11 +776,12 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     final resultado = await showBlurDialog<bool>(
       context: context,
       builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: _border),
+        return AppModal(
+          maxWidth: 420,
+          maxHeightFactor: 1.0,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 40,
+            vertical: 24,
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
@@ -819,27 +821,20 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton(
+                        child: ModalActionButton(
                           onPressed: () => Navigator.pop(dialogContext, false),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _secondary,
-                            side: const BorderSide(color: _border),
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                          ),
-                          child: const Text('Cancelar'),
+                          label: 'Cancelar',
+                          icon: Icons.close,
+                          variant: ModalButtonVariant.secondary,
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: ElevatedButton(
+                        child: ModalActionButton(
                           onPressed: () => Navigator.pop(dialogContext, true),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _danger,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                          ),
-                          child: const Text('Excluir'),
+                          label: 'Excluir',
+                          icon: Icons.delete_outline,
+                          variant: ModalButtonVariant.danger,
                         ),
                       ),
                     ],
@@ -887,15 +882,12 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
     await showBlurDialog<void>(
       context: context,
       builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
+        return AppModal(
+          maxWidth: 580,
+          maxHeightFactor: 1.0,
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 20,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: _border),
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -905,32 +897,13 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 12, 16),
-                  child: Row(
-                    children: [
-                      _icone(Icons.local_hospital_outlined),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          _texto(upa['nome']),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: _primary,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        icon: const Icon(Icons.close_rounded),
-                        color: _secondary,
-                      ),
-                    ],
-                  ),
+                ModalHeader(
+                  icon: Icons.local_hospital_outlined,
+                  title: _texto(upa['nome']),
+                  subtitle: 'Informações da unidade',
+                  closeEnabled: true,
+                  onClose: () => Navigator.of(dialogContext).pop(),
                 ),
-                const Divider(height: 1, color: _border),
                 Flexible(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(20),
@@ -1164,14 +1137,11 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                   padding: const EdgeInsets.all(16),
                   child: SizedBox(
                     width: double.infinity,
-                    child: OutlinedButton(
+                    child: ModalActionButton(
                       onPressed: () => Navigator.pop(dialogContext),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _secondary,
-                        side: const BorderSide(color: _border),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                      ),
-                      child: const Text('Fechar'),
+                      label: 'Fechar',
+                      icon: Icons.close,
+                      variant: ModalButtonVariant.secondary,
                     ),
                   ),
                 ),
@@ -1509,15 +1479,12 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                 !carregando &&
                 !buscandoCep;
 
-            return Dialog(
-              backgroundColor: const Color(0xFFFFFDF9),
+            return AppModal(
+              maxWidth: 740,
+              maxHeightFactor: 1.0,
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 16,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(17),
-                side: const BorderSide(color: _border),
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -1527,54 +1494,17 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 12, 17),
-                      child: Row(
-                        children: [
-                          _icone(
-                            editando
-                                ? Icons.edit_outlined
-                                : Icons.add_business_outlined,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  editando ? 'Editar unidade' : 'Nova unidade',
-                                  style: const TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w600,
-                                    color: _primary,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  editando
-                                      ? 'Atualize os dados e as turmas.'
-                                      : 'Cadastre uma unidade e seus horários.',
-                                  style: const TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 11,
-                                    color: _secondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: carregando
-                                ? null
-                                : () => Navigator.pop(dialogContext),
-                            icon: const Icon(Icons.close_rounded),
-                            color: _secondary,
-                          ),
-                        ],
-                      ),
+                    ModalHeader(
+                      icon: editando
+                          ? Icons.edit_outlined
+                          : Icons.add_business_outlined,
+                      title: editando ? 'Editar unidade' : 'Nova unidade',
+                      subtitle: editando
+                          ? 'Atualize os dados e as turmas.'
+                          : 'Cadastre uma unidade e seus horários.',
+                      closeEnabled: !carregando,
+                      onClose: () => Navigator.of(dialogContext).pop(),
                     ),
-                    const Divider(height: 1, color: _border),
                     Flexible(
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(20),
@@ -1915,27 +1845,19 @@ class _AdminUPAsWidgetState extends State<AdminUPAsWidget> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton(
+                            child: ModalActionButton(
                               onPressed: carregando
                                   ? null
                                   : () => Navigator.pop(dialogContext),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: _secondary,
-                                side: const BorderSide(color: _border),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              child: const Text('Cancelar'),
+                              label: 'Cancelar',
+                              icon: Icons.close,
+                              variant: ModalButtonVariant.secondary,
                             ),
                           ),
                           const SizedBox(width: 11),
                           Expanded(
-                            child: _botaoPrincipal(
-                              texto: editando
+                            child: ModalActionButton(
+                              label: editando
                                   ? 'Salvar alterações'
                                   : 'Cadastrar',
                               icon: editando

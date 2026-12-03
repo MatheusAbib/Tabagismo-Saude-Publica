@@ -1,103 +1,694 @@
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:flutter/material.dart';
-import 'package:tabagismo_app/widgets/enfermeira/enfermeira_acompanhamentos_widget.dart';
+import 'dart:async';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
 import 'package:tabagismo_app/widgets/enfermeira/enfermeira_fichaPaciente_widget.dart';
 
 class UsuariosWidget extends StatefulWidget {
   final int upaId;
-
   const UsuariosWidget({super.key, required this.upaId});
-
   @override
   State<UsuariosWidget> createState() => _UsuariosContextoState();
 }
 
 class _UsuariosContextoState extends State<UsuariosWidget> {
-  int _contexto = 0;
+  static const _azul = Color(0xFF426E8C);
+  static const _borda = Color(0xFFE4E0D6);
+  static const _texto = Color(0xFF333333);
+  static const _sec = Color(0xFF667078);
+  static const _verde = Color(0xFF397C69);
+  static const _filtros = <String, String>{
+    '': 'Todas as situações',
+    'ativos': 'Pacientes ativos',
+    'acompanhamento': 'Em acompanhamento',
+    'em_espera': 'Em espera',
+    'matriculado': 'Matriculado',
+    'em_tratamento': 'Em tratamento',
+    'pos_tratamento': 'Pós-tratamento',
+    'historico': 'Histórico',
+    'cancelada': 'Matrícula cancelada',
+    'encerrado': 'Acompanhamento encerrado',
+    'interrompido': 'Acompanhamento interrompido',
+  };
+  final _busca = TextEditingController();
+  Timer? _timer;
+  int _request = 0, _pagina = 1, _paginas = 1, _total = 0;
+  String _status = '', _turma = '';
+  bool _loading = true, _erro = false;
+  List<Map<String, dynamic>> _pacientes = [];
+  List<String> _turmas = [];
+  Map<String, dynamic> _contadores = {};
+  int _int(dynamic v) => int.tryParse('$v') ?? 0;
+  String _str(dynamic v) => v?.toString() ?? '';
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
 
   @override
-  Widget build(BuildContext context) {
-    const accent = Color(0xFF426E8C);
-    const border = Color(0xFFE4E0D6);
+  void dispose() {
+    _request++;
+    _timer?.cancel();
+    _busca.dispose();
+    super.dispose();
+  }
 
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: const BoxDecoration(
-            color: Color(0xFFFFFDF9),
-            border: Border(bottom: BorderSide(color: border)),
+  Future<void> _carregar({int pagina = 1}) async {
+    final id = ++_request;
+    setState(() {
+      _loading = true;
+      _erro = false;
+    });
+    try {
+      final r = await AuthService().getPacientesUnificados(
+        page: pagina,
+        search: _busca.text.trim(),
+        status: _status,
+        turma: _turma,
+      );
+      if (!mounted || id != _request) return;
+      final paginas = _int(r['totalPages']).clamp(1, 999999).toInt();
+      if (pagina > paginas) {
+        await _carregar(pagina: paginas);
+        return;
+      }
+      final turmas = (r['turmas'] as List? ?? [])
+          .map((v) => v.toString())
+          .toSet()
+          .toList();
+      if (_turma.isNotEmpty && !turmas.contains(_turma)) {
+        _turma = '';
+        await _carregar();
+        return;
+      }
+      setState(() {
+        _pacientes = (r['usuarios'] as List? ?? [])
+            .whereType<Map>()
+            .map((v) => Map<String, dynamic>.from(v))
+            .toList();
+        _contadores = Map<String, dynamic>.from(r['contadores'] as Map? ?? {});
+        _turmas = turmas;
+        _pagina = pagina;
+        _paginas = paginas;
+        _total = _int(r['total']);
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted && id == _request)
+        setState(() {
+          _loading = false;
+          _erro = true;
+        });
+    }
+  }
+
+  void _filtrar(String status) {
+    _timer?.cancel();
+    setState(() => _status = status);
+    _carregar();
+  }
+
+  void _buscar(String _) {
+    _timer?.cancel();
+    _request++;
+    setState(() => _loading = true);
+    _timer = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) _carregar();
+    });
+  }
+
+  BoxDecoration _decoracao() => BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(12),
+    border: Border.all(color: _borda),
+  );
+  TextStyle _estilo(
+    double size, {
+    Color color = _texto,
+    FontWeight weight = FontWeight.w400,
+  }) => TextStyle(
+    fontFamily: 'Inter',
+    fontSize: size,
+    color: color,
+    fontWeight: weight,
+  );
+  Widget _indicador(
+    String titulo,
+    String chave,
+    String filtro,
+    IconData icone,
+    Color cor,
+  ) => Material(
+    color: _status == filtro ? const Color(0xFFE1EDF6) : Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: BorderSide(color: _status == filtro ? _azul : _borda),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => _filtrar(_status == filtro ? '' : filtro),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 155),
+        padding: const EdgeInsets.all(17),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: cor.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icone, color: cor, size: 21),
+            ),
+            const SizedBox(height: 17),
+            Text(
+              _contadores.containsKey(chave)
+                  ? '${_int(_contadores[chave])}'
+                  : '—',
+              style: _estilo(
+                28,
+                weight: FontWeight.w700,
+              ).copyWith(letterSpacing: -.7),
+            ),
+            const SizedBox(height: 4),
+            Text(titulo, style: _estilo(12, color: _sec)),
+          ],
+        ),
+      ),
+    ),
+  );
+  Widget _selo(String label, Color cor) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(
+      color: cor.withValues(alpha: .09),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      label,
+      style: _estilo(11, color: cor, weight: FontWeight.w600),
+    ),
+  );
+  Future<void> _ficha(Map<String, dynamic> p) async {
+    await abrirFichaPaciente(
+      context,
+      usuarioId: _int(p['id']),
+      usuarioNome: _str(p['nome_completo']),
+    );
+    if (mounted) await _carregar(pagina: _pagina);
+  }
+
+  Widget _card(Map<String, dynamic> p) {
+    final m = _str(p['status_matricula']);
+    final a = _str(p['status_acompanhamento']);
+    final ativo =
+        ['em_tratamento', 'pos_tratamento'].contains(a) &&
+        p['fim_acompanhamento'] == null;
+    final matricula = p['matricula_id'] ?? p['matricula_acompanhamento_id'];
+    final turma = _str(p['turma_horario']);
+    return Container(
+      decoration: _decoracao(),
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF7F8FA),
+              border: Border(bottom: BorderSide(color: _borda)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE1EDF6),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: const Icon(Icons.person_outline_rounded, color: _azul),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _str(p['nome_completo']),
+                        style: _estilo(15, weight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _str(p['email']),
+                        overflow: TextOverflow.ellipsis,
+                        style: _estilo(12, color: _sec),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1600),
-              child: Row(
-                children: [
-                  for (int i = 0; i < 2; i++) ...[
-                    if (i > 0) const SizedBox(width: 10),
-                    Expanded(
-                      child: Material(
-                        color: _contexto == i
-                            ? const Color(0xFFE1EDF6)
-                            : Colors.white,
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (m.isNotEmpty)
+                      _selo(
+                        _filtros[m] ?? m,
+                        m == 'cancelada'
+                            ? const Color(0xFFC65D47)
+                            : m == 'em_espera'
+                            ? const Color(0xFFB87935)
+                            : _azul,
+                      ),
+                    if (a.isNotEmpty)
+                      _selo(_filtros[a] ?? a, ativo ? _verde : _sec),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: _borda),
+                const SizedBox(height: 12),
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final info = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (matricula != null)
+                          Text(
+                            'Matrícula nº $matricula',
+                            style: _estilo(12, weight: FontWeight.w600),
+                          ),
+                        if (turma.isNotEmpty)
+                          Text(turma, style: _estilo(12, color: _sec)),
+                        if (_str(p['turma_acompanhamento']).isNotEmpty &&
+                            _str(p['turma_acompanhamento']) != turma)
+                          Text(
+                            'Turma de origem: ${p['turma_acompanhamento']}',
+                            style: _estilo(11, color: _sec),
+                          ),
+                      ],
+                    );
+                    final botao = OutlinedButton.icon(
+                      onPressed: () => _ficha(p),
+                      icon: const Icon(Icons.assignment_ind_outlined, size: 18),
+                      label: Text(
+                        m == 'em_espera' && !ativo
+                            ? 'Matricular'
+                            : !ativo && m != 'matriculado' && m != 'em_espera'
+                            ? 'Consultar ficha'
+                            : 'Ver ficha',
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _azul,
+                        textStyle: _estilo(12, weight: FontWeight.w600),
+                        side: const BorderSide(color: _azul),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 13,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
-                          side: BorderSide(
-                            color: _contexto == i ? accent : border,
-                          ),
-                        ),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => setState(() => _contexto = i),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 13,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  i == 0
-                                      ? Icons.assignment_ind_outlined
-                                      : Icons.medical_information_outlined,
-                                  size: 18,
-                                  color: accent,
-                                ),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    i == 0 ? 'Matrículas' : 'Acompanhamentos',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontFamily: 'Inter',
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: accent,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                         ),
                       ),
+                    );
+                    return c.maxWidth < 520
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              info,
+                              const SizedBox(height: 12),
+                              SizedBox(width: double.infinity, child: botao),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              Expanded(child: info),
+                              const SizedBox(width: 12),
+                              botao,
+                            ],
+                          );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dropdown(
+    String titulo,
+    IconData icon,
+    String value,
+    Map<String, String> options,
+    ValueChanged<String?> change,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(titulo, style: _estilo(12, weight: FontWeight.w600)),
+      const SizedBox(height: 8),
+      SizedBox(
+        height: 52,
+        child: DropdownButtonFormField<String>(
+          key: ValueKey('$titulo-$value-${options.keys.join('|')}'),
+          initialValue: value,
+          isExpanded: true,
+          dropdownColor: Colors.white,
+          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _azul),
+          decoration: _campo(icon),
+          style: _estilo(12),
+          items: options.entries
+              .map(
+                (e) => DropdownMenuItem(
+                  value: e.key,
+                  child: Text(e.value, overflow: TextOverflow.ellipsis),
+                ),
+              )
+              .toList(),
+          onChanged: change,
+        ),
+      ),
+    ],
+  );
+
+  InputDecoration _campo(IconData icon) => InputDecoration(
+    filled: true,
+    fillColor: Colors.white,
+    prefixIcon: Icon(icon, size: 18, color: _azul),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: const BorderSide(color: _borda),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: const BorderSide(color: _borda),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: const BorderSide(color: _azul),
+    ),
+  );
+
+  Widget _painelFiltros() {
+    final busca = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Buscar pacientes', style: _estilo(12, weight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 52,
+          child: TextField(
+            controller: _busca,
+            onChanged: _buscar,
+            maxLength: 150,
+            style: _estilo(13),
+            cursorColor: _azul,
+            decoration: _campo(Icons.search_rounded).copyWith(
+              counterText: '',
+              hintText: 'Nome, e-mail, CPF ou matrícula...',
+              hintStyle: _estilo(12, color: _sec),
+              suffixIcon: _busca.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpar busca',
+                      onPressed: () {
+                        _busca.clear();
+                        _buscar('');
+                      },
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 19,
+                        color: _sec,
+                      ),
                     ),
-                  ],
-                ],
-              ),
             ),
           ),
         ),
-        Expanded(
-          child: _contexto == 0
-              ? MatriculasEnfermeiraWidget(upaId: widget.upaId)
-              : const AcompanhamentosWidget(),
-        ),
       ],
+    );
+    final situacao = _dropdown(
+      'Situação',
+      Icons.filter_alt_outlined,
+      _status,
+      _filtros,
+      (v) => _filtrar(v ?? ''),
+    );
+    final turma = _dropdown(
+      'Turma',
+      Icons.groups_outlined,
+      _turma,
+      {'': 'Todas as turmas', for (final t in _turmas) t: t},
+      (v) {
+        _timer?.cancel();
+        setState(() => _turma = v ?? '');
+        _carregar();
+      },
+    );
+    final limpar = SizedBox(
+      height: 48,
+      child: OutlinedButton.icon(
+        onPressed: _status.isEmpty && _turma.isEmpty && _busca.text.isEmpty
+            ? null
+            : () {
+                _timer?.cancel();
+                _busca.clear();
+                setState(() {
+                  _status = '';
+                  _turma = '';
+                });
+                _carregar();
+              },
+        icon: const Icon(Icons.filter_alt_off_outlined, size: 17),
+        label: const Text('Limpar filtros'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _azul,
+          side: const BorderSide(color: _borda),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: _estilo(12, weight: FontWeight.w600),
+        ),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _decoracao(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          busca,
+          const SizedBox(height: 14),
+          LayoutBuilder(
+            builder: (context, c) => c.maxWidth < 620
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      situacao,
+                      const SizedBox(height: 14),
+                      turma,
+                      const SizedBox(height: 14),
+                      limpar,
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(child: situacao),
+                      const SizedBox(width: 14),
+                      Expanded(child: turma),
+                      const SizedBox(width: 14),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: limpar,
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return RefreshIndicator(
+      onRefresh: () => _carregar(pagina: _pagina),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.symmetric(
+          horizontal: width < 400
+              ? 12
+              : width < 700
+              ? 16
+              : 28,
+          vertical: 24,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1440),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'GESTÃO DE PACIENTES',
+                  style: _estilo(
+                    10,
+                    color: _azul,
+                    weight: FontWeight.w700,
+                  ).copyWith(letterSpacing: 1.7),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Usuários',
+                  style: _estilo(
+                    width < 700 ? 30 : 42,
+                    weight: FontWeight.w600,
+                  ).copyWith(letterSpacing: -1.2),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Gerencie as matrículas e os acompanhamentos dos pacientes da unidade.',
+                  style: _estilo(13, color: _sec),
+                ),
+                const SizedBox(height: 26),
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final n = c.maxWidth >= 1100
+                        ? 5
+                        : c.maxWidth >= 340
+                        ? 2
+                        : 1;
+                    final w = (c.maxWidth - (n - 1) * 12) / n;
+                    return Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        for (final item in [
+                          _indicador(
+                            'Todos os pacientes',
+                            'total',
+                            '',
+                            Icons.people_outline_rounded,
+                            _azul,
+                          ),
+                          _indicador(
+                            'Em espera',
+                            'em_espera',
+                            'em_espera',
+                            Icons.pending_actions_outlined,
+                            const Color(0xFFB87935),
+                          ),
+                          _indicador(
+                            'Matriculados',
+                            'matriculado',
+                            'matriculado',
+                            Icons.assignment_ind_outlined,
+                            _azul,
+                          ),
+                          _indicador(
+                            'Em acompanhamento',
+                            'acompanhamento',
+                            'acompanhamento',
+                            Icons.favorite_border,
+                            _verde,
+                          ),
+                          _indicador(
+                            'Histórico',
+                            'historico',
+                            'historico',
+                            Icons.history,
+                            _sec,
+                          ),
+                        ])
+                          SizedBox(width: w, child: item),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 28),
+                _painelFiltros(),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Text(
+                      'Pacientes',
+                      style: _estilo(18, weight: FontWeight.w600),
+                    ),
+                    const Spacer(),
+                    Text('$_total resultados', style: _estilo(12, color: _sec)),
+                    IconButton(
+                      tooltip: 'Atualizar',
+                      onPressed: _loading
+                          ? null
+                          : () => _carregar(pagina: _pagina),
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ],
+                ),
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.all(36),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_erro)
+                  Center(
+                    child: TextButton(
+                      onPressed: () => _carregar(pagina: _pagina),
+                      child: const Text(
+                        'Não foi possível carregar. Tentar novamente',
+                      ),
+                    ),
+                  )
+                else if (_pacientes.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    decoration: _decoracao(),
+                    padding: const EdgeInsets.all(36),
+                    child: const Center(
+                      child: Text('Nenhum paciente encontrado.'),
+                    ),
+                  )
+                else
+                  ..._pacientes.map(_card),
+                if (!_loading && !_erro && _paginas > 1)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconButton(
+                        onPressed: _pagina > 1
+                            ? () => _carregar(pagina: _pagina - 1)
+                            : null,
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Text('$_pagina de $_paginas'),
+                      IconButton(
+                        onPressed: _pagina < _paginas
+                            ? () => _carregar(pagina: _pagina + 1)
+                            : null,
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -165,6 +756,29 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
     if (value is int) return value;
     if (value is num) return value.toInt();
     return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  String _responsavelCancelamento(Map<String, dynamic> dados) {
+    final nome = dados['cancelado_por_nome']?.toString().trim() ?? '';
+    final tipo = dados['cancelado_por_tipo']?.toString() ?? '';
+
+    final tipos = {
+      'paciente': 'Paciente',
+      'enfermeiro': 'Enfermeiro(a)',
+      'admin': 'Administrador(a)',
+    };
+
+    final descricao = tipos[tipo] ?? '';
+
+    if (nome.isNotEmpty) {
+      return descricao.isEmpty ? nome : '$nome ($descricao)';
+    }
+
+    if (descricao.isNotEmpty) {
+      return '$descricao - nome n\u00e3o identificado';
+    }
+
+    return 'N\u00e3o identificado';
   }
 
   String _texto(dynamic value, {String fallback = 'Não informado'}) {
@@ -308,14 +922,10 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
   }
 
   Future<void> _verDetalhes(Map<String, dynamic> usuario) async {
-    await Navigator.push(
+    await abrirFichaPaciente(
       context,
-      MaterialPageRoute(
-        builder: (context) => AdminUsuarioDetalhesScreen(
-          usuarioId: usuario['id'],
-          usuarioNome: usuario['nome_completo'],
-        ),
-      ),
+      usuarioId: usuario['id'],
+      usuarioNome: usuario['nome_completo'],
     );
 
     if (!mounted) return;
@@ -651,7 +1261,7 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
               color: _textPrimary,
             ),
             decoration: InputDecoration(
-              hintText: 'Buscar por nome, e-mail ou CPF...',
+              hintText: 'Nome, e-mail, CPF ou matr\u00edcula...',
               hintStyle: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 12,
@@ -1077,15 +1687,24 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
                         ),
                         const SizedBox(height: 12),
                         _buildInfoItem(
+                          Icons.person_outline,
+                          'Respons\u00e1vel',
+                          _responsavelCancelamento(usuario),
+                          cancelamento: true,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildInfoItem(
                           Icons.event_outlined,
                           'Data do cancelamento',
                           _texto(usuario['data_encerramento']),
+                          cancelamento: true,
                         ),
                         const SizedBox(height: 12),
                         _buildInfoItem(
                           Icons.description_outlined,
                           'Motivo',
                           _texto(usuario['motivo_encerramento']),
+                          cancelamento: true,
                         ),
                       ],
                     ),
@@ -1130,20 +1749,31 @@ class _UsuariosWidgetState extends State<MatriculasEnfermeiraWidget> {
     );
   }
 
-  Widget _buildInfoItem(IconData icon, String label, String value) {
+  Widget _buildInfoItem(
+    IconData icon,
+    String label,
+    String value, {
+    bool cancelamento = false,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 34,
-          height: 34,
+          width: cancelamento ? 36 : 34,
+          height: cancelamento ? 36 : 34,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: _surfaceSoft,
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: _border),
+            color: cancelamento
+                ? _dangerColor.withValues(alpha: 0.12)
+                : _surfaceSoft,
+            borderRadius: BorderRadius.circular(cancelamento ? 10 : 9),
+            border: cancelamento ? null : Border.all(color: _border),
           ),
-          child: Icon(icon, color: _accentColor, size: 17),
+          child: Icon(
+            icon,
+            color: cancelamento ? _dangerColor : _accentColor,
+            size: cancelamento ? 19 : 17,
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(

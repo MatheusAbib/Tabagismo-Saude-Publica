@@ -14,6 +14,7 @@ router.use(protegerEAuditar('enfermeira'));
 router.get('/me', enfermeiraController.getUserData);
 router.get('/usuarios-espera', enfermeiraController.getUsuariosEmEspera);
 router.put('/matricula-status', enfermeiraController.atualizarStatusMatricula);
+router.get('/pacientes', enfermeiraController.getPacientesUnificados);
 router.get('/usuarios', enfermeiraController.getUsuariosDaUPA);
 router.get('/usuarios/:id', enfermeiraController.getUsuarioDetalhes);
 router.get('/minha-upa', enfermeiraController.getMinhaUPA);
@@ -38,6 +39,7 @@ router.get('/turmas/:upaId', turmaController.getTurmasPorUPA);
 router.get('/turmas-cronograma', enfermeiraController.getTurmasComCronograma);
 router.get('/cronograma/:matriculaId', enrollmentController.getCronograma);
 router.post('/cronograma', enfermeiraController.adicionarAulaCronograma);
+router.delete('/cronograma/turma/:turmaId', enfermeiraController.deletarTodasAulasCronograma);
 router.delete('/cronograma/:id', enfermeiraController.deletarAulaCronograma);
 
 router.get('/turmas-concluidas', enfermeiraController.getTurmasConcluidas);

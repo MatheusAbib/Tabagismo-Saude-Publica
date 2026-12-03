@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:tabagismo_app/services/prontuario_service.dart';
@@ -185,9 +186,9 @@ class _EnfermeiraProntuarioWidgetState
 
   Future<void> _abrirFormulario({Map<String, dynamic>? registro}) async {
     if (registro == null && !_podeRegistrar) return;
-    final resultado = await showBlurDialog<bool>(
-      context: context,
-      barrierDismissible: false,
+    final resultado = await AppModal.show<bool>(
+      context,
+      barrierDismissible: true,
       builder: (_) => _RegistroModal(
         usuarioId: widget.usuarioId,
         acompanhamento: registro == null ? _vinculosAtivos.single : null,
@@ -957,10 +958,10 @@ class _RegistroModalState extends State<_RegistroModal> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !_salvando,
-      child: Dialog(
-        backgroundColor: _fundo,
+      child: AppModal(
+        maxWidth: 720,
+        maxHeightFactor: 0.9,
         insetPadding: const EdgeInsets.all(16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: 720,
@@ -1277,38 +1278,11 @@ class _CabecalhoModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: _azul,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icone, color: Colors.white, size: 23),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              titulo,
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.6,
-                color: _texto,
-              ),
-            ),
-          ),
-          IconButton(
-            onPressed: onClose,
-            icon: const Icon(Icons.close, color: _secundario),
-          ),
-        ],
-      ),
+    return ModalHeader(
+      icon: icone,
+      title: titulo,
+      closeEnabled: onClose != null,
+      onClose: onClose,
     );
   }
 }
@@ -1358,10 +1332,10 @@ class _DetalhesModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: _fundo,
+    return AppModal(
+      maxWidth: 720,
+      maxHeightFactor: 1.0,
       insetPadding: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 720,

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:tabagismo_app/services/polling_service.dart';
-import 'package:tabagismo_app/widgets/enfermeira/enfermeira_cronograma_widget.dart';
+import 'package:tabagismo_app/widgets/enfermeira/enfermeira_gestao_turmas_widget.dart';
 import 'package:tabagismo_app/widgets/enfermeira/enfermeira_dashboard_widget.dart';
-import 'package:tabagismo_app/widgets/enfermeira/enfermeira_turmas_widget.dart';
+
 import 'package:tabagismo_app/widgets/enfermeira/enfermeira_usuarios_widget.dart';
 import 'package:tabagismo_app/widgets/header/header_widget.dart';
 import 'package:tabagismo_app/widgets/loading_overlay.dart';
@@ -30,24 +30,19 @@ class _EnfermeiraScreenState extends State<EnfermeiraScreen>
 
   late TabController _tabController;
 
-  final List<String> _tabTitles = [
-    'Visão geral',
-    'Usuários',
-    'Cronogramas',
-    'Turmas',
-  ];
+  final List<String> _tabTitles = ['Visão geral', 'Usuários', 'Turmas'];
 
   final List<IconData> _tabIcons = [
     Icons.dashboard_outlined,
     Icons.people_outline_rounded,
-    Icons.calendar_month_outlined,
+
     Icons.groups_outlined,
   ];
 
   final List<IconData> _tabActiveIcons = [
     Icons.dashboard_rounded,
     Icons.people_rounded,
-    Icons.calendar_month_rounded,
+
     Icons.groups_rounded,
   ];
 
@@ -154,13 +149,10 @@ class _EnfermeiraScreenState extends State<EnfermeiraScreen>
                           key: ValueKey('usuarios_$_ultimaVersao'),
                           upaId: _upaId,
                         ),
-                        CronogramaWidget(
-                          key: ValueKey('cronograma_$_ultimaVersao'),
+                        GestaoTurmasWidget(
+                          key: ValueKey('gestao-turmas-$_upaId'),
                           upaId: _upaId,
-                        ),
-                        ListaPresencaWidget(
-                          key: ValueKey('presenca_$_ultimaVersao'),
-                          upaId: _upaId,
+                          versao: _ultimaVersao,
                         ),
                       ],
                     ),

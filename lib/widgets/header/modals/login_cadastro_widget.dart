@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/header/modals/recuperar_senha_widget.dart';
 import 'package:flutter/material.dart';
@@ -531,27 +532,7 @@ class _AuthModalState extends State<AuthModal>
                     color: _accentColor,
                   ),
                 ),
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () => Navigator.pop(context),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: _border),
-                      ),
-                      child: const Icon(
-                        Icons.close,
-                        color: _textSecondary,
-                        size: 19,
-                      ),
-                    ),
-                  ),
-                ),
+                ModalIconButton.close(onPressed: () => Navigator.pop(context)),
               ],
             ),
             Container(

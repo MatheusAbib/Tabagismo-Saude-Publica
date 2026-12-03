@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
@@ -668,11 +669,12 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
     return showBlurDialog<bool>(
       context: context,
       builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(17),
-            side: const BorderSide(color: _border),
+        return AppModal(
+          maxWidth: 420,
+          maxHeightFactor: 1.0,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 40,
+            vertical: 24,
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
@@ -720,33 +722,20 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton(
+                        child: ModalActionButton(
                           onPressed: () => Navigator.pop(dialogContext, false),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _secondary,
-                            side: const BorderSide(color: _border),
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: const Text('Cancelar'),
+                          label: 'Cancelar',
+                          icon: Icons.close,
+                          variant: ModalButtonVariant.secondary,
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: ElevatedButton(
+                        child: ModalActionButton(
                           onPressed: () => Navigator.pop(dialogContext, true),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _danger,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: const Text('Excluir'),
+                          label: 'Excluir',
+                          icon: Icons.delete_outline,
+                          variant: ModalButtonVariant.danger,
                         ),
                       ),
                     ],
@@ -887,15 +876,12 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
           builder: (dialogContext, setDialogState) {
             final canSave = isFormValid() && (!isEditing || hasChanges());
 
-            return Dialog(
-              backgroundColor: const Color(0xFFFFFDF9),
+            return AppModal(
+              maxWidth: 510,
+              maxHeightFactor: 1.0,
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
                 vertical: 20,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(17),
-                side: const BorderSide(color: _border),
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -905,66 +891,19 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 20, 16, 17),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: _accentSoft,
-                              borderRadius: BorderRadius.circular(11),
-                            ),
-                            child: Icon(
-                              isEditing
-                                  ? Icons.edit_outlined
-                                  : Icons.person_add_alt_1_outlined,
-                              color: _accent,
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isEditing
-                                      ? 'Editar enfermeira'
-                                      : 'Nova enfermeira',
-                                  style: const TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w600,
-                                    color: _primary,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  isEditing
-                                      ? 'Atualize os dados da profissional.'
-                                      : 'Preencha os dados para cadastrar.',
-                                  style: const TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 11,
-                                    color: _secondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: isLoading
-                                ? null
-                                : () => Navigator.pop(dialogContext),
-                            icon: const Icon(Icons.close_rounded, size: 20),
-                            color: _secondary,
-                          ),
-                        ],
-                      ),
+                    ModalHeader(
+                      icon: isEditing
+                          ? Icons.edit_outlined
+                          : Icons.person_add_alt_1_outlined,
+                      title: isEditing
+                          ? 'Editar enfermeira'
+                          : 'Nova enfermeira',
+                      subtitle: isEditing
+                          ? 'Atualize os dados da profissional.'
+                          : 'Preencha os dados para cadastrar.',
+                      closeEnabled: !isLoading,
+                      onClose: () => Navigator.of(dialogContext).pop(),
                     ),
-                    const Divider(height: 1, color: _border),
                     Flexible(
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(22),
@@ -1116,26 +1055,18 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton(
+                            child: ModalActionButton(
                               onPressed: isLoading
                                   ? null
                                   : () => Navigator.pop(dialogContext),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: _secondary,
-                                side: const BorderSide(color: _border),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              child: const Text('Cancelar'),
+                              label: 'Cancelar',
+                              icon: Icons.close,
+                              variant: ModalButtonVariant.secondary,
                             ),
                           ),
                           const SizedBox(width: 11),
                           Expanded(
-                            child: ElevatedButton(
+                            child: ModalActionButton(
                               onPressed: isLoading || !canSave
                                   ? null
                                   : () async {
@@ -1230,40 +1161,12 @@ class _AdminEnfermeirasWidgetState extends State<AdminEnfermeirasWidget> {
                                         }
                                       }
                                     },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: _accent,
-                                foregroundColor: Colors.white,
-                                disabledBackgroundColor:
-                                    ButtonStates.disabledBackground,
-                                disabledForegroundColor:
-                                    ButtonStates.disabledForeground,
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              child: isLoading
-                                  ? const SizedBox(
-                                      width: 17,
-                                      height: 17,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : Text(
-                                      isEditing
-                                          ? 'Salvar alterações'
-                                          : 'Cadastrar',
-                                      style: const TextStyle(
-                                        fontFamily: 'Inter',
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
+                              label: isEditing
+                                  ? 'Salvar alterações'
+                                  : 'Cadastrar',
+                              icon: Icons.check,
+                              variant: ModalButtonVariant.primary,
+                              loading: isLoading,
                             ),
                           ),
                         ],

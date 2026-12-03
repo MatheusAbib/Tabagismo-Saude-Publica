@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
@@ -22,17 +23,12 @@ class LogoutModal {
         final isMobile = size.width < 600;
         final isSmallMobile = size.width < 400;
 
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
+        return AppModal(
+          maxWidth: 420,
+          maxHeightFactor: 1.0,
           insetPadding: EdgeInsets.symmetric(
             horizontal: isSmallMobile ? 12 : (isMobile ? 16 : 24),
             vertical: 24,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: border),
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(

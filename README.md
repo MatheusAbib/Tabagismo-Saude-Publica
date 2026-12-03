@@ -19,7 +19,7 @@
 
 O **Desfumo** é uma plataforma web desenvolvida para auxiliar pessoas que desejam parar de fumar, oferecendo acompanhamento assistencial, suporte profissional e recursos educativos.
 
-A plataforma conecta pacientes, profissionais de enfermagem e Unidades de Pronto Atendimento (UPAs), centralizando informações relacionadas ao tratamento do tabagismo.
+A plataforma conecta pacientes, profissionais de enfermagem e Unidades de Pronto Atendimento (UPAs), centralizando informações cadastrais, clínicas e assistenciais relacionadas ao tratamento do tabagismo.
 
 O sistema contempla todo o ciclo assistencial, desde a matrícula em turmas de apoio até o pós-tratamento, permitindo a continuidade do cuidado, o monitoramento da evolução clínica e a preservação do histórico individual dos pacientes.
 
@@ -50,7 +50,7 @@ O projeto está alinhado ao **ODS 3 – Saúde e Bem-Estar**, contribuindo para 
 | Perfil | Responsabilidade |
 |---|---|
 | **Paciente** | Participar do programa, acompanhar sua trajetória assistencial e utilizar as ferramentas de autocuidado. |
-| **Enfermeira** | Gerenciar turmas, matrículas, atendimentos clínicos e acompanhamentos dos pacientes vinculados à sua UPA. |
+| **Enfermeira** | Gerenciar pacientes, turmas, matrículas, cronogramas e atendimentos clínicos vinculados à sua UPA. |
 | **Administrador** | Gerenciar a plataforma, seus usuários, unidades, profissionais, indicadores e registros de auditoria. |
 
 ---
@@ -59,10 +59,10 @@ O projeto está alinhado ao **ODS 3 – Saúde e Bem-Estar**, contribuindo para 
 
 ### Cadastro, Autenticação e Perfil
 
-- Cadastro simplificado com validação de CPF e e-mail.
+- Cadastro com validação de CPF e e-mail.
 - Login automático após o cadastro.
 - Gerenciamento e complementação dos dados pessoais.
-- Indicador de preenchimento do perfil e avisos de informações pendentes.
+- Indicador de preenchimento do perfil.
 - Recuperação de senha por e-mail integrada ao Brevo.
 - Controle de acesso conforme o perfil do usuário.
 
@@ -71,28 +71,31 @@ O projeto está alinhado ao **ODS 3 – Saúde e Bem-Estar**, contribuindo para 
 - Avaliação do nível de dependência à nicotina.
 - Classificação da dependência de muito baixa a muito elevada.
 - Armazenamento da pontuação e da data de realização.
-- Consulta do resultado durante o acompanhamento profissional.
+- Consulta dos resultados durante o acompanhamento profissional.
 
 ### Matrículas e Turmas de Apoio
 
 - Consulta das UPAs e turmas disponíveis.
 - Controle de vagas e lista de espera automática.
-- Validação obrigatória dos dados cadastrais antes da matrícula.
-- Preenchimento de informações sobre escolaridade, medicamentos e comorbidades.
+- Identificação individual das matrículas por número.
+- Validação dos dados cadastrais e das informações obrigatórias.
+- Registro de escolaridade, medicamentos e comorbidades.
 - Realização obrigatória do teste de Fagerström.
 - Seleção de primeira e segunda opção de turma, conforme disponibilidade.
 - Confirmação e cancelamento de matrículas.
+- Identificação do responsável, da data e do motivo do cancelamento.
 - Bloqueio de novas matrículas durante acompanhamentos assistenciais ativos.
 - Encerramento de turmas com preservação do histórico de participação.
 
 ### Cronograma e Frequência
 
-- Cadastro e gerenciamento dos encontros das turmas.
-- Numeração automática das aulas com validação de duplicidade.
+- Gerenciamento integrado de turmas, cronogramas e frequência.
+- Cadastro e organização dos encontros com validação de datas e numeração.
 - Identificação dos próximos encontros.
-- Registro individual e em lote de presenças, faltas e observações.
-- Consulta detalhada da frequência pelos pacientes e profissionais.
-- Preservação dos cronogramas e registros de frequência das turmas encerradas.
+- Exclusão individual ou coletiva de encontros, respeitando os registros vinculados.
+- Registro individual e coletivo de frequência.
+- Registro de observações sobre a participação dos pacientes.
+- Consulta e preservação do histórico de cronogramas e frequência.
 
 ### Acompanhamento Assistencial
 
@@ -113,7 +116,7 @@ O sistema permite:
 - Transição para o pós-tratamento após a conclusão da turma.
 - Encerramento ou interrupção mediante justificativa profissional.
 - Consulta da trajetória assistencial e dos ciclos anteriores.
-- Início de novos ciclos após a finalização do acompanhamento anterior, respeitando as regras de matrícula.
+- Início de novos ciclos, respeitando as regras de matrícula.
 
 ### Pós-tratamento
 
@@ -121,9 +124,8 @@ O sistema permite:
 
 **Paciente:**
 
-- Acesso à área exclusiva de pós-tratamento.
-- Identificação da unidade responsável pelo acompanhamento.
-- Consulta dos atendimentos e da trajetória assistencial.
+- Consulta da situação assistencial e da unidade responsável.
+- Acesso ao histórico de atendimentos.
 - Continuidade do registro de sintomas e das metas pessoais.
 - Acesso aos materiais educativos e orientações profissionais.
 
@@ -131,7 +133,7 @@ O sistema permite:
 
 - Identificação dos pacientes em pós-tratamento.
 - Registro de atendimentos sem necessidade de matrícula ativa.
-- Monitoramento da situação clínica do paciente.
+- Monitoramento da evolução clínica.
 - Encerramento ou interrupção do acompanhamento.
 
 ### Prontuário Clínico Individual
@@ -149,13 +151,15 @@ Registro e consulta das informações clínicas dos pacientes durante todo o cic
 **Informações registradas:**
 
 - Data, profissional e unidade de atendimento.
-- Ciclo assistencial e vínculos com matrícula, turma e encontro, quando aplicáveis.
+- Vínculos com ciclo assistencial, matrícula, turma e encontro.
 - Situação atual em relação ao tabagismo.
 - Quantidade de cigarros consumidos por dia.
 - Sintomas e observações clínicas.
 - Orientações e encaminhamentos.
 
 Os registros podem ser corrigidos mediante justificativa, preservando o conteúdo original e o histórico das alterações.
+
+A plataforma permite consultar registros de ciclos ativos e finalizados, respeitando os vínculos assistenciais e as permissões de acesso.
 
 A área **Meus atendimentos** permite ao paciente consultar seus registros clínicos, orientações, encaminhamentos e histórico de correções.
 
@@ -171,11 +175,11 @@ Monitoramento diário dos sintomas relacionados à cessação do tabagismo:
 - Dificuldade de concentração.
 - Observações adicionais.
 
-Os registros são apresentados em gráficos que permitem acompanhar sua evolução ao longo do tempo.
+Os registros são apresentados em gráficos que permitem acompanhar a evolução dos sintomas ao longo do tempo.
 
 ### Metas Personalizadas
 
-O paciente pode configurar sua data de parada, prazo da meta, quantidade de cigarros consumidos por dia e valor da carteira de cigarros.
+Criação e gerenciamento de metas individuais relacionadas à cessação do tabagismo, com validação das informações fornecidas pelo paciente.
 
 A plataforma calcula e apresenta:
 
@@ -195,24 +199,26 @@ Disponibilização de materiais educativos e de apoio ao tratamento:
 - Conteúdos produzidos pelo Ministério da Saúde.
 - Orientações para prevenção de recaídas.
 
+### Gestão de Enfermagem
+
+- Gerenciamento unificado de pacientes, matrículas e acompanhamentos.
+- Pesquisa por nome, e-mail, CPF e número da matrícula.
+- Filtros por turma e situação cadastral ou assistencial.
+- Gerenciamento de turmas, cronogramas e frequência.
+- Identificação de turmas com e sem participantes.
+- Ficha individual com informações cadastrais, clínicas e assistenciais.
+- Consulta dos históricos de matrículas, cancelamentos, atendimentos e frequência.
+- Gerenciamento dos ciclos assistenciais.
+- Monitoramento dos indicadores da unidade.
+
 ### Gestão Administrativa
 
 - Gerenciamento de usuários e profissionais de enfermagem.
 - Cadastro e gerenciamento de UPAs.
 - Gestão de turmas, matrículas e cronogramas.
 - Consulta de informações cadastrais e indicadores.
-- Controle das operações administrativas.
+- Controle e auditoria das operações administrativas.
 - Monitoramento global das unidades vinculadas à plataforma.
-
-### Gestão de Enfermagem
-
-- Consulta dos pacientes vinculados à unidade.
-- Filtros por situação assistencial.
-- Gerenciamento das matrículas e turmas.
-- Ficha individual do paciente organizada em seções.
-- Consulta dos históricos clínico, assistencial e de frequência.
-- Gerenciamento dos atendimentos e acompanhamentos.
-- Monitoramento dos indicadores da unidade.
 
 ### Notificações
 
@@ -228,6 +234,15 @@ Sistema interno de notificações relacionadas a:
 
 O sistema também apresenta notificações visuais temporárias de sucesso, aviso e erro.
 
+### Interface e Experiência do Usuário
+
+- Interface responsiva para computadores, tablets e dispositivos móveis.
+- Padronização visual dos modais e componentes de interação.
+- Painéis laterais para consulta e gerenciamento de informações.
+- Validação dinâmica de formulários.
+- Pesquisa, filtros e indicadores nas áreas de gerenciamento.
+- Estados de carregamento e retorno visual das operações.
+
 ---
 
 ## 📈 Dashboards, Indicadores e Relatórios
@@ -239,22 +254,20 @@ A plataforma disponibiliza painéis adaptados às responsabilidades de cada perf
 - Situação assistencial atual.
 - Informações sobre matrículas e próximos encontros.
 - Frequência nas turmas.
-- Resultado e data do teste de Fagerström.
+- Resultado do teste de Fagerström.
 - Evolução dos sintomas.
 - Progresso das metas e economia estimada.
 - Histórico de atendimentos clínicos.
 
 ### Enfermeira e Administrador
 
-- Quantidade de pacientes e matrículas.
+- Quantidade de pacientes, matrículas e turmas.
 - Indicadores demográficos e de dependência à nicotina.
 - Taxa de comparecimento aos encontros.
-- Total de ciclos assistenciais.
-- Quantidade de pacientes acompanhados.
-- Distribuição dos acompanhamentos por situação assistencial.
-- Quantidade de atendimentos clínicos válidos.
-- Distribuição mensal dos atendimentos.
-- Evolução clínica conforme o último registro válido de cada ciclo.
+- Indicadores dos ciclos assistenciais.
+- Distribuição dos acompanhamentos por situação.
+- Quantidade e distribuição mensal dos atendimentos clínicos.
+- Evolução clínica dos pacientes.
 - Identificação de acompanhamentos sem avaliação clínica registrada.
 
 A enfermeira possui acesso aos indicadores de sua unidade, enquanto o administrador possui uma visão consolidada da plataforma e acesso ao comparativo entre UPAs.
@@ -277,9 +290,11 @@ Exportação de relatórios contendo indicadores assistenciais, estatísticas, i
 - Limitação de solicitações de autenticação e recuperação de senha.
 - Configuração de origens autorizadas por CORS.
 - Proteção das credenciais por variáveis de ambiente.
-- Recuperação de senha com tokens individuais, temporários e de utilização única.
+- Recuperação de senha com tokens temporários e de utilização única.
 - Armazenamento do hash dos tokens de recuperação.
-- Preservação da integridade dos registros históricos.
+- Preservação da integridade dos registros clínicos e assistenciais.
+- Proteção dos cronogramas vinculados a registros clínicos e de frequência.
+- Rastreabilidade dos cancelamentos de matrículas.
 
 ### Auditoria
 
@@ -308,7 +323,7 @@ O banco de dados relacional centraliza as informações cadastrais, operacionais
 | `enfermeiros` | Profissionais responsáveis pelo acompanhamento dos pacientes. |
 | `upas` | Unidades de atendimento vinculadas à plataforma. |
 | `turmas` | Grupos de apoio disponibilizados pelas unidades. |
-| `matriculas` | Inscrições dos pacientes nas turmas. |
+| `matriculas` | Inscrições, situações e informações de cancelamento das matrículas. |
 | `acompanhamentos` | Ciclos assistenciais, situações, datas e justificativas de encerramento. |
 | `cronograma` | Encontros planejados e históricos das turmas. |
 | `presencas` | Registros de frequência e observações dos encontros. |
@@ -324,8 +339,7 @@ O banco de dados relacional centraliza as informações cadastrais, operacionais
 
 - Uma UPA pode possuir várias turmas, profissionais e acompanhamentos assistenciais.
 - Um usuário pode possuir diversas matrículas e ciclos assistenciais ao longo do tempo.
-- Uma matrícula pode originar um ciclo assistencial.
-- Uma matrícula pode possuir diversos registros de frequência.
+- Uma matrícula pode originar um ciclo assistencial e possuir registros de frequência.
 - Uma turma pode possuir diversos encontros em seu cronograma.
 - Um acompanhamento pode possuir diversos registros de prontuário.
 - Um acompanhamento pode permanecer ativo após o encerramento da turma de origem.

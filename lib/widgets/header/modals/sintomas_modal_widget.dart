@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
@@ -249,109 +250,35 @@ class _SintomasModalContentState extends State<_SintomasModalContent> {
     final isMobile = tamanho.width < 800;
     final isSmallMobile = tamanho.width < 480;
 
-    return Dialog(
-      backgroundColor: const Color(0xFFFFFDF9),
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
+    return AppModal(
+      maxWidth: 1050,
+      maxHeightFactor: 1.0,
       insetPadding: EdgeInsets.symmetric(
         horizontal: isSmallMobile ? 8 : (isMobile ? 12 : 24),
         vertical: isMobile ? 12 : 24,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: _border),
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 1050,
-          maxHeight: tamanho.height - (isMobile ? 24 : 48),
-        ),
-        child: SizedBox(
-          height: tamanho.height * (isMobile ? 0.94 : 0.86),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(19),
-            child: Column(
-              children: [
-                _buildHeader(isMobile),
-                const Divider(height: 1, color: _border),
-                if (isMobile) _buildTabs(),
-                Expanded(
-                  child: isMobile
-                      ? _buildMobileContent()
-                      : _buildDesktopContent(),
-                ),
-              ],
+      child: SizedBox(
+        height: tamanho.height * (isMobile ? 0.94 : 0.86),
+        child: Column(
+          children: [
+            _buildHeader(isMobile),
+            if (isMobile) _buildTabs(),
+            Expanded(
+              child: isMobile ? _buildMobileContent() : _buildDesktopContent(),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildHeader(bool isMobile) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 15 : 24,
-        vertical: isMobile ? 15 : 19,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _softBlue,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.monitor_heart_outlined,
-              color: _primary,
-              size: 23,
-            ),
-          ),
-          const SizedBox(width: 13),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Sintomas diários',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: _foreground,
-                    fontFamily: 'Inter',
-                  ),
-                ),
-                SizedBox(height: 3),
-                Text(
-                  'Registre como você está se sentindo',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _secondary,
-                    fontFamily: 'Inter',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          InkWell(
-            onTap: _isSaving ? null : () => Navigator.pop(context),
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                border: Border.all(color: _border),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.close, size: 19, color: _secondary),
-            ),
-          ),
-        ],
-      ),
+    return ModalHeader(
+      icon: Icons.monitor_heart_outlined,
+      title: 'Sintomas di\u00e1rios',
+      subtitle: 'Registre como voc\u00ea est\u00e1 se sentindo',
+      closeEnabled: !_isSaving,
+      onClose: () => Navigator.pop(context),
     );
   }
 

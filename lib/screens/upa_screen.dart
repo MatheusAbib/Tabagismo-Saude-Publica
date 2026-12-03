@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/header/modals/meus_dados_modal.dart';
 import 'package:tabagismo_app/screens/pos_tratamento_screen.dart';
@@ -634,65 +635,14 @@ class _UPAScreenState extends State<UPAScreen> {
     Color iconBackground = const Color(0xFFE1EDF6),
     VoidCallback? onClose,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFE6E5DF))),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: iconBackground,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: iconColor, size: 23),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF333333),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    color: Color(0xFF667078),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (onClose != null)
-            IconButton.outlined(
-              onPressed: onClose,
-              icon: const Icon(Icons.close, size: 19),
-              color: const Color(0xFF667078),
-              style: IconButton.styleFrom(
-                side: const BorderSide(color: Color(0xFFE6E5DF)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-        ],
-      ),
+    return ModalHeader(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      iconColor: iconColor,
+      iconBackground: iconBackground,
+      showClose: onClose != null,
+      onClose: onClose,
     );
   }
 
@@ -703,42 +653,26 @@ class _UPAScreenState extends State<UPAScreen> {
         header,
         Flexible(
           fit: FlexFit.loose,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: body,
-          ),
+          child: ModalBody(padding: const EdgeInsets.all(20), child: body),
         ),
       ],
     );
   }
 
-  Dialog _standardDialog(
+  Widget _standardDialog(
     BuildContext dialogContext,
     Widget child, {
     double maxWidth = 500,
   }) {
     final size = MediaQuery.sizeOf(dialogContext);
-    return Dialog(
-      elevation: 0,
-      backgroundColor: const Color(0xFFFFFDF9),
-      surfaceTintColor: Colors.transparent,
-      shadowColor: Colors.transparent,
-      clipBehavior: Clip.antiAlias,
+
+    return AppModal(
+      maxWidth: maxWidth,
       insetPadding: EdgeInsets.symmetric(
         horizontal: size.width < 400 ? 8 : 16,
         vertical: 20,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Color(0xFFE6E5DF)),
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: maxWidth,
-          maxHeight: size.height * 0.85,
-        ),
-        child: child,
-      ),
+      child: child,
     );
   }
 
@@ -1453,65 +1387,14 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
     Color iconBackground = const Color(0xFFE1EDF6),
     VoidCallback? onClose,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFE6E5DF))),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: iconBackground,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: iconColor, size: 23),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF333333),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    color: Color(0xFF667078),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (onClose != null)
-            IconButton.outlined(
-              onPressed: onClose,
-              icon: const Icon(Icons.close, size: 19),
-              color: const Color(0xFF667078),
-              style: IconButton.styleFrom(
-                side: const BorderSide(color: Color(0xFFE6E5DF)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-        ],
-      ),
+    return ModalHeader(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      iconColor: iconColor,
+      iconBackground: iconBackground,
+      showClose: onClose != null,
+      onClose: onClose,
     );
   }
 
@@ -1522,42 +1405,26 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
         header,
         Flexible(
           fit: FlexFit.loose,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: body,
-          ),
+          child: ModalBody(padding: const EdgeInsets.all(20), child: body),
         ),
       ],
     );
   }
 
-  Dialog _standardDialog(
+  Widget _standardDialog(
     BuildContext dialogContext,
     Widget child, {
     double maxWidth = 500,
   }) {
     final size = MediaQuery.sizeOf(dialogContext);
-    return Dialog(
-      elevation: 0,
-      backgroundColor: const Color(0xFFFFFDF9),
-      surfaceTintColor: Colors.transparent,
-      shadowColor: Colors.transparent,
-      clipBehavior: Clip.antiAlias,
+
+    return AppModal(
+      maxWidth: maxWidth,
       insetPadding: EdgeInsets.symmetric(
         horizontal: size.width < 400 ? 8 : 16,
         vertical: 20,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Color(0xFFE6E5DF)),
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: maxWidth,
-          maxHeight: size.height * 0.85,
-        ),
-        child: child,
-      ),
+      child: child,
     );
   }
 
@@ -1702,6 +1569,87 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
   bool get _opcoesTurmaValidas =>
       (!_segundaObrigatoria || _segundaOpcaoTurma != null) &&
       (_segundaOpcaoTurma == null || _segundaOpcaoTurma != _turmaSelecionada);
+
+  List<String> _camposPendentes() {
+    final campos = <String>[];
+
+    if (_turmaSelecionada == null) {
+      campos.add('Primeira op\u00e7\u00e3o de turma');
+    }
+
+    if (_segundaObrigatoria && _segundaOpcaoTurma == null) {
+      campos.add('Segunda op\u00e7\u00e3o de turma');
+    }
+
+    if (_segundaOpcaoTurma != null && _segundaOpcaoTurma == _turmaSelecionada) {
+      campos.add('Selecione duas turmas diferentes');
+    }
+
+    if (_escolaridade == null) {
+      campos.add('Escolaridade');
+    }
+
+    if (_medicamento == null) {
+      campos.add('Medicamento');
+    }
+
+    if (_medicamento == 'Outro' &&
+        !(_outroMedicamento?.trim().isNotEmpty ?? false)) {
+      campos.add('Nome do medicamento');
+    }
+
+    if (_scoreFagestrom == null || _isLoadingScore) {
+      campos.add('Teste de Fagerstr\u00f6m');
+    }
+
+    const categorias = {
+      'cancer': 'C\u00e2ncer',
+      'cardiovascular': 'Cardiovascular',
+      'metabolico': 'Metab\u00f3lico',
+      'psiquiatrico': 'Psiqui\u00e1trico',
+      'respiratorio': 'Respirat\u00f3rio',
+    };
+
+    for (final entrada in _comorbidades.entries) {
+      final nome = categorias[entrada.key] ?? entrada.key;
+
+      if (entrada.value.isEmpty) {
+        campos.add('Comorbidades: $nome');
+        continue;
+      }
+
+      for (final item in entrada.value) {
+        final valor = item['valor'];
+
+        if ((valor == 'outro' || valor == 'outros') &&
+            !(item['outroTexto']?.toString().trim().isNotEmpty ?? false)) {
+          campos.add('Especifique a comorbidade: $nome');
+          break;
+        }
+      }
+    }
+
+    return campos;
+  }
+
+  void _validarAntesDeConfirmar() {
+    if (_isSubmitting) return;
+
+    final pendentes = _camposPendentes();
+    final formularioValido = _formKey.currentState?.validate() ?? false;
+
+    if (pendentes.isNotEmpty || !formularioValido) {
+      ToastService.showWarning(
+        context,
+        pendentes.isEmpty
+            ? 'Confira os campos do formul\u00e1rio.'
+            : 'Preencha os campos pendentes:\n${pendentes.map((campo) => '\u2022 $campo').join('\n')}',
+      );
+      return;
+    }
+
+    _showConfirmationDialog();
+  }
 
   Future<void> _submitEnrollment() async {
     if (!_comorbidadesValidas) {
@@ -2021,16 +1969,7 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.sizeOf(context).width < 600;
-    final isFormValid =
-        _turmaSelecionada != null &&
-        _escolaridade != null &&
-        _medicamento != null &&
-        _scoreFagestrom != null &&
-        !_isLoadingScore &&
-        _opcoesTurmaValidas &&
-        _comorbidadesValidas &&
-        (_medicamento != 'Outro' ||
-            (_outroMedicamento?.trim().isNotEmpty ?? false));
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -2145,7 +2084,7 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Text(
-                          'Opcional',
+                          'Obrigat\u00f3rio',
                           style: TextStyle(
                             fontSize: 10,
                             color: Color(0xFF64748B),
@@ -2179,49 +2118,106 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
             color: Color(0xFFFFFDF9),
             border: Border(top: BorderSide(color: Color(0xFFE6E5DF))),
           ),
-          child: SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: isFormValid && !_isSubmitting
-                  ? _showConfirmationDialog
-                  : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _successColor,
-                disabledBackgroundColor: ButtonStates.disabledBackground,
-                padding: EdgeInsets.symmetric(vertical: isMobile ? 12 : 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: _isSubmitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_camposPendentes().isNotEmpty) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFBF1EE),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFEFD6D0)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        color: _dangerColor,
+                        size: 18,
                       ),
-                    )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.check_circle_outline,
-                          size: 18,
-                          color: Colors.white,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Campos pendentes',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: _dangerColor,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              _camposPendentes().join(' \u2022 '),
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11,
+                                height: 1.6,
+                                color: _dangerColor,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          isMobile ? 'Confirmar' : 'Confirmar Matrícula',
-                          style: TextStyle(
-                            fontSize: isMobile ? 14 : 16,
-                            fontWeight: FontWeight.w600,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed:
+                      _camposPendentes().isEmpty &&
+                          !_isSubmitting &&
+                          !_carregandoTurmas
+                      ? _validarAntesDeConfirmar
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _successColor,
+                    disabledBackgroundColor: ButtonStates.disabledBackground,
+                    padding: EdgeInsets.symmetric(vertical: isMobile ? 12 : 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
                             color: Colors.white,
                           ),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.check_circle_outline,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              isMobile ? 'Confirmar' : 'Confirmar Matrícula',
+                              style: TextStyle(
+                                fontSize: isMobile ? 14 : 16,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-            ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -2619,36 +2615,11 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
                 ),
                 TextButton(
                   onPressed: () async {
-                    await showBlurDialog(
-                      context: context,
-                      barrierDismissible: true,
-                      builder: (BuildContext dialogContext) {
-                        return Dialog(
-                          insetPadding: const EdgeInsets.all(20),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(28),
-                          ),
-                          child: Container(
-                            width: MediaQuery.of(context).size.width > 800
-                                ? 700
-                                : MediaQuery.of(context).size.width * 0.95,
-                            height: MediaQuery.of(context).size.height > 800
-                                ? 700
-                                : MediaQuery.of(context).size.height * 0.85,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(28),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(28),
-                              child: FagerstromTestModal(
-                                onScoreUpdated: (score) {
-                                  _scoreFagestrom = score;
-                                  setState(() {});
-                                },
-                              ),
-                            ),
-                          ),
-                        );
+                    await FagerstromTestModal.show(
+                      context,
+                      onScoreUpdated: (score) {
+                        _scoreFagestrom = score;
+                        setState(() {});
                       },
                     );
                     await _carregarScoreUsuario();
@@ -2792,6 +2763,13 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
                 bool estaLotado =
                     turma['status'] == 'lotado' || vagasDisponiveis <= 0;
 
+                final outraOpcao = title == 'Primeira op\u00e7\u00e3o'
+                    ? _segundaOpcaoTurma
+                    : _turmaSelecionada;
+
+                final jaSelecionada = outraOpcao == turmaTexto;
+                final indisponivel = estaLotado || jaSelecionada;
+
                 return Container(
                   margin: const EdgeInsets.only(bottom: 6),
                   decoration: BoxDecoration(
@@ -2816,7 +2794,7 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
                         fontWeight: selected == turmaTexto
                             ? FontWeight.w600
                             : FontWeight.normal,
-                        color: estaLotado
+                        color: indisponivel
                             ? const Color(0xFF94A3B8)
                             : const Color(0xFF0F172A),
                       ),
@@ -2835,7 +2813,9 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        estaLotado
+                        jaSelecionada
+                            ? 'J\u00e1 selecionada'
+                            : estaLotado
                             ? 'Lotado'
                             : '$vagasDisponiveis/$vagasTotais',
                         style: TextStyle(
@@ -2852,7 +2832,7 @@ class _EnrollmentModalState extends State<EnrollmentModal> {
                     ),
                     value: turmaTexto,
                     groupValue: selected,
-                    onChanged: estaLotado ? null : onChanged,
+                    onChanged: indisponivel ? null : onChanged,
                     activeColor: _accentColor,
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: isMobile ? 8 : 12,

@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
@@ -17,17 +18,12 @@ class MeusDadosModal {
         context: context,
         barrierDismissible: true,
         builder: (dialogContext) {
-          return Dialog(
-            backgroundColor: const Color(0xFFFFFDF9),
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
+          return AppModal(
+            maxWidth: 500,
+            maxHeightFactor: 1.0,
             insetPadding: EdgeInsets.symmetric(
               horizontal: isSmallMobile ? 8 : (isMobile ? 12 : 20),
               vertical: 20,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: Color(0xFFE6E5DF)),
             ),
             child: ConstrainedBox(
               constraints: BoxConstraints(
@@ -603,17 +599,12 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
               );
             }
 
-            return Dialog(
-              backgroundColor: const Color(0xFFFFFDF9),
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
+            return AppModal(
+              maxWidth: 450,
+              maxHeightFactor: 1.0,
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 10,
                 vertical: 20,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: _border),
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -656,15 +647,10 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
                               ),
                             ),
                           ),
-                          IconButton(
+                          ModalIconButton.close(
                             onPressed: isLoading
                                 ? null
                                 : () => Navigator.pop(dialogContext),
-                            icon: const Icon(
-                              Icons.close,
-                              color: _secondary,
-                              size: 19,
-                            ),
                           ),
                         ],
                       ),
@@ -860,7 +846,6 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildHeader(),
-            const Divider(height: 1, thickness: 1, color: _border),
             Flexible(
               fit: FlexFit.loose,
               child: SingleChildScrollView(
@@ -875,54 +860,12 @@ class _MeusDadosModalContentState extends State<_MeusDadosModalContent> {
   }
 
   Widget _buildHeader() {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: widget.isSmallMobile ? 14 : 20,
-        vertical: 16,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _softBlue,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: const Icon(Icons.person_outline, color: _primary, size: 22),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Text(
-              'Meus Dados',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: _foreground,
-                fontFamily: 'Inter',
-              ),
-            ),
-          ),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: _isSaving ? null : () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: _border),
-                ),
-                child: const Icon(Icons.close, color: _secondary, size: 19),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return ModalHeader(
+      icon: Icons.person_outline,
+      title: 'Meus dados',
+      subtitle: 'Informações pessoais e segurança',
+      closeEnabled: !_isSaving,
+      onClose: () => Navigator.pop(context),
     );
   }
 

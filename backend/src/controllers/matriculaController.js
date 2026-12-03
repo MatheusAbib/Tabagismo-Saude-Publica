@@ -148,9 +148,32 @@ exports.atualizarStatusMatricula = async (req, res) => {
         );
       }
 
+      const [responsaveis] = await connection.execute(
+        enfermeira
+          ? 'SELECT nome_completo FROM enfermeiros WHERE id = ?'
+          : 'SELECT nome_completo FROM usuarios WHERE id = ?',
+        [req.userId]
+      );
+
+      if (!responsaveis.length) {
+        throw new Error('Responsavel pelo cancelamento nao encontrado.');
+      }
+
       await connection.execute(
-        'UPDATE matriculas SET data_encerramento = NOW() WHERE id = ?',
-        [matriculaId]
+        `UPDATE matriculas
+         SET data_encerramento = NOW(),
+             cancelado_por_id = ?,
+             cancelado_por_tipo = ?,
+             cancelado_por_nome = ?,
+             motivo_cancelamento = ?
+         WHERE id = ?`,
+        [
+          req.userId,
+          enfermeira ? 'enfermeiro' : 'admin',
+          responsaveis[0].nome_completo,
+          'Matr\u00edcula cancelada pela equipe respons\u00e1vel.',
+          matriculaId
+        ]
       );
     }
 

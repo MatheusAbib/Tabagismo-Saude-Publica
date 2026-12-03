@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/prontuario_service.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
@@ -566,147 +567,18 @@ class _EstruturaModal extends StatelessWidget {
     required this.conteudo,
   });
 
-  Widget _buildModalHeader(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    VoidCallback? onClose,
-    Widget? action,
-    Color iconColor = const Color(0xFF426E8C),
-    Color iconBackground = const Color(0xFFE1EDF6),
-  }) {
-    final mobile = MediaQuery.sizeOf(context).width < 600;
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: mobile ? 16 : 22, vertical: 18),
-      decoration: const BoxDecoration(
-        color: Color(0xFFFFFDF9),
-        border: Border(bottom: BorderSide(color: Color(0xFFE6E5DF))),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: iconBackground,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: iconColor, size: 23),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: mobile ? 16 : 18,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF333333),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    color: Color(0xFF667078),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (action != null) ...[const SizedBox(width: 8), action],
-          const SizedBox(width: 8),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap:
-                  onClose ??
-                  () => Navigator.of(context, rootNavigator: true).pop(),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE6E5DF)),
-                ),
-                child: const Icon(
-                  Icons.close,
-                  color: Color(0xFF667078),
-                  size: 19,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final mobile = size.width < 600;
-
-    return Dialog(
-      backgroundColor: const Color(0xFFFFFDF9),
-      elevation: 0,
-      shadowColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Color(0xFFE6E5DF), width: 1),
+    return AppModal(
+      maxWidth: largura,
+      expandWidth: true,
+      header: ModalHeader(
+        icon: icone,
+        title: titulo,
+        subtitle: subtitulo,
+        onClose: () => Navigator.of(context, rootNavigator: true).pop(),
       ),
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: mobile ? 12 : 24,
-        vertical: 20,
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: largura,
-          maxHeight: size.height * 0.85,
-        ),
-        child: SizedBox(
-          width: largura,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildModalHeader(
-                context,
-                icon: icone,
-                title: titulo,
-                subtitle: subtitulo,
-                onClose: () => Navigator.of(context, rootNavigator: true).pop(),
-              ),
-              Flexible(
-                fit: FlexFit.loose,
-                child: SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  padding: EdgeInsets.all(mobile ? 16 : 22),
-                  child: conteudo,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      body: conteudo,
     );
   }
 }

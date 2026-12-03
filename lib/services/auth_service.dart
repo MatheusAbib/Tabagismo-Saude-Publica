@@ -449,6 +449,23 @@ class AuthService {
     }
   }
 
+  Future<Map<String, dynamic>> getPacientesUnificados({
+    int page = 1,
+    String search = '',
+    String status = '',
+    String turma = '',
+  }) async {
+    return await _api.get(
+      '/enfermeira/pacientes',
+      queryParams: {
+        'page': page.toString(),
+        'search': search,
+        'status': status,
+        'turma': turma,
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> getUsuariosDaUPA({
     int page = 1,
     int limit = 10,
@@ -679,6 +696,63 @@ class AuthService {
     }
   }
 
+  Future<Map<String, dynamic>> getCronogramaDaTurma(String turmaHorario) async {
+    String normalizar(dynamic valor) {
+      return valor.toString().trim().toLowerCase().replaceAll(
+        RegExp(r'\s+'),
+        ' ',
+      );
+    }
+
+    final response = await getTurmasComCronograma();
+
+    final turmas = (response['turmas'] as List? ?? [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+
+    final turma = turmas.firstWhere(
+      (item) => normalizar(item['nome']) == normalizar(turmaHorario),
+      orElse: () => <String, dynamic>{},
+    );
+
+    if (turma.isEmpty) {
+      throw Exception('Turma n\u00e3o encontrada.');
+    }
+
+    final aulas = (turma['aulas'] as List? ?? [])
+        .whereType<Map>()
+        .map(
+          (item) => <String, dynamic>{
+            ...Map<String, dynamic>.from(item),
+            'numero': item['numero_aula'],
+          },
+        )
+        .toList();
+
+    final agora = DateTime.now();
+    final hoje = DateTime(agora.year, agora.month, agora.day);
+
+    final futuras =
+        aulas.where((aula) {
+          final data = DateTime.tryParse(aula['data']?.toString() ?? '');
+
+          if (data == null) return false;
+
+          return !DateTime(data.year, data.month, data.day).isBefore(hoje);
+        }).toList()..sort(
+          (a, b) => a['data'].toString().compareTo(b['data'].toString()),
+        );
+
+    return {
+      'turma': turma['nome'] ?? turmaHorario,
+      'aulas': aulas,
+      'total_aulas': aulas.length,
+      'data_inicio': aulas.isEmpty ? '' : aulas.first['data_formatada'],
+      'proxima_aula': futuras.isEmpty ? null : futuras.first,
+    };
+  }
+
   Future<Map<String, dynamic>> getTurmasComCronograma() async {
     try {
       final response = await _api.get('/enfermeira/turmas-cronograma');
@@ -706,6 +780,10 @@ class AuthService {
     } catch (e) {
       throw Exception('Erro ao adicionar aula: $e');
     }
+  }
+
+  Future<void> deletarTodasAulasCronograma(int turmaId) async {
+    await _api.delete('/enfermeira/cronograma/turma/$turmaId');
   }
 
   Future<void> deletarAulaCronograma(int aulaId) async {

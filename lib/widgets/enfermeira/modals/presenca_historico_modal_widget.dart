@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
@@ -123,7 +124,6 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildHeader(isMobile),
-              const Divider(height: 1, thickness: 1, color: _border),
               Flexible(
                 fit: FlexFit.loose,
                 child: _isLoading
@@ -142,76 +142,11 @@ class _HistoricoTurmaModalState extends State<HistoricoTurmaModal> {
   }
 
   Widget _buildHeader(bool isMobile) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 16 : 22,
-        vertical: 18,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _softBlue,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.history_outlined,
-              color: _primary,
-              size: 23,
-            ),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  isMobile ? 'Histórico' : 'Histórico de presenças',
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: _foreground,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.turmaNome,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    color: _secondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: _border),
-                ),
-                child: const Icon(Icons.close, color: _secondary, size: 19),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return ModalHeader(
+      icon: Icons.history_outlined,
+      title: isMobile ? 'Hist\u00f3rico' : 'Hist\u00f3rico de presen\u00e7as',
+      subtitle: widget.turmaNome,
+      onClose: () => Navigator.pop(context),
     );
   }
 

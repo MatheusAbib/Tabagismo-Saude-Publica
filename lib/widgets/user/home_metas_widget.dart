@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -280,18 +281,13 @@ class _HomeMetasWidgetState extends State<HomeMetasWidget> {
           );
         }
 
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          elevation: 0,
+        return AppModal(
+          maxWidth: 580,
+          maxHeightFactor: 1.0,
           insetPadding: EdgeInsets.symmetric(
             horizontal: isMobile ? 12 : 24,
             vertical: isMobile ? 16 : 24,
           ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: modalBorder),
-          ),
-          clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: 580,
@@ -301,76 +297,15 @@ class _HomeMetasWidgetState extends State<HomeMetasWidget> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isMobile ? 18 : 24,
-                    vertical: isMobile ? 16 : 20,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: modalBackground,
-                    border: Border(bottom: BorderSide(color: modalBorder)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: isMobile ? 40 : 44,
-                        height: isMobile ? 40 : 44,
-                        decoration: BoxDecoration(
-                          color: modalPrimaryLight,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: const Icon(
-                          Icons.flag_outlined,
-                          color: modalPrimary,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 13),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              stopDate == null
-                                  ? 'Definir minha meta'
-                                  : 'Editar minha meta',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: isMobile ? 23 : 26,
-                                fontWeight: FontWeight.w600,
-                                color: modalText,
-                                height: 1.15,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Acompanhamento pessoal',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: isMobile ? 11 : 12,
-                                color: modalSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        tooltip: 'Fechar',
-                        style: IconButton.styleFrom(
-                          side: const BorderSide(color: modalBorder),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                        ),
-                        icon: const Icon(
-                          Icons.close,
-                          size: 19,
-                          color: modalSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
+                ModalHeader(
+                  icon: Icons.flag_outlined,
+                  title: stopDate == null
+                      ? 'Definir minha meta'
+                      : 'Editar minha meta',
+                  subtitle: 'Acompanhamento pessoal',
+                  iconColor: modalPrimary,
+                  iconBackground: modalPrimaryLight,
+                  onClose: () => Navigator.pop(dialogContext),
                 ),
                 Flexible(
                   child: SingleChildScrollView(
@@ -548,60 +483,50 @@ class _HomeMetasWidgetState extends State<HomeMetasWidget> {
                     ),
                   ),
                 ),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isMobile ? 18 : 24,
-                    vertical: isMobile ? 14 : 18,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: modalSurface,
-                    border: Border(top: BorderSide(color: modalBorder)),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
+                ListenableBuilder(
+                  listenable: Listenable.merge([
+                    dateController,
+                    targetController,
+                    cigarettesController,
+                    priceController,
+                  ]),
+                  builder: (context, _) {
+                    final date = _parseDate(dateController.text);
+                    final target = int.tryParse(targetController.text);
+                    final cigarettes = int.tryParse(cigarettesController.text);
+                    final price = double.tryParse(
+                      priceController.text.replaceAll(',', '.'),
+                    );
+
+                    final valid =
+                        dateController.text.length == 10 &&
+                        date != null &&
+                        target != null &&
+                        target > 0 &&
+                        (cigarettesController.text.trim().isEmpty ||
+                            (cigarettes != null && cigarettes > 0)) &&
+                        (priceController.text.trim().isEmpty ||
+                            (price != null && price.isFinite && price > 0));
+
+                    return ModalFooter(
+                      actions: [
+                        ModalActionButton(
+                          label: 'Cancelar',
+                          icon: Icons.close,
+                          variant: ModalButtonVariant.secondary,
                           onPressed: () => Navigator.pop(dialogContext),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: modalText,
-                            side: const BorderSide(color: modalBorder),
-                            minimumSize: const Size(0, 46),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            textStyle: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          child: const Text('Cancelar'),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: saveGoal,
-                          icon: const Icon(Icons.check, size: 18),
-                          label: const Text('Salvar meta'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: modalPrimary,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(0, 46),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            textStyle: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                        ModalActionButton(
+                          label: stopDate == null
+                              ? 'Salvar meta'
+                              : 'Editar meta',
+                          icon: Icons.check,
+                          color: modalPrimary,
+                          onPressed: valid && !_saving ? saveGoal : null,
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),

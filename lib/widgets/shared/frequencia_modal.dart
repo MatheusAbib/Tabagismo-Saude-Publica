@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 
 class FrequenciaModal extends StatefulWidget {
   final List<dynamic> presencas;
@@ -22,40 +22,17 @@ class FrequenciaModal extends StatefulWidget {
     String titulo = 'Minhas presenças',
     String subtitulo = 'Histórico de frequência',
   }) {
-    return showBlurDialog<void>(
-      context: context,
-      useRootNavigator: true,
-      barrierDismissible: true,
-      builder: (context) {
-        final size = MediaQuery.sizeOf(context);
-
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFE4E0D6)),
-          ),
-          insetPadding: EdgeInsets.symmetric(
-            horizontal: size.width < 600 ? 12 : 24,
-            vertical: 20,
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: 700,
-              maxHeight: size.height * 0.85,
-            ),
-            child: FrequenciaModal(
-              presencas: presencas,
-              estatisticas: estatisticas,
-              titulo: titulo,
-              subtitulo: subtitulo,
-            ),
-          ),
-        );
-      },
+    return AppModal.show<void>(
+      context,
+      builder: (context) => AppModal(
+        maxWidth: 700,
+        child: FrequenciaModal(
+          presencas: presencas,
+          estatisticas: estatisticas,
+          titulo: titulo,
+          subtitulo: subtitulo,
+        ),
+      ),
     );
   }
 
@@ -88,59 +65,12 @@ class _FrequenciaModalState extends State<FrequenciaModal> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: _accentColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.calendar_month_outlined,
-                  color: Colors.white,
-                  size: 23,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.titulo,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 21,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF333333),
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.subtitulo,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13,
-                        color: Color(0xFF667078),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'Fechar',
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded, color: Color(0xFF667078)),
-              ),
-            ],
-          ),
+        ModalHeader(
+          icon: Icons.history_outlined,
+          title: widget.titulo,
+          subtitle: widget.subtitulo,
         ),
-        const Divider(height: 1, color: Color(0xFFE4E0D6)),
+
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -218,28 +148,6 @@ class _FrequenciaModalState extends State<FrequenciaModal> {
             ),
           ),
         ),
-        const Divider(height: 1, color: Color(0xFFE4E0D6)),
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            style: FilledButton.styleFrom(
-              backgroundColor: _accentColor,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              textStyle: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            child: const Text('Fechar'),
-          ),
-        ),
       ],
     );
   }
@@ -252,97 +160,6 @@ class _FrequenciaModalState extends State<FrequenciaModal> {
     return '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}/${data.year}';
   }
 
-  Widget _buildModalHeader({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    VoidCallback? onClose,
-    Widget? action,
-    Color iconColor = const Color(0xFF426E8C),
-    Color iconBackground = const Color(0xFFE1EDF6),
-  }) {
-    final mobile = MediaQuery.sizeOf(context).width < 600;
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: mobile ? 16 : 22, vertical: 18),
-      decoration: const BoxDecoration(
-        color: Color(0xFFFFFDF9),
-        border: Border(bottom: BorderSide(color: Color(0xFFE6E5DF))),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: iconBackground,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: iconColor, size: 23),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: mobile ? 16 : 18,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF333333),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    color: Color(0xFF667078),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (action != null) ...[const SizedBox(width: 8), action],
-          const SizedBox(width: 8),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap:
-                  onClose ??
-                  () => Navigator.of(context, rootNavigator: true).pop(),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE6E5DF)),
-                ),
-                child: const Icon(
-                  Icons.close,
-                  color: Color(0xFF667078),
-                  size: 19,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildHistoricoPresencasContent(
     List<dynamic> presencas,
     Map<String, dynamic> estatisticas,
@@ -352,7 +169,7 @@ class _FrequenciaModalState extends State<FrequenciaModal> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _buildModalHeader(
+        ModalHeader(
           icon: Icons.history_outlined,
           title: widget.titulo,
           subtitle: widget.subtitulo,

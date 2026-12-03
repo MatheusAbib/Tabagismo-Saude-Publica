@@ -1,14 +1,19 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/auth_service.dart';
 
 class CronogramaModal extends StatefulWidget {
   final int matriculaId;
   final String turmaHorario;
+  final bool consultarPorTurma;
+  final VoidCallback? onCadastrarAulas;
 
   const CronogramaModal({
     Key? key,
     required this.matriculaId,
     required this.turmaHorario,
+    this.consultarPorTurma = false,
+    this.onCadastrarAulas,
   }) : super(key: key);
 
   @override
@@ -44,7 +49,9 @@ class _CronogramaModalState extends State<CronogramaModal> {
     });
 
     try {
-      final response = await _authService.getCronograma(widget.matriculaId);
+      final response = widget.consultarPorTurma
+          ? await _authService.getCronogramaDaTurma(widget.turmaHorario)
+          : await _authService.getCronograma(widget.matriculaId);
 
       if (!mounted) return;
 
@@ -82,7 +89,6 @@ class _CronogramaModalState extends State<CronogramaModal> {
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildHeader(),
-              const Divider(height: 1, thickness: 1, color: _border),
               Flexible(
                 fit: FlexFit.loose,
                 child: _isLoading
@@ -99,78 +105,11 @@ class _CronogramaModalState extends State<CronogramaModal> {
   }
 
   Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _softBlue,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.calendar_month_outlined,
-              color: _primary,
-              size: 23,
-            ),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Cronograma de aulas',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _foreground,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Inter',
-                    height: 1.25,
-                  ),
-                ),
-                if (widget.turmaHorario.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    widget.turmaHorario,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: _secondary,
-                      fontSize: 12,
-                      fontFamily: 'Inter',
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: _border),
-                ),
-                child: const Icon(Icons.close, color: _secondary, size: 19),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return ModalHeader(
+      icon: Icons.calendar_month_outlined,
+      title: 'Cronograma de aulas',
+      subtitle: widget.turmaHorario,
+      onClose: () => Navigator.of(context).pop(),
     );
   }
 
@@ -245,6 +184,37 @@ class _CronogramaModalState extends State<CronogramaModal> {
                 ),
               ),
               const SizedBox(height: 24),
+              if (widget.consultarPorTurma &&
+                  widget.onCadastrarAulas != null &&
+                  _cronograma != null &&
+                  _errorMessage == null) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: widget.onCadastrarAulas,
+                    icon: const Icon(Icons.event_available_outlined, size: 18),
+                    label: const Text('Cadastrar aulas'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 15,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      textStyle: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               _buildPrimaryButton(
                 icon: Icons.refresh,
                 label: 'Tentar novamente',
@@ -305,27 +275,59 @@ class _CronogramaModalState extends State<CronogramaModal> {
                 ),
               ),
               const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back, size: 17),
-                label: const Text('Voltar'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _primary,
-                  side: const BorderSide(color: _border),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 14,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Inter',
+              if (widget.consultarPorTurma &&
+                  widget.onCadastrarAulas != null &&
+                  _cronograma != null &&
+                  _errorMessage == null) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: widget.onCadastrarAulas,
+                    icon: const Icon(Icons.event_available_outlined, size: 18),
+                    label: const Text('Cadastrar aulas'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 15,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      textStyle: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 12),
+              ],
+              if (!widget.consultarPorTurma)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back, size: 17),
+                  label: const Text('Voltar'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _primary,
+                    side: const BorderSide(color: _border),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 14,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Inter',
+                    ),
+                  ),
+                ),
               const SizedBox(height: 32),
             ],
           ),

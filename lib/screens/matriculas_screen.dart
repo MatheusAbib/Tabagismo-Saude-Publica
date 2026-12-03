@@ -1,4 +1,5 @@
-﻿import 'package:tabagismo_app/widgets/shared/button_states.dart';
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
+import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/frequencia_modal.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'dart:convert';
@@ -108,38 +109,11 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
     required Widget child,
     double maxWidth = 700,
     bool barrierDismissible = true,
-  }) {
-    return showBlurDialog<void>(
-      context: context,
-      useRootNavigator: true,
+  }) async {
+    await AppModal.show<void>(
+      context,
       barrierDismissible: barrierDismissible,
-      builder: (dialogContext) {
-        final size = MediaQuery.sizeOf(dialogContext);
-        final mobile = size.width < 600;
-
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          elevation: 0,
-          shadowColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFE6E5DF), width: 1),
-          ),
-          insetPadding: EdgeInsets.symmetric(
-            horizontal: mobile ? 12 : 24,
-            vertical: 20,
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: maxWidth,
-              maxHeight: size.height * 0.85,
-            ),
-            child: child,
-          ),
-        );
-      },
+      builder: (dialogContext) => AppModal(maxWidth: maxWidth, child: child),
     );
   }
 
@@ -149,88 +123,17 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
     required String subtitle,
     VoidCallback? onClose,
     Widget? action,
-    Color iconColor = const Color(0xFF426E8C),
-    Color iconBackground = const Color(0xFFE1EDF6),
+    Color iconColor = ModalTheme.primary,
+    Color iconBackground = ModalTheme.primarySoft,
   }) {
-    final mobile = MediaQuery.sizeOf(context).width < 600;
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: mobile ? 16 : 22, vertical: 18),
-      decoration: const BoxDecoration(
-        color: Color(0xFFFFFDF9),
-        border: Border(bottom: BorderSide(color: Color(0xFFE6E5DF))),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: iconBackground,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: iconColor, size: 23),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: mobile ? 16 : 18,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF333333),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    color: Color(0xFF667078),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (action != null) ...[const SizedBox(width: 8), action],
-          const SizedBox(width: 8),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap:
-                  onClose ??
-                  () => Navigator.of(context, rootNavigator: true).pop(),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE6E5DF)),
-                ),
-                child: const Icon(
-                  Icons.close,
-                  color: Color(0xFF667078),
-                  size: 19,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return ModalHeader(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      onClose: onClose,
+      action: action,
+      iconColor: iconColor,
+      iconBackground: iconBackground,
     );
   }
 
@@ -623,6 +526,12 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
                   background: const Color(0xFFF0F7F3),
                   items: [
                     _buildMatriculaInfoItem(
+                      Icons.assignment_ind_outlined,
+                      'N\u00famero da matr\u00edcula',
+                      _valorDetalheMatricula(enrollment['id']),
+                      const Color(0xFF2F7A63),
+                    ),
+                    _buildMatriculaInfoItem(
                       Icons.schedule_outlined,
                       'Turma',
                       _valorDetalheMatricula(enrollment['turma_horario']),
@@ -756,17 +665,32 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
         enrollment['turma_concluida_id'] == null;
   }
 
-  Widget _buildInformacoesCancelamento(
-    Map<String, dynamic> enrollment,
-  ) {
-    final motivo = enrollment['motivo_encerramento']?.toString().trim() ?? '';
-    final motivoNormalizado = motivo.toLowerCase();
+  String _responsavelCancelamento(Map<String, dynamic> dados) {
+    final nome = dados['cancelado_por_nome']?.toString().trim() ?? '';
+    final tipo = dados['cancelado_por_tipo']?.toString() ?? '';
 
-    final responsavel = motivoNormalizado.contains('próprio paciente')
-        ? 'Paciente'
-        : motivoNormalizado.contains('equipe responsável')
-        ? 'Equipe responsável'
-        : 'Não identificado';
+    final tipos = {
+      'paciente': 'Paciente',
+      'enfermeiro': 'Enfermeiro(a)',
+      'admin': 'Administrador(a)',
+    };
+
+    final descricao = tipos[tipo] ?? '';
+
+    if (nome.isNotEmpty) {
+      return descricao.isEmpty ? nome : '$nome ($descricao)';
+    }
+
+    if (descricao.isNotEmpty) {
+      return '$descricao - nome n\u00e3o identificado';
+    }
+
+    return 'N\u00e3o identificado';
+  }
+
+  Widget _buildInformacoesCancelamento(Map<String, dynamic> enrollment) {
+    final motivo = enrollment['motivo_encerramento']?.toString().trim() ?? '';
+    final responsavel = _responsavelCancelamento(enrollment);
 
     final dataEncerramento = enrollment['data_encerramento'];
 
@@ -1427,15 +1351,14 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
       context: context,
       barrierDismissible: true,
       builder: (BuildContext context) {
-        return Dialog(
+        return AppModal(
+          maxWidth: 700,
+          maxHeightFactor: 1.0,
           insetPadding: EdgeInsets.only(
             left: isSmallMobile ? 8 : (isMobile ? 12 : 20),
             right: isSmallMobile ? 8 : (isMobile ? 12 : 20),
             top: 20,
             bottom: 20,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28),
           ),
           child: Container(
             width: isMobile
@@ -2808,15 +2731,18 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
                         color: Color(0xFF333333),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      cidade.isEmpty ? 'Unidade de saúde' : cidade,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        color: Color(0xFF737A80),
+                    if (enrollment['id'] != null) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        'Matr\u00edcula n\u00ba ${enrollment['id']}',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF667078),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -3203,16 +3129,9 @@ class _MyEnrollmentsScreenState extends State<MyEnrollmentsScreen>
               final isMobile = size.width < 600;
               final isSmallMobile = size.width < 400;
 
-              return Dialog(
-                backgroundColor: const Color(0xFFFFFDF9),
-                elevation: 0,
-                shadowColor: Colors.transparent,
-                surfaceTintColor: Colors.transparent,
-                clipBehavior: Clip.antiAlias,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  side: const BorderSide(color: Color(0xFFE6E5DF), width: 1),
-                ),
+              return AppModal(
+                maxWidth: 460,
+                maxHeightFactor: 1.0,
                 insetPadding: EdgeInsets.only(
                   left: isSmallMobile ? 8 : (isMobile ? 12 : 20),
                   right: isSmallMobile ? 8 : (isMobile ? 12 : 20),

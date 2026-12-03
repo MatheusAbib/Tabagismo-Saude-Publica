@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/button_states.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
@@ -23,24 +24,13 @@ class FagerstromTestModal extends StatefulWidget {
         final size = MediaQuery.sizeOf(dialogContext);
         final isMobile = size.width < 800;
 
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
+        return AppModal(
+          maxWidth: 700,
+          maxHeightFactor: isMobile ? 0.92 : 0.88,
           insetPadding: EdgeInsets.all(
             size.width < 400 ? 8 : (isMobile ? 12 : 24),
           ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFE6E5DF)),
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: 700,
-              maxHeight: size.height * (isMobile ? 0.92 : 0.88),
-            ),
-            child: FagerstromTestModal(onScoreUpdated: onScoreUpdated),
-          ),
+          child: FagerstromTestModal(onScoreUpdated: onScoreUpdated),
         );
       },
     );
@@ -344,7 +334,6 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
                   : MainAxisSize.max,
               children: [
                 _buildHeader(isMobile),
-                const Divider(height: 1, thickness: 1, color: _border),
                 if (_isLoading)
                   const SizedBox(
                     height: 180,
@@ -435,78 +424,12 @@ class _FagerstromTestModalState extends State<FagerstromTestModal> {
   }
 
   Widget _buildHeader(bool isMobile) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 14 : 20,
-        vertical: isMobile ? 14 : 18,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: isMobile ? 40 : 44,
-            height: isMobile ? 40 : 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _softBlue,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              Icons.assessment_outlined,
-              color: _primary,
-              size: isMobile ? 21 : 23,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Teste de Fagerström',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _foreground,
-                    fontSize: isMobile ? 16 : 18,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Inter',
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Avalie seu grau de dependência à nicotina',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _secondary,
-                    fontSize: isMobile ? 11 : 12,
-                    fontFamily: 'Inter',
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: _isSaving ? null : () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: _border),
-                ),
-                child: const Icon(Icons.close, color: _secondary, size: 19),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return ModalHeader(
+      icon: Icons.assessment_outlined,
+      title: 'Teste de Fagerstr\u00f6m',
+      subtitle: 'Avalie seu grau de depend\u00eancia \u00e0 nicotina',
+      closeEnabled: !_isSaving,
+      onClose: () => Navigator.pop(context),
     );
   }
 

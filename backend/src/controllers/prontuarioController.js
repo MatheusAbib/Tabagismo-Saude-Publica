@@ -162,8 +162,12 @@ async function verificarPaciente(usuarioId, upaId, db = pool) {
            SELECT 1 FROM matriculas m
            WHERE m.usuario_id = u.id
              AND m.upa_id = ?
-             AND m.status = 'matriculado'
-             AND m.data_encerramento IS NULL
+             AND m.status IN (
+               'em_espera',
+               'matriculado',
+               'concluida',
+               'cancelada'
+             )
          )
          OR EXISTS (
            SELECT 1 FROM alunos_concluidos ac

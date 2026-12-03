@@ -1,3 +1,4 @@
+import 'package:tabagismo_app/widgets/shared/modals/modals.dart';
 import 'package:tabagismo_app/widgets/shared/modal_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:tabagismo_app/services/notification_service.dart';
@@ -248,17 +249,12 @@ class _NotificacoesModalContentState extends State<_NotificacoesModalContent> {
       builder: (dialogContext) {
         final isSmallMobile = MediaQuery.sizeOf(dialogContext).width < 400;
 
-        return Dialog(
-          backgroundColor: const Color(0xFFFFFDF9),
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
+        return AppModal(
+          maxWidth: 420,
+          maxHeightFactor: 1.0,
           insetPadding: EdgeInsets.symmetric(
             horizontal: isSmallMobile ? 12 : 20,
             vertical: 24,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: _border),
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -439,108 +435,50 @@ class _NotificacoesModalContentState extends State<_NotificacoesModalContent> {
     final isMobile = size.width < 600;
     final isSmallMobile = size.width < 400;
 
-    return Dialog(
-      backgroundColor: const Color(0xFFFFFDF9),
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
+    return AppModal(
+      maxWidth: 580,
+      maxHeightFactor: 1.0,
       insetPadding: EdgeInsets.symmetric(
         horizontal: isSmallMobile ? 8 : (isMobile ? 12 : 24),
         vertical: isMobile ? 12 : 24,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: _border),
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 580,
-          maxHeight: size.height - (isMobile ? 24 : 48),
-        ),
-        child: SizedBox(
-          height:
-              size.height *
-              (_isLoading || _notificacoes.isNotEmpty
-                  ? (isMobile ? 0.86 : 0.75)
-                  : (isMobile ? 0.76 : 0.64)),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(19),
-            child: Column(
-              children: [
-                _buildHeader(isMobile),
-                const Divider(height: 1, thickness: 1, color: _border),
-                if (!_isLoading && _notificacoes.isNotEmpty)
-                  _buildToolbar(isMobile),
-                Expanded(
-                  child: _isLoading
-                      ? _buildLoading()
-                      : _notificacoes.isEmpty
-                      ? _buildEmptyState()
-                      : _buildNotificationList(isMobile),
-                ),
-              ],
+      child: SizedBox(
+        height:
+            size.height *
+            (_isLoading || _notificacoes.isNotEmpty
+                ? (isMobile ? 0.86 : 0.75)
+                : (isMobile ? 0.76 : 0.64)),
+        child: Column(
+          children: [
+            _buildHeader(isMobile),
+            if (!_isLoading && _notificacoes.isNotEmpty)
+              _buildToolbar(isMobile),
+            Expanded(
+              child: _isLoading
+                  ? _buildLoading()
+                  : _notificacoes.isEmpty
+                  ? _buildEmptyState()
+                  : _buildNotificationList(isMobile),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildHeader(bool isMobile) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 16 : 22,
-        vertical: 18,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _softBlue,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.notifications_none_rounded,
-              color: _primary,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Notificações',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 19,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.5,
-                    color: _foreground,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _isLoading
-                      ? 'Carregando notificações'
-                      : _naoLidas == 0
-                      ? 'Nenhuma notificação não lida'
-                      : '$_naoLidas ${_naoLidas == 1 ? 'notificação não lida' : 'notificações não lidas'}',
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11,
-                    height: 1.4,
-                    color: _secondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (!_isLoading && _notificacoes.isNotEmpty)
-            PopupMenuButton<String>(
+    return ModalHeader(
+      icon: Icons.notifications_none_rounded,
+      title: 'Notifica\u00e7\u00f5es',
+      subtitle: _isLoading
+          ? 'Carregando notifica\u00e7\u00f5es'
+          : _naoLidas == 0
+          ? 'Nenhuma notifica\u00e7\u00e3o n\u00e3o lida'
+          : '$_naoLidas ${_naoLidas == 1 ? 'notifica\u00e7\u00e3o n\u00e3o lida' : 'notifica\u00e7\u00f5es n\u00e3o lidas'}',
+      closeEnabled: !_isProcessing,
+      onClose: () => Navigator.of(context).pop(),
+      action: !_isLoading && _notificacoes.isNotEmpty
+          ? PopupMenuButton<String>(
               enabled: !_isProcessing,
               tooltip: 'Mais opções',
               icon: const Icon(
@@ -614,14 +552,8 @@ class _NotificacoesModalContentState extends State<_NotificacoesModalContent> {
                   ),
                 ),
               ],
-            ),
-          IconButton(
-            tooltip: 'Fechar',
-            onPressed: _isProcessing ? null : () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.close_rounded, color: _secondary, size: 22),
-          ),
-        ],
-      ),
+            )
+          : null,
     );
   }
 

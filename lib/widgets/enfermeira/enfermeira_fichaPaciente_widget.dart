@@ -9,6 +9,58 @@ import 'package:tabagismo_app/services/auth_service.dart';
 import 'package:tabagismo_app/services/acompanhamento_service.dart';
 import 'package:tabagismo_app/services/toast_service.dart';
 
+Future<void> abrirFichaPaciente(
+  BuildContext context, {
+  required int usuarioId,
+  required String usuarioNome,
+}) {
+  return showBlurGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Fechar ficha do paciente',
+    barrierColor: ModalBlur.barrierColor,
+    transitionDuration: const Duration(milliseconds: 300),
+    pageBuilder: (context, animation, secondaryAnimation) {
+      final tamanho = MediaQuery.sizeOf(context);
+      final largura = tamanho.width < 760
+          ? tamanho.width
+          : (tamanho.width * 0.90).clamp(0.0, 1500.0).toDouble();
+
+      return Align(
+        alignment: Alignment.centerRight,
+        child: SizedBox(
+          width: largura,
+          height: tamanho.height,
+          child: ClipRect(
+            child: MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(size: Size(largura, tamanho.height)),
+              child: AdminUsuarioDetalhesScreen(
+                usuarioId: usuarioId,
+                usuarioNome: usuarioNome,
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return SlideTransition(
+        position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+            .animate(
+              CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutCubic,
+                reverseCurve: Curves.easeInCubic,
+              ),
+            ),
+        child: child,
+      );
+    },
+  );
+}
+
 class AdminUsuarioDetalhesScreen extends StatefulWidget {
   final int usuarioId;
   final String usuarioNome;
@@ -440,6 +492,11 @@ class _AdminUsuarioDetalhesScreenState
         child: Column(
           children: [
             _buildTopBar(),
+            if (!_isLoading && _erro == null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: _buildNavigation(),
+              ),
             Expanded(
               child: _isLoading
                   ? const Center(
@@ -483,8 +540,7 @@ class _AdminUsuarioDetalhesScreenState
                                     const SizedBox(height: 20),
                                     _buildOverview(isMobile),
                                     const SizedBox(height: 24),
-                                    _buildNavigation(),
-                                    const SizedBox(height: 24),
+
                                     _buildSelectedSection(),
                                   ],
                                 ),
@@ -495,6 +551,11 @@ class _AdminUsuarioDetalhesScreenState
                       ),
                     ),
             ),
+            if (!_isLoading &&
+                _erro == null &&
+                _abaSelecionada == 3 &&
+                _podeAlocarMatricula)
+              _buildRodapeMatricula(),
           ],
         ),
       ),
@@ -502,21 +563,17 @@ class _AdminUsuarioDetalhesScreenState
   }
 
   Widget _buildTopBar() {
+    final mobile = MediaQuery.sizeOf(context).width < 760;
+
     return Container(
       height: 68,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: EdgeInsets.symmetric(horizontal: mobile ? 14 : 20),
       decoration: const BoxDecoration(
         color: _surface,
         border: Border(bottom: BorderSide(color: _border)),
       ),
       child: Row(
         children: [
-          IconButton(
-            tooltip: 'Voltar',
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back_rounded, color: _primary),
-          ),
-          const SizedBox(width: 10),
           Container(
             width: 38,
             height: 38,
@@ -543,14 +600,57 @@ class _AdminUsuarioDetalhesScreenState
               ),
             ),
           ),
-          IconButton(
-            tooltip: 'Atualizar informações',
+          const SizedBox(width: 8),
+          _buildTopBarAction(
+            icon: Icons.refresh_rounded,
+            tooltip: 'Atualizar informa\u00e7\u00f5es',
+            color: _accent,
             onPressed: _isLoading || _finalizandoAcompanhamento
                 ? null
                 : _carregarDados,
-            icon: const Icon(Icons.refresh_rounded, color: _accent),
+          ),
+          const SizedBox(width: 8),
+          _buildTopBarAction(
+            icon: Icons.close,
+            tooltip: 'Fechar ficha',
+            color: _secondary,
+            onPressed: () => Navigator.pop(context),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTopBarAction({
+    required IconData icon,
+    required String tooltip,
+    required Color color,
+    required VoidCallback? onPressed,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(10),
+          hoverColor: color.withValues(alpha: 0.07),
+          child: Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: _border),
+            ),
+            child: Icon(
+              icon,
+              color: onPressed == null ? color.withValues(alpha: 0.35) : color,
+              size: 19,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -991,8 +1091,6 @@ class _AdminUsuarioDetalhesScreenState
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildResumoAssistencial(),
-            const SizedBox(height: 20),
             _buildDadosPessoais(),
             const SizedBox(height: 20),
             _buildObjetivos(),
@@ -1587,10 +1685,10 @@ class _AdminUsuarioDetalhesScreenState
             _valor(item['motivo_encerramento']),
             Icons.description_outlined,
           ),
-          if (item['enfermeiro_nome'] != null)
+          if (item['enfermeiro_encerramento_nome'] != null)
             _buildDetail(
-              'Profissional responsável',
-              _valor(item['enfermeiro_nome']),
+              'Profissional respons\u00e1vel',
+              _valor(item['enfermeiro_encerramento_nome']),
               Icons.person_outline_rounded,
             ),
         ],
@@ -1697,6 +1795,18 @@ class _AdminUsuarioDetalhesScreenState
                               _formatarData(item['data_encerramento']),
                               Icons.event_available_outlined,
                             ),
+                          if (status == 'cancelada') ...[
+                            _buildDetail(
+                              'Respons\u00e1vel pelo cancelamento',
+                              _responsavelCancelamento(item),
+                              Icons.person_outline_rounded,
+                            ),
+                            _buildDetail(
+                              'Justificativa do cancelamento',
+                              _valor(item['motivo_cancelamento']),
+                              Icons.description_outlined,
+                            ),
+                          ],
                           ExpansionTile(
                             tilePadding: EdgeInsets.zero,
                             childrenPadding: const EdgeInsets.only(top: 8),
@@ -1957,6 +2067,29 @@ class _AdminUsuarioDetalhesScreenState
     }
   }
 
+  String _responsavelCancelamento(Map<String, dynamic> dados) {
+    final nome = dados['cancelado_por_nome']?.toString().trim() ?? '';
+    final tipo = dados['cancelado_por_tipo']?.toString() ?? '';
+
+    final tipos = {
+      'paciente': 'Paciente',
+      'enfermeiro': 'Enfermeiro(a)',
+      'admin': 'Administrador(a)',
+    };
+
+    final descricao = tipos[tipo] ?? '';
+
+    if (nome.isNotEmpty) {
+      return descricao.isEmpty ? nome : '$nome ($descricao)';
+    }
+
+    if (descricao.isNotEmpty) {
+      return '$descricao - nome n\u00e3o identificado';
+    }
+
+    return 'N\u00e3o identificado';
+  }
+
   Widget _buildMatricula() {
     if (_matricula == null) {
       return _buildSection(
@@ -2003,6 +2136,18 @@ class _AdminUsuarioDetalhesScreenState
               _formatarData(_matricula!['data_encerramento']),
               Icons.event_available_outlined,
             ),
+          if (_matricula!['status'] == 'cancelada') ...[
+            _buildDetail(
+              'Respons\u00e1vel pelo cancelamento',
+              _responsavelCancelamento(_matricula!),
+              Icons.person_outline_rounded,
+            ),
+            _buildDetail(
+              'Justificativa do cancelamento',
+              _valor(_matricula!['motivo_cancelamento']),
+              Icons.description_outlined,
+            ),
+          ],
           _buildDetail(
             'Escolaridade',
             _valor(_matricula!['escolaridade']),
@@ -2059,82 +2204,75 @@ class _AdminUsuarioDetalhesScreenState
           ),
           const SizedBox(height: 14),
           _buildComorbidades(),
-
-          if (emEspera) ...[
-            const SizedBox(height: 6),
-            const Divider(color: _border),
-            const SizedBox(height: 12),
-            const Text(
-              'Alocação de turma',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.4,
-                color: _primary,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Selecione uma das opções escolhidas pelo paciente.',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                height: 1.5,
-                color: _secondary,
-              ),
-            ),
-            const SizedBox(height: 14),
-            _buildMatriculaActions(),
-          ],
         ],
       ),
     );
   }
 
   Widget _buildMatriculaActions() {
-    final temSegunda = _matricula?['segunda_opcao_turma'] != null;
+    final temSegunda =
+        (_matricula?['segunda_opcao_turma']?.toString().trim() ?? '')
+            .isNotEmpty;
+
+    const estiloTexto = TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < 400;
-
-        final primeira = FilledButton.icon(
-          onPressed: _atualizandoMatricula
-              ? null
-              : () => _confirmarMatricula('primeira'),
-          icon: const Icon(Icons.check_rounded, size: 17),
-          label: const Text('Matricular 1ª opção'),
-          style: FilledButton.styleFrom(
-            backgroundColor: _accent,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(9),
+        final primeira = SizedBox(
+          height: 50,
+          child: FilledButton.icon(
+            onPressed: _atualizandoMatricula
+                ? null
+                : () => _confirmarMatricula('primeira'),
+            icon: _atualizandoMatricula
+                ? const SizedBox(
+                    width: 17,
+                    height: 17,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.check_circle_outline_rounded, size: 19),
+            label: const Text('Matricular 1\u00aa op\u00e7\u00e3o'),
+            style: FilledButton.styleFrom(
+              backgroundColor: _accent,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              textStyle: estiloTexto,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(11),
+              ),
             ),
           ),
         );
 
-        final segunda = OutlinedButton(
-          onPressed: _atualizandoMatricula
-              ? null
-              : () => _confirmarMatricula('segunda'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: _accent,
-            side: const BorderSide(color: _border),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(9),
+        final segunda = SizedBox(
+          height: 50,
+          child: OutlinedButton.icon(
+            onPressed: _atualizandoMatricula
+                ? null
+                : () => _confirmarMatricula('segunda'),
+            icon: const Icon(Icons.event_available_outlined, size: 19),
+            label: const Text('Matricular 2\u00aa op\u00e7\u00e3o'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _accent,
+              backgroundColor: _accentSoft,
+              side: const BorderSide(color: _accent),
+              textStyle: estiloTexto,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(11),
+              ),
             ),
           ),
-          child: const Text('2ª opção'),
         );
 
         if (!temSegunda) {
           return SizedBox(width: double.infinity, child: primeira);
         }
 
-        if (compact) {
+        if (constraints.maxWidth < 480) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [primeira, const SizedBox(height: 9), segunda],
@@ -2143,12 +2281,49 @@ class _AdminUsuarioDetalhesScreenState
 
         return Row(
           children: [
-            Expanded(flex: 3, child: primeira),
-            const SizedBox(width: 9),
-            Expanded(flex: 2, child: segunda),
+            Expanded(child: primeira),
+            const SizedBox(width: 12),
+            Expanded(child: segunda),
           ],
         );
       },
+    );
+  }
+
+  Widget _buildRodapeMatricula() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+      decoration: const BoxDecoration(
+        color: _surface,
+        border: Border(top: BorderSide(color: _border)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Aloca\u00e7\u00e3o de turma',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: _primary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Selecione uma das op\u00e7\u00f5es escolhidas pelo paciente.',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11,
+              color: _secondary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _buildMatriculaActions(),
+        ],
+      ),
     );
   }
 
@@ -2571,20 +2746,6 @@ class _AdminUsuarioDetalhesScreenState
   }
 
   Widget _buildEvolucao() {
-    if (_sintomas.isEmpty) {
-      return _buildSection(
-        title: 'Evolução dos sintomas',
-        subtitle: 'Histórico de acompanhamento',
-        icon: Icons.show_chart_rounded,
-        child: _buildEmpty(
-          Icons.monitor_heart_outlined,
-          'Sem registros de sintomas',
-          'O paciente ainda não possui registros para exibir no gráfico.',
-          color: _purple,
-        ),
-      );
-    }
-
     final registros = _sintomas.reversed.toList();
 
     final series = [
@@ -2596,9 +2757,9 @@ class _AdminUsuarioDetalhesScreenState
       _SymptomSeries('Vontade de fumar', 'vontade_fumar', _warning),
     ];
 
-    final ativos = series
-        .where((item) => _seriesVisiveis[item.label] == true)
-        .toList();
+    final ativos = registros.isEmpty
+        ? <_SymptomSeries>[]
+        : series.where((item) => _seriesVisiveis[item.label] == true).toList();
 
     final labels = registros.map((registro) {
       final data = DateTime.tryParse(registro['data']?.toString() ?? '');
@@ -2692,6 +2853,34 @@ class _AdminUsuarioDetalhesScreenState
             }).toList(),
           ),
           const SizedBox(height: 24),
+          if (registros.isEmpty) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: _accentSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.info_outline_rounded, color: _accent, size: 19),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'O paciente ainda n\u00e3o possui registros de sintomas no per\u00edodo consultado.',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        height: 1.5,
+                        color: _accent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           Container(
             padding: const EdgeInsets.fromLTRB(10, 20, 20, 10),
             decoration: BoxDecoration(
@@ -2794,7 +2983,7 @@ class _AdminUsuarioDetalhesScreenState
                             ),
                           ),
                           lineTouchData: LineTouchData(
-                            enabled: true,
+                            enabled: registros.isNotEmpty,
                             touchTooltipData: LineTouchTooltipData(
                               getTooltipItems: (spots) {
                                 return spots.map((spot) {

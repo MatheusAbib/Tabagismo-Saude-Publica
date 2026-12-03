@@ -1,4 +1,4 @@
-﻿const pool = require('../config/database');
+const pool = require('../config/database');
 const notificacaoController = require('./notificacaoController');
 
 exports.createEnrollment = async (req, res) => {
@@ -391,7 +391,7 @@ exports.getUserEnrollments = async (req, res) => {
          a.status AS status_acompanhamento,
          a.data_inicio_pos_tratamento,
          a.data_encerramento AS data_encerramento_acompanhamento,
-         a.motivo_encerramento,
+         COALESCE(m.motivo_cancelamento, a.motivo_encerramento) AS motivo_encerramento,
          a.enfermeiro_encerramento_id
        FROM matriculas m
        INNER JOIN upas u ON u.id = m.upa_id
@@ -845,12 +845,30 @@ exports.cancelEnrollment = async (req, res) => {
       );
     }
 
+    const [responsaveis] = await connection.execute(
+      'SELECT nome_completo FROM usuarios WHERE id = ?',
+      [userId]
+    );
+
+    if (!responsaveis.length) {
+      throw new Error('Responsavel pelo cancelamento nao encontrado.');
+    }
+
     await connection.execute(
       `UPDATE matriculas
        SET status = 'cancelada',
-           data_encerramento = NOW()
+           data_encerramento = NOW(),
+           cancelado_por_id = ?,
+           cancelado_por_tipo = 'paciente',
+           cancelado_por_nome = ?,
+           motivo_cancelamento = ?
        WHERE id = ?`,
-      [enrollmentId]
+      [
+        userId,
+        responsaveis[0].nome_completo,
+        'Matr\u00edcula cancelada pelo pr\u00f3prio paciente.',
+        enrollmentId
+      ]
     );
 
     await connection.commit();

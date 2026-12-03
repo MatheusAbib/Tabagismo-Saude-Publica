@@ -181,14 +181,10 @@ class _AcompanhamentosWidgetState extends State<AcompanhamentosWidget> {
     final id = _inteiro(paciente['id']);
     if (id <= 0) return;
 
-    await Navigator.push(
+    await abrirFichaPaciente(
       context,
-      MaterialPageRoute(
-        builder: (_) => AdminUsuarioDetalhesScreen(
-          usuarioId: id,
-          usuarioNome: paciente['nome_completo']?.toString() ?? 'Paciente',
-        ),
-      ),
+      usuarioId: id,
+      usuarioNome: paciente['nome_completo']?.toString() ?? 'Paciente',
     );
 
     if (mounted) await _carregar(pagina: _pagina);
@@ -573,38 +569,55 @@ class _AcompanhamentosWidgetState extends State<AcompanhamentosWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final mobile = MediaQuery.of(context).size.width < 650;
+    final width = MediaQuery.sizeOf(context).width;
+    final mobile = width < 700;
 
     return RefreshIndicator(
       onRefresh: () => _carregar(pagina: _pagina),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.all(mobile ? 16 : 28),
+        padding: EdgeInsets.symmetric(
+          horizontal: width < 400 ? 12 : (mobile ? 16 : 28),
+          vertical: mobile ? 20 : 28,
+        ),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1600),
+            constraints: const BoxConstraints(maxWidth: 1440),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
+                  'GERENCIAMENTO DE PARTICIPANTES',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.7,
+                    color: _accent,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                Text(
                   'Acompanhamentos',
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 25,
+                    fontSize: mobile ? 30 : 42,
                     fontWeight: FontWeight.w600,
+                    letterSpacing: -1.2,
                     color: _primary,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 7),
                 const Text(
-                  'Gerencie os vínculos assistenciais dos pacientes da unidade.',
+                  'Gerencie os v\u00ednculos assistenciais dos pacientes da unidade.',
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 12,
+                    fontSize: 13,
+                    height: 1.6,
                     color: _secondary,
                   ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 26),
                 _indicadores(),
                 const SizedBox(height: 20),
                 _busca(),
