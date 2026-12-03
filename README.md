@@ -117,6 +117,11 @@ O sistema permite:
 - Encerramento ou interrupção mediante justificativa profissional.
 - Consulta da trajetória assistencial e dos ciclos anteriores.
 - Início de novos ciclos, respeitando as regras de matrícula.
+- Reabertura de acompanhamentos interrompidos mediante solicitação do paciente e aprovação profissional.
+- Preservação do histórico de interrupções e reaberturas do mesmo ciclo assistencial.
+- Identificação da origem da interrupção, distinguindo solicitações do paciente e decisões profissionais.
+- Registro individualizado dos motivos apresentados pelo paciente e das justificativas profissionais.
+- Validação da existência de outros ciclos ativos antes da reabertura.
 
 ### Pós-tratamento
 
@@ -128,6 +133,13 @@ O sistema permite:
 - Acesso ao histórico de atendimentos.
 - Continuidade do registro de sintomas e das metas pessoais.
 - Acesso aos materiais educativos e orientações profissionais.
+- Consulta dos atendimentos agendados, realizados, cancelados e reagendados.
+- Solicitação de novos atendimentos, com possibilidade de indicação de data e horário preferenciais.
+- Cancelamento de atendimentos agendados mediante justificativa.
+- Solicitação de encerramento do acompanhamento.
+- Solicitação de reabertura de acompanhamentos interrompidos.
+- Consulta da situação das solicitações e das justificativas profissionais.
+- Recebimento de lembretes automáticos sobre os próximos atendimentos.
 
 **Enfermeira:**
 
@@ -135,6 +147,15 @@ O sistema permite:
 - Registro de atendimentos sem necessidade de matrícula ativa.
 - Monitoramento da evolução clínica.
 - Encerramento ou interrupção do acompanhamento.
+- Agendamento e reagendamento de atendimentos individuais.
+- Controle da disponibilidade de horários dos profissionais.
+- Cancelamento de agendamentos mediante justificativa.
+- Registro de comparecimento e não comparecimento aos atendimentos.
+- Vinculação dos atendimentos realizados aos respectivos registros de prontuário.
+- Gerenciamento das solicitações de novos atendimentos, encerramento e reabertura.
+- Aprovação ou recusa das solicitações mediante justificativa profissional.
+- Consulta do histórico de agendamentos e solicitações.
+- Reabertura de ciclos assistenciais interrompidos, respeitando as regras de acompanhamento.
 
 ### Prontuário Clínico Individual
 
@@ -160,6 +181,15 @@ Registro e consulta das informações clínicas dos pacientes durante todo o cic
 Os registros podem ser corrigidos mediante justificativa, preservando o conteúdo original e o histórico das alterações.
 
 A plataforma permite consultar registros de ciclos ativos e finalizados, respeitando os vínculos assistenciais e as permissões de acesso.
+
+O prontuário também disponibiliza:
+
+- Histórico de interrupções e reaberturas dos ciclos assistenciais.
+- Identificação da data e do profissional responsável pela interrupção.
+- Identificação da origem da interrupção, quando registrada.
+- Consulta do motivo apresentado pelo paciente e da justificativa profissional.
+- Vinculação dos registros clínicos aos agendamentos de pós-tratamento.
+- Preservação das informações de interrupções anteriores após a reabertura do acompanhamento.
 
 A área **Meus atendimentos** permite ao paciente consultar seus registros clínicos, orientações, encaminhamentos e histórico de correções.
 
@@ -210,6 +240,10 @@ Disponibilização de materiais educativos e de apoio ao tratamento:
 - Consulta dos históricos de matrículas, cancelamentos, atendimentos e frequência.
 - Gerenciamento dos ciclos assistenciais.
 - Monitoramento dos indicadores da unidade.
+- Gerenciamento dos agendamentos individuais de pós-tratamento.
+- Centralização das solicitações assistenciais dos pacientes.
+- Consulta do histórico de agendamentos, cancelamentos, interrupções e reaberturas.
+- Identificação das solicitações pendentes de avaliação profissional.
 
 ### Gestão Administrativa
 
@@ -231,6 +265,13 @@ Sistema interno de notificações relacionadas a:
 - Realização do teste de Fagerström.
 - Definição e atualização de metas.
 - Confirmação de acesso à plataforma.
+- Agendamento, reagendamento e cancelamento de atendimentos de pós-tratamento.
+- Solicitações de novos atendimentos, encerramento e reabertura.
+- Aprovação, recusa e atualização das solicitações assistenciais.
+- Reabertura de acompanhamentos interrompidos.
+- Lembretes automáticos de atendimentos previstos para o dia seguinte.
+
+Os lembretes de pós-tratamento são processados periodicamente pelo backend, com controle de envio para evitar notificações duplicadas.
 
 O sistema também apresenta notificações visuais temporárias de sucesso, aviso e erro.
 
@@ -258,6 +299,8 @@ A plataforma disponibiliza painéis adaptados às responsabilidades de cada perf
 - Evolução dos sintomas.
 - Progresso das metas e economia estimada.
 - Histórico de atendimentos clínicos.
+- Informações sobre os próximos atendimentos de pós-tratamento.
+- Consulta das solicitações assistenciais e suas respectivas situações.
 
 ### Enfermeira e Administrador
 
@@ -295,6 +338,12 @@ Exportação de relatórios contendo indicadores assistenciais, estatísticas, i
 - Preservação da integridade dos registros clínicos e assistenciais.
 - Proteção dos cronogramas vinculados a registros clínicos e de frequência.
 - Rastreabilidade dos cancelamentos de matrículas.
+- Controle de acesso aos agendamentos e solicitações conforme os vínculos assistenciais.
+- Validação de conflitos de horários nos agendamentos.
+- Preservação do histórico de cancelamentos e reagendamentos.
+- Identificação dos responsáveis pelas decisões assistenciais.
+- Preservação dos motivos e justificativas de interrupções anteriores.
+- Controle de duplicidade no envio de lembretes automáticos.
 
 ### Auditoria
 
@@ -324,7 +373,7 @@ O banco de dados relacional centraliza as informações cadastrais, operacionais
 | `upas` | Unidades de atendimento vinculadas à plataforma. |
 | `turmas` | Grupos de apoio disponibilizados pelas unidades. |
 | `matriculas` | Inscrições, situações e informações de cancelamento das matrículas. |
-| `acompanhamentos` | Ciclos assistenciais, situações, datas e justificativas de encerramento. |
+| `acompanhamentos` | Ciclos assistenciais, situações, datas, justificativas, origem da interrupção e vínculo com solicitações de encerramento. |
 | `cronograma` | Encontros planejados e históricos das turmas. |
 | `presencas` | Registros de frequência e observações dos encontros. |
 | `sintomas_diarios` | Registros diários dos sintomas relatados pelos pacientes. |
@@ -334,6 +383,9 @@ O banco de dados relacional centraliza as informações cadastrais, operacionais
 | `prontuario_registros` | Atendimentos clínicos, orientações, encaminhamentos e correções. |
 | `auditoria` | Histórico das operações auditadas. |
 | `recuperacao_senha` | Hashes dos tokens de recuperação, validade e controle de utilização. |
+| `agendamentos_pos_tratamento` | Agendamentos individuais, horários, situações, cancelamentos, reagendamentos, vínculos com prontuários e controle de lembretes. |
+| `solicitacoes_pos_tratamento` | Solicitações de novos atendimentos, encerramento e reabertura, com motivos, situações e justificativas profissionais. |
+| `interrupcoes_pos_tratamento` | Histórico das interrupções dos ciclos assistenciais reabertos, incluindo motivos, profissionais, origem e solicitações relacionadas. |
 
 ### Principais Relacionamentos
 
@@ -346,6 +398,14 @@ O banco de dados relacional centraliza as informações cadastrais, operacionais
 - Um profissional pode realizar diversos atendimentos clínicos.
 - Um registro clínico pode referenciar um registro anterior para preservar o histórico de correções.
 - As turmas encerradas preservam os vínculos históricos com matrículas, cronogramas e acompanhamentos.
+- Um acompanhamento pode possuir diversos agendamentos de pós-tratamento.
+- Um agendamento pode estar vinculado a um profissional e a um registro de prontuário.
+- Um agendamento pode referenciar um agendamento anterior, preservando o histórico de reagendamentos.
+- Um acompanhamento pode possuir diversas solicitações de pós-tratamento.
+- Uma solicitação de novo atendimento pode estar vinculada ao agendamento correspondente.
+- Um acompanhamento pode possuir diversos registros históricos de interrupção.
+- Cada registro histórico de interrupção está vinculado à solicitação de reabertura correspondente.
+- As interrupções podem manter a referência à solicitação de encerramento que as originou.
 
 ---
 
