@@ -1371,7 +1371,14 @@ class _HomeScreenState extends State<HomeScreen> {
             : const Color(0xFFF2E2D7),
         accent: encerrado ? _heroBlue : _terra700,
         extra:
-            !encerrado &&
+            _heroCanEnroll &&
+                _heroParseDate(_heroFollowUp?['data_inicio_pos_tratamento']) !=
+                    null &&
+                _heroParseDate(
+                      _heroFollowUp?['data_encerramento_acompanhamento'] ??
+                          _heroFollowUp?['data_encerramento'],
+                    ) !=
+                    null &&
                 int.tryParse(
                       '${_heroFollowUp?['acompanhamento_id'] ?? _heroFollowUp?['id']}',
                     ) !=
@@ -1398,6 +1405,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   await showDialog<void>(
                     context: context,
                     builder: (context) => Dialog(
+                      insetPadding: EdgeInsets.symmetric(
+                        horizontal: MediaQuery.sizeOf(context).width < 400
+                            ? 8
+                            : MediaQuery.sizeOf(context).width < 800
+                            ? 12
+                            : 40,
+                        vertical: 24,
+                      ),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 600),
                         child: SingleChildScrollView(

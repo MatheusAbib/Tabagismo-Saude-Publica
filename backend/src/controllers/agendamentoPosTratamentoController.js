@@ -263,9 +263,19 @@ const impedirEncerramentoPendente = async (connection, vinculo) => {
 };
 
 const exigirReabertura = async (connection, vinculo) => {
-  if (vinculo.status !== 'interrompido' || !vinculo.data_encerramento || !vinculo.data_inicio_pos_tratamento) falhar(409, 'Acompanhamento indisponível para reabertura.');
+  if (!['encerrado', 'interrompido'].includes(vinculo.status) || !vinculo.data_encerramento || !vinculo.data_inicio_pos_tratamento) falhar(409, 'Acompanhamento indisponível para reabertura.');
   const [ativos] = await connection.execute(`SELECT id FROM acompanhamentos WHERE usuario_id = ? AND id <> ? AND status IN ('em_tratamento','pos_tratamento') AND data_encerramento IS NULL FOR UPDATE`, [vinculo.usuario_id, vinculo.id]);
   if (ativos.length) falhar(409, 'Já existe outro acompanhamento ativo.');
+  const [matriculas] = await connection.execute(
+    `SELECT id FROM matriculas
+     WHERE usuario_id = ?
+       AND status IN ('matriculado', 'em_espera')
+     FOR UPDATE`,
+    [vinculo.usuario_id]
+  );
+  if (matriculas.length) {
+    falhar(409, 'Já existe uma matrícula ativa ou em espera.');
+  }
 };
 
 const criarSolicitacaoInterna = async (connection, vinculo, body) => {
