@@ -189,6 +189,61 @@ class _SolicitacoesPosTratamentoWidgetState
       return List<Map<String, dynamic>>.from(periodos['${dia.weekday}'] ?? []);
     }
 
+    String funcionamentoSemanal() {
+      const dias = [
+        'Segunda-feira',
+        'Terça-feira',
+        'Quarta-feira',
+        'Quinta-feira',
+        'Sexta-feira',
+        'Sábado',
+        'Domingo',
+      ];
+
+      final grupos = <String, List<String>>{};
+
+      for (var i = 0; i < dias.length; i++) {
+        final horarios = intervalos(DateTime(2026, 1, 5 + i));
+
+        final descricao = horarios.isEmpty
+            ? 'Fechado'
+            : horarios
+                  .map((item) {
+                    final inicio = item['inicio'];
+                    final fim = item['fim'];
+
+                    if (inicio == '00:00' && fim == '24:00') {
+                      return '24 horas';
+                    }
+
+                    return '$inicio às $fim';
+                  })
+                  .join(' e ');
+
+        grupos.putIfAbsent(descricao, () => []).add(dias[i]);
+      }
+
+      return grupos.entries
+          .map((grupo) {
+            final nomes = grupo.value;
+
+            final diasTexto = nomes.length == 7
+                ? 'Domingo a domingo'
+                : nomes.length == 6 && !nomes.contains('Sábado')
+                ? 'Domingo a sexta-feira'
+                : nomes.length == 5 &&
+                      !nomes.contains('Sábado') &&
+                      !nomes.contains('Domingo')
+                ? 'Segunda a sexta-feira'
+                : nomes.length == 6 && !nomes.contains('Domingo')
+                ? 'Segunda a sábado'
+                : nomes.join(', ');
+
+            return '$diasTexto: ${grupo.key}';
+          })
+          .join('\n');
+    }
+
     List<String> horariosDisponiveis(DateTime dia) {
       final agora = DateTime.now();
       final horarios = <String>[];
@@ -507,7 +562,7 @@ class _SolicitacoesPosTratamentoWidgetState
                             );
                     },
                   ),
-                  if (data != null) ...[
+                  ...[
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -525,7 +580,7 @@ class _SolicitacoesPosTratamentoWidgetState
                           const SizedBox(width: 9),
                           Expanded(
                             child: Text(
-                              'Funcionamento da unidade: ${intervalos(data!).map((item) => "${item['inicio']} às ${item['fim']}").join(' e ')}',
+                              'Funcionamento da unidade\n${funcionamentoSemanal()}',
                               style: const TextStyle(
                                 color: _azul,
                                 fontSize: 12,
