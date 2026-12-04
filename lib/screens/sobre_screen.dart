@@ -156,6 +156,7 @@ class _SobreScreenState extends State<SobreScreen> {
                   _buildSobreSection(context),
                   _buildBeneficiosSection(context),
                   _buildProgramaInfoSection(context),
+                  _buildPosTratamentoSection(context),
                   _buildFinalSection(context),
                   const FooterWidget(),
                 ],
@@ -336,7 +337,7 @@ class _SobreScreenState extends State<SobreScreen> {
                 _label('PROGRAMA DE APOIO AO TABAGISMO', _blueDark),
                 const SizedBox(height: 22),
                 Text(
-                  'Parar de fumar com acompanhamento profissional.',
+                  'Tratamento e acompanhamento para parar de fumar.',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: mobile ? 34 : 52,
@@ -348,7 +349,7 @@ class _SobreScreenState extends State<SobreScreen> {
                 ),
                 const SizedBox(height: 24),
                 _paragraph(
-                  'O Desfumo aproxima você dos serviços de saúde e oferece recursos para compreender sua dependência, iniciar o tratamento e acompanhar sua evolução.',
+                  'O Desfumo conecta você à equipe de saúde durante o tratamento do tabagismo e oferece recursos para acompanhar sua evolução, participar dos encontros e continuar recebendo apoio após a conclusão da turma.',
                   size: 16,
                 ),
                 const SizedBox(height: 30),
@@ -382,7 +383,7 @@ class _SobreScreenState extends State<SobreScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _paragraph(
-                        'Uma plataforma de apoio ao cuidado em saúde.',
+                        'Acompanhamento em saúde durante e após o tratamento.',
                         size: 13,
                       ),
                     ),
@@ -502,7 +503,7 @@ class _SobreScreenState extends State<SobreScreen> {
             _detailRow(
               Icons.groups_outlined,
               'Encontros em grupo',
-              'Compartilhe experiências e aprenda estratégias para enfrentar as dificuldades do tratamento.',
+              'Participe de encontros conduzidos pela equipe de saúde, compartilhe experiências e desenvolva estratégias para parar de fumar.',
               _mint,
               _green,
             ),
@@ -510,7 +511,7 @@ class _SobreScreenState extends State<SobreScreen> {
             _detailRow(
               Icons.medical_services_outlined,
               'Orientação em saúde',
-              'Receba orientações da equipe responsável pelo seu acompanhamento.',
+              'Receba orientações da equipe de enfermagem, que acompanha sua evolução e registra as informações dos atendimentos.',
               _blue,
               _blueDark,
             ),
@@ -611,7 +612,7 @@ class _SobreScreenState extends State<SobreScreen> {
               ),
               const SizedBox(height: 12),
               _paragraph(
-                'Acompanhe os dias sem fumar, os cigarros evitados e a economia estimada a partir das suas metas.',
+                'Defina sua data de parada e acompanhe o tempo decorrido, o progresso da sua meta e as estimativas de cigarros evitados e economia financeira.',
                 color: const Color(0xFFD9EAF5),
               ),
             ],
@@ -623,7 +624,7 @@ class _SobreScreenState extends State<SobreScreen> {
             _toolTile(
               Icons.assignment_outlined,
               'Teste de Fagerström',
-              'Conheça seu nível de dependência da nicotina.',
+              'Avalie seu nível de dependência da nicotina e consulte o resultado do último teste realizado.',
               _lavender,
               _lavenderDark,
             ),
@@ -631,15 +632,15 @@ class _SobreScreenState extends State<SobreScreen> {
             _toolTile(
               Icons.monitor_heart_outlined,
               'Diário de sintomas',
-              'Registre como você se sente e observe as mudanças ao longo do tratamento.',
+              'Registre seus sintomas e acompanhe as mudanças durante e após o tratamento.',
               _terra,
               _terraDark,
             ),
             const SizedBox(height: 12),
             _toolTile(
               Icons.history_edu_outlined,
-              'Meus atendimentos',
-              'Consulte os registros do acompanhamento realizado pela equipe de saúde.',
+              'Meu acompanhamento',
+              'Consulte seu histórico assistencial, os registros dos atendimentos e as informações sobre sua participação no programa.',
               _mint,
               _green,
             ),
@@ -651,6 +652,14 @@ class _SobreScreenState extends State<SobreScreen> {
               _blue,
               _blueDark,
             ),
+            const SizedBox(height: 12),
+            _toolTile(
+              Icons.notifications_outlined,
+              'Notificações',
+              'Receba informações sobre matrículas, encontros, agendamentos e atualizações do seu acompanhamento.',
+              _mint,
+              _green,
+            ),
           ],
         );
 
@@ -659,10 +668,10 @@ class _SobreScreenState extends State<SobreScreen> {
           children: [
             _label('02 / RECURSOS DIGITAIS', _blueDark),
             const SizedBox(height: 18),
-            _heading('O cuidado também acontece entre os encontros.', width),
+            _heading('Ferramentas para acompanhar sua evolução.', width),
             const SizedBox(height: 14),
             _paragraph(
-              'Organize suas informações em um só lugar e participe ativamente do seu tratamento.',
+              'Consulte suas informações, acompanhe suas metas e utilize os recursos disponíveis em cada etapa do acompanhamento.',
             ),
             const SizedBox(height: 32),
             if (width < 800) ...[
@@ -695,19 +704,19 @@ class _SobreScreenState extends State<SobreScreen> {
             '01',
             Icons.person_add_alt_1_outlined,
             'Crie sua conta',
-            'Realize o cadastro e complete seus dados pessoais.',
+            'Realize seu cadastro para acessar os recursos da plataforma e solicitar sua participação no programa.',
           ),
           _step(
             '02',
             Icons.location_on_outlined,
             'Escolha uma unidade',
-            'Consulte as unidades de saúde e os horários das turmas disponíveis.',
+            'Consulte as unidades participantes, os horários e as vagas disponíveis nas turmas.',
           ),
           _step(
             '03',
             Icons.calendar_month_outlined,
             'Solicite sua matrícula',
-            'Aguarde a confirmação da equipe e consulte o cronograma dos encontros.',
+            'Solicite sua participação em uma turma, acompanhe a situação da matrícula e consulte o cronograma após a confirmação.',
           ),
         ];
 
@@ -716,7 +725,7 @@ class _SobreScreenState extends State<SobreScreen> {
           children: [
             _label('03 / COMO PARTICIPAR', _green),
             const SizedBox(height: 18),
-            _heading('Do cadastro ao primeiro encontro.', width),
+            _heading('Como ingressar no programa.', width),
             const SizedBox(height: 32),
             if (width < 800)
               Column(
@@ -768,6 +777,129 @@ class _SobreScreenState extends State<SobreScreen> {
     );
   }
 
+  Widget _buildPosTratamentoSection(BuildContext context) {
+    return ColoredBox(
+      color: _cream,
+      child: _sectionFrame(context, (width) {
+        final intro = Container(
+          padding: EdgeInsets.all(width < 600 ? 22 : 32),
+          decoration: BoxDecoration(
+            color: _mint,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: _mintBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _iconBox(Icons.health_and_safety_outlined, _white, _green),
+              const SizedBox(height: 24),
+              _label('CONTINUIDADE DO CUIDADO', _green),
+              const SizedBox(height: 14),
+              _heading('O acompanhamento continua após os encontros.', width),
+              const SizedBox(height: 18),
+              _paragraph(
+                'Após a conclusão da turma, o paciente pode ingressar no pós-tratamento e continuar sendo acompanhado pela equipe de enfermagem da unidade de saúde.',
+              ),
+              const SizedBox(height: 16),
+              _paragraph(
+                'Essa etapa permite acompanhar a manutenção dos resultados, identificar dificuldades e receber orientações para lidar com possíveis recaídas.',
+              ),
+              const SizedBox(height: 24),
+              const Divider(color: _mintBorder),
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline, color: _green, size: 22),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _paragraph(
+                      'A conclusão dos encontros em grupo não significa necessariamente o encerramento do acompanhamento assistencial.',
+                      size: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+
+        final details = Column(
+          children: [
+            _toolTile(
+              Icons.calendar_month_outlined,
+              'Agendamentos',
+              'Consulte os atendimentos individuais agendados pela equipe de enfermagem e acompanhe suas datas e horários.',
+              _blue,
+              _blueDark,
+            ),
+            const SizedBox(height: 12),
+            _toolTile(
+              Icons.medical_services_outlined,
+              'Novos atendimentos',
+              'Solicite um novo atendimento quando precisar de orientações ou apoio durante o pós-tratamento.',
+              _mint,
+              _green,
+            ),
+            const SizedBox(height: 12),
+            _toolTile(
+              Icons.fact_check_outlined,
+              'Minhas solicitações',
+              'Acompanhe a situação das solicitações enviadas e consulte as respostas da equipe responsável.',
+              _lavender,
+              _lavenderDark,
+            ),
+            const SizedBox(height: 12),
+            _toolTile(
+              Icons.assignment_turned_in_outlined,
+              'Encerramento do acompanhamento',
+              'Solicite o encerramento do pós-tratamento para avaliação da equipe de enfermagem. Seu histórico permanece disponível.',
+              _terra,
+              _terraDark,
+            ),
+            const SizedBox(height: 12),
+            _toolTile(
+              Icons.restart_alt_rounded,
+              'Reabertura do acompanhamento',
+              'Caso seu acompanhamento tenha sido encerrado ou interrompido após o início do pós-tratamento, solicite sua retomada para avaliação da equipe, desde que não possua outra matrícula ou acompanhamento ativo.',
+              _blue,
+              _blueDark,
+            ),
+          ],
+        );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _label('04 / PÓS-TRATAMENTO', _green),
+            const SizedBox(height: 18),
+            _heading('Acompanhamento após o tratamento.', width),
+            const SizedBox(height: 14),
+            _paragraph(
+              'Conheça os recursos disponíveis após a conclusão dos encontros e saiba como manter o vínculo com a equipe de saúde.',
+            ),
+            const SizedBox(height: 32),
+            if (width < 800) ...[
+              intro,
+              const SizedBox(height: 16),
+              details,
+            ] else
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(flex: 4, child: intro),
+                    const SizedBox(width: 20),
+                    Expanded(flex: 6, child: details),
+                  ],
+                ),
+              ),
+          ],
+        );
+      }),
+    );
+  }
+
   Widget _buildFinalSection(BuildContext context) {
     return ColoredBox(
       color: const Color(0xFFE8EFF2),
@@ -775,10 +907,10 @@ class _SobreScreenState extends State<SobreScreen> {
         final content = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _heading('Conheça as opções de tratamento.', width),
+            _heading('Participe do programa Desfumo.', width),
             const SizedBox(height: 12),
             _paragraph(
-              'Cadastre-se para consultar as turmas e solicitar sua participação no programa.',
+              'Crie sua conta para consultar as unidades de saúde, solicitar sua matrícula e acompanhar todas as etapas do tratamento.',
             ),
           ],
         );
