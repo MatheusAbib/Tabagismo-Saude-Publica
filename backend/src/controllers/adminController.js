@@ -154,6 +154,7 @@ exports.getAdminDashboardStats = async (req, res) => {
     
     const [usuariosPorMes] = await pool.execute('SELECT DATE_FORMAT(created_at, "%Y-%m") as mes, COUNT(*) as total FROM matriculas GROUP BY DATE_FORMAT(created_at, "%Y-%m") ORDER BY mes DESC LIMIT 6');
     
+    const [matriculasPorAno] = await pool.execute('SELECT YEAR(created_at) AS ano, COUNT(*) AS total FROM matriculas GROUP BY YEAR(created_at) ORDER BY ano DESC');
     const indicadoresAssistenciais = await require('../services/indicadoresService').obterIndicadores();
     const evolucaoClinica = await require('../services/evolucaoClinicaService').obterEvolucaoClinica();
     const comparativoUPAs = await require('../services/comparativoUPAsService').obterComparativoUPAs();
@@ -162,6 +163,7 @@ exports.getAdminDashboardStats = async (req, res) => {
 
     res.json({
       indicadoresAssistenciais,
+      relatorioClinico: await require('../services/relatorioClinicoService').obterRelatorio(),
       evolucaoClinica,
       comparativoUPAs,
       totalUsuarios: totalUsuarios[0].total,
@@ -177,6 +179,7 @@ exports.getAdminDashboardStats = async (req, res) => {
       distribuicaoSexo: distribuicaoSexo,
       distribuicaoEscolaridade: distribuicaoEscolaridade,
       usuariosPorMes: usuariosPorMes,
+      matriculasPorAno,
     });
   } catch (error) {
     console.error('Erro ao buscar estatísticas do dashboard:', error.code || error.name);

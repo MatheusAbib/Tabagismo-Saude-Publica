@@ -392,6 +392,7 @@ exports.getDashboardStats = async (req, res) => {
       [upaId]
     );
 
+    const [matriculasPorAno] = await pool.execute('SELECT YEAR(created_at) AS ano, COUNT(*) AS total FROM matriculas WHERE upa_id = ? GROUP BY YEAR(created_at) ORDER BY ano DESC', [upaId]);
     const indicadoresAssistenciais = await require('../services/indicadoresService').obterIndicadores(upaId);
     const evolucaoClinica = await require('../services/evolucaoClinicaService').obterEvolucaoClinica(upaId);
 
@@ -399,6 +400,7 @@ exports.getDashboardStats = async (req, res) => {
 
     res.json({
       indicadoresAssistenciais,
+      relatorioClinico: await require('../services/relatorioClinicoService').obterRelatorio(upaId),
       evolucaoClinica,
       totalUsuarios: totalUsuarios[0].total,
       totalEmEspera: totalEmEspera[0].total,
@@ -412,6 +414,7 @@ exports.getDashboardStats = async (req, res) => {
       distribuicaoSexo: distribuicaoSexo,
       distribuicaoEscolaridade: distribuicaoEscolaridade,
       usuariosPorMes: usuariosPorMes,
+      matriculasPorAno,
     });
   } catch (error) {
     console.error('Erro ao buscar estatísticas:', error.code || error.name);

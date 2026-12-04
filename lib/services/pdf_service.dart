@@ -144,7 +144,7 @@ class PdfService {
     bool numerico = false,
   }) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 7),
       child: pw.Text(
         texto,
         textAlign: numerico ? pw.TextAlign.right : pw.TextAlign.left,
@@ -350,6 +350,76 @@ class PdfService {
     );
   }
 
+  static pw.Widget _quadroPessoas(dynamic dados) {
+    final r = _map(dados);
+    if (r.isEmpty) return _paragrafo('Informações indisponíveis.');
+    return _indicadores(r, {
+      'total': 'Pacientes distintos',
+      'fumantes': 'Total com consumo de tabaco registrado',
+      'fumando': 'Fumando',
+      'reduzindo': 'Reduzindo o consumo',
+      'recaida': 'Recaída registrada',
+      'sem_fumar': 'Sem fumar',
+      'sem_informacao': 'Sem situação clínica informada',
+      'com_informacao': 'Base clínica conhecida',
+      'em_tratamento': 'Em tratamento',
+      'pos_tratamento': 'Em pós-tratamento',
+      'fora_pos': 'Fora do pós-tratamento',
+      'encerrado': 'Encerrados',
+      'interrompido': 'Interrompidos',
+    });
+  }
+
+  static pw.Widget _cruzamento(dynamic dados, String titulo) {
+    return _tabela(
+      [
+        titulo,
+        'Total',
+        'Fumantes',
+        'Sem fumar',
+        'Sem info.',
+        'Trat.',
+        'Pós',
+        'Recaída',
+      ],
+      _lista(dados)
+          .map(
+            (r) => [
+              for (final k in [
+                'categoria',
+                'total',
+                'fumantes',
+                'sem_fumar',
+                'sem_informacao',
+                'em_tratamento',
+                'pos_tratamento',
+                'recaida',
+              ])
+                _valor(r[k]),
+            ],
+          )
+          .toList(),
+      primeiraColuna: 2.5,
+    );
+  }
+
+  static pw.Widget _eventos(
+    dynamic dados,
+    List<String> chaves,
+    List<String> titulos,
+  ) {
+    final totais = <String, int>{};
+    for (final r in _lista(dados)) {
+      final chave = chaves.map((k) => _valor(r[k])).join(' / ');
+      totais[chave] =
+          (totais[chave] ?? 0) + (int.tryParse('${r['total']}') ?? 0);
+    }
+    return _tabela(
+      titulos,
+      totais.entries.map((e) => [e.key, '${e.value}']).toList(),
+    );
+  }
+
   static Future<void> _gerar({
     required Map<String, dynamic> stats,
     required String responsavel,
@@ -360,6 +430,11 @@ class PdfService {
     final pdf = pw.Document();
     final agora = DateTime.now();
 
+    final relatorio = _map(stats['relatorioClinico']);
+    if (relatorio.isEmpty)
+      throw StateError(
+        'Indicadores clínicos indisponíveis. Atualize os dados do painel.',
+      );
     final indicadores = _map(stats['indicadoresAssistenciais']);
     final acompanhamentos = _map(indicadores['acompanhamentos']);
     final atendimentos = _map(indicadores['atendimentos']);
@@ -462,6 +537,64 @@ class PdfService {
                     'totalCancelados': 'Matrículas canceladas',
                   },
           ),
+          _titulo('1.1. Situação clínica e assistencial por pessoa'),
+          _quadroPessoas(relatorio['geral']),
+          _paragrafo(
+            'Percentual sem fumar entre pacientes com informação clínica: ${_decimal(_map(relatorio['geral'])['percentual_sem_fumar'])}% (N/D quando não há base).',
+          ),
+          _titulo('1.2. Pós-tratamento'),
+          _quadroPessoas(relatorio['pos']),
+          _titulo('1.3. Consumo de cigarros por dia'),
+          _tabela(
+            ['Indicador', 'Valor'],
+            [
+              [
+                'Pacientes com duas avaliações de consumo',
+                _valor(_map(relatorio['geral'])['pares_consumo']),
+              ],
+              [
+                'Média na primeira avaliação',
+                _decimal(_map(relatorio['geral'])['media_inicial']),
+              ],
+              [
+                'Média na última avaliação',
+                _decimal(_map(relatorio['geral'])['media_atual']),
+              ],
+            ],
+          ),
+          _titulo('1.4. Perfil por sexo/gênero cadastrado'),
+          _cruzamento(relatorio['sexo'], 'Sexo cadastrado'),
+          _titulo('1.5. Perfil por faixa etária'),
+          _cruzamento(relatorio['idade'], 'Faixa etária'),
+          _titulo('1.6. Escolaridade e dependência à nicotina'),
+          _cruzamento(relatorio['escolaridade'], 'Escolaridade'),
+          pw.SizedBox(height: 8),
+          _cruzamento(relatorio['dependencia'], 'Fagerström'),
+          _titulo('1.7. Agendamentos de pós-tratamento'),
+          _eventos(
+            relatorio['agendas'],
+            ['status'],
+            ['Situação', 'Quantidade'],
+          ),
+          _titulo('1.8. Solicitações de pós-tratamento'),
+          _eventos(
+            relatorio['solicitacoes'],
+            ['tipo', 'status'],
+            ['Tipo / situação', 'Quantidade'],
+          ),
+          _titulo('1.9. Interrupções históricas de ciclos reabertos'),
+          _eventos(
+            relatorio['interrupcoes'],
+            ['origem_interrupcao'],
+            ['Origem', 'Quantidade'],
+          ),
+          if (administrador) ...[
+            _titulo('1.10. Situação clínica por unidade'),
+            _cruzamento(relatorio['por_unidade'], 'Unidade'),
+          ],
+          _paragrafo(
+            'Base acumulada até a emissão: pacientes com ciclo assistencial. Seleciona-se um ciclo por pessoa, priorizando o ativo e depois o maior identificador. A situação clínica corresponde ao último registro válido desse ciclo. Fumantes inclui fumando, reduzindo e recaída. Recaída é a situação registrada, não uma incidência longitudinal. Os totais por unidade podem incluir a mesma pessoa em unidades diferentes.',
+          ),
           _titulo('2. Acompanhamento assistencial'),
           _indicadores(acompanhamentos, {
             'total': 'Total de ciclos de acompanhamento',
@@ -521,14 +654,14 @@ class PdfService {
             ],
             primeiraColuna: 4,
           ),
-          _titulo('8. Matrículas por mês'),
+          _titulo('8. Matrículas por ano'),
           _tabela(
-            ['Mês', 'Quantidade'],
-            _lista(stats['usuariosPorMes']).map((item) {
-              return [_mes(item['mes']), _valor(item['total'])];
+            ['Ano', 'Quantidade'],
+            _lista(stats['matriculasPorAno']).map((item) {
+              return [_valor(item['ano']), _valor(item['total'])];
             }).toList(),
           ),
-          if (_lista(stats['usuariosPorMes']).isEmpty)
+          if (_lista(stats['matriculasPorAno']).isEmpty)
             _paragrafo('Nenhum dado mensal disponível.'),
           if (administrador) ...[
             _titulo('9. Comparativo por unidade'),
